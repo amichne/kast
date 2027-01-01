@@ -24,7 +24,7 @@ code_sources:
 
 ## Scope
 
-Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud session starts from the published baseline that `kast-baseline.json` pins. Other sessions start from the [seed](../cloud-seed/AGENTS.md). Each one holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
+Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud session starts from the newest published baseline. Other sessions start from the [seed](../cloud-seed/AGENTS.md). Each one holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
 
 ## Set up
 
@@ -32,6 +32,7 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud ses
 - Set `DEV_SEED` to `auto`, `required` or `off`, and `DEV_PROFILE` to `thin` (2 CPUs, 8 GiB), `standard` (4 CPUs, 16 GiB) or `evaluation` (8 CPUs, 32 GiB).
 - Set `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when the provider has no deadline. Keep `GRADLE_USER_HOME` unset.
 - `CLOUD_SESSION_STATE` selects `baseline` or `seed`. Use `seed` to compare them, or when the home is not `/root`: a baseline works only at the paths that `.github/workflows/kast-baseline.yml` lists.
+- `CLOUD_SESSION_BASELINE` selects `latest` or `pinned`. A Claude setup takes the digest that the `latest` tag names, and uses the pin of `kast-baseline.json` when the registry does not answer. Keep `pinned` in CI, so that each commit gives one result.
 - `CLOUD_SESSION_AGENT` names the agent that gets the Kast plugin. The setup of a Claude cloud session selects `claude`. The session hook of the plugin starts the Host with each session. A step that replaces the settings of Claude must run before the setup.
 - Keep the whole setup script of a Claude environment below five minutes. Claude [caches the result](https://code.claude.com/docs/en/claude-code-on-the-web) only of a setup that ends in roughly that time. After a longer one, each new session runs the setup again. `/tmp/env-manager.log` holds the start and end of the script.
 - After `SEED_INCOMPLETE`, start with a fresh home. Never put a seed over an existing cache or edit index paths.

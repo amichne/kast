@@ -60,7 +60,7 @@ if [[ -n ${DEV_IMAGE:-} ]]; then
 fi
 container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/source:ro" \
   --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "DEV_PROFILE=${DEV_PROFILE:-standard}" \
-  --env "DEV_SEED=${DEV_SEED:-required}" --env "CLOUD_SESSION_STATE=$state" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
+  --env "DEV_SEED=${DEV_SEED:-required}" --env "CLOUD_SESSION_STATE=$state" --env CLOUD_SESSION_BASELINE=pinned --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 # The host checkout can be private to its owner. Clone as container root, then give the
 # disposable copy to the target user. Use today's adapter even for a historical seed.

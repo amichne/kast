@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SESSION = Path("config/cloud-session")
+IMAGE = "ghcr.io/example/baseline"
+LATEST = f"sha256:{'b' * 64}"
 
 
 class EnvironmentTest(unittest.TestCase):
@@ -35,6 +37,17 @@ class EnvironmentTest(unittest.TestCase):
             self.checkout / "config/cloud-seed/kast-cloud-seed",
             'echo "seed $*" >> "$HOME/calls"; exit "${SEED_RESULT:-0}"',
         )
+        (self.checkout / "kast-baseline.json").write_text(json.dumps({"baseline": f"{IMAGE}@sha256:{'a' * 64}"}))
+        # The registry answers a token request, then a request for the digest of the tag.
+        self.command(
+            self.home / "bin/curl",
+            """
+case "${!#}" in
+  "https://ghcr.io/token?scope=repository:example/baseline:pull") echo '{"token": "anonymous"}' ;;
+  https://ghcr.io/v2/example/baseline/manifests/latest) printf %s "${LATEST-$DEFAULT_LATEST}" ;;
+  *) exit 91 ;;
+esac""",
+        )
 
     @staticmethod
     def command(path: Path, body: str) -> None:
@@ -50,6 +63,7 @@ class EnvironmentTest(unittest.TestCase):
                 "HOME": str(self.home),
                 "PATH": f"{self.home}/bin:/usr/bin:/bin",
                 "CLOUD_SESSION_KAST_LINK": str(self.home / "launcher"),
+                "DEFAULT_LATEST": LATEST,
                 **settings,
             },
             text=True,
@@ -156,6 +170,30 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("seed restore", self.calls.read_text().splitlines())
         self.assertNotIn("--baseline", self.calls.read_text())
 
+    def test_a_claude_session_restores_the_newest_baseline_and_the_pin_only_on_request_or_without_the_registry(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
+        self.command(self.links / "kast", 'echo "kast $*" >> "$HOME/calls"')
+        pinned = "kast workspace prepare --baseline auto --json"
+        for settings, call, message in (
+            ({}, f"{pinned} --from {IMAGE}@{LATEST}", f"baseline={IMAGE}@{LATEST}"),
+            ({"CLOUD_SESSION_BASELINE": "pinned"}, pinned, "baseline=pinned"),
+            ({"LATEST": ""}, pinned, "BASELINE_LATEST_UNKNOWN"),
+            ({"LATEST": "sha256:short"}, pinned, "BASELINE_LATEST_UNKNOWN"),
+        ):
+            with self.subTest(settings=settings):
+                shutil.rmtree(self.data, ignore_errors=True)
+                self.calls.write_text("")
+                result = self.invoke("config/cloud-session/setup", **settings)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(call, self.calls.read_text().splitlines())
+                self.assertIn(message, result.stderr)
+        self.calls.write_text("")
+        result = self.invoke("config/cloud-session/setup", CLOUD_SESSION_BASELINE="other")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_SESSION_BASELINE: other", result.stderr)
+        self.assertEqual(self.calls.read_text(), "")
+
     def test_a_setup_with_claude_installs_the_plugin_that_starts_kast_with_each_session(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
         (self.home / ".config/kast/environment.sh").touch()
@@ -225,7 +263,7 @@ class EnvironmentTest(unittest.TestCase):
             calls[4:],
             [
                 "tools properties",
-                "kast workspace prepare --baseline auto --json",
+                f"kast workspace prepare --baseline auto --json --from {IMAGE}@{LATEST}",
                 "tools java /store/shared/jdks/content",
                 f"kast stop --workspace {self.checkout}",
                 "tools prepare",
@@ -364,7 +402,7 @@ esac""",
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
         # A PATH of only these commands, because the machine that runs the test can have a mise of its own.
         commands = self.home / "bin"
-        commands.mkdir()
+        commands.mkdir(exist_ok=True)
         for name in ("bash", "dirname", "mkdir", "mktemp", "sha512sum"):
             (commands / name).symlink_to(shutil.which(name) or self.fail(f"MISSING_TOOL: {name}"))
         self.command(commands / "dpkg-query", "echo 'install ok installed'")
