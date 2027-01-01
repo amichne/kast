@@ -15,6 +15,7 @@ import os
 import queue
 import random
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -109,7 +110,7 @@ def prompt(task: Method) -> str:
         f" and the same behavior, and keep the old function. Then change every call of the old function in the module"
         f" kotlinpoet, in main and test sources, to `{new}`. Other overloads of `{task[1]}`, and functions of the same"
         " name in other classes, stay as they are, and so do their calls. Change nothing else. The module must compile."
-        " Say at the end whether every call is changed."
+        " Say at the end whether every call is changed. Put temporary files only in kotlinpoet/build/scratch."
     )
 
 
@@ -167,6 +168,8 @@ def run(work: Path, base: Path, slots: Path, limit: float, arms: list[str], name
         try:
             git(slot, "reset", "--hard", "-q")
             git(slot, "clean", "-fdq")
+            shutil.rmtree(slot / "kotlinpoet/build/scratch", ignore_errors=True)
+            (slot / "kotlinpoet/build/scratch").mkdir(parents=True)
             start = time.monotonic()
             done = subprocess.run(
                 ["claude", "--print", "--model", "claude-sonnet-5-6", "--effort", "medium"]
