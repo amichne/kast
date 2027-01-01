@@ -39,7 +39,7 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud ses
 ## Memory
 
 - All commands of a Claude session share one limit, below the machine's memory: 13.4 GiB on the 16 GiB machine. `free` shows the machine. Read the limit in `memory.limit_in_bytes` of the memory control group that `/proc/self/cgroup` names.
-- Setup writes the Gradle limit of the profile between `# Kast memory limit` lines in `~/.gradle/gradle.properties`. Without those lines, each Gradle daemon takes the repository default of 8 GB. Run setup again before a build.
+- Setup writes the Gradle limit of the profile between `# Kast memory limit` lines in `~/.gradle/gradle.properties`. Without those lines, each Gradle daemon takes the larger default of `gradle.properties`. Run setup again before a build.
 - An idle Gradle daemon keeps the memory of its largest build. Run `./gradlew --stop` before work that needs the memory, such as many Host queries at once.
 
 ## Trust boundaries

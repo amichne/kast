@@ -213,8 +213,8 @@ properties() {
     *) fail "INVALID_DEV_PROFILE: $DEV_PROFILE" 2 ;;
   esac
   # Bound normal builds as well as preparation, without changing repository defaults.
-  # The limit needs no installed tool, so write it first: a session also starts after a failed
-  # installation, and the repository default of 8 GB for each JVM exceeds a 16 GiB machine.
+  # The limit needs no installed tool, so write it first. A session also starts after a failed
+  # installation, and each Gradle JVM then takes the larger default of the repository.
   local properties=$HOME/.gradle/gradle.properties
   check_gradle_link
   mkdir -p "$HOME/.gradle"
