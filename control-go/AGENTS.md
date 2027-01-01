@@ -78,7 +78,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
 - When stdout is a terminal and the caller names no format, present results as an outline. `--json` and `--jq` keep the exact document.
   A pipe always receives the exact document.
-- Run the JVM as a child for a management command only when `runsAsChild` admits it and a person reads the result. `kast baseline`, `kast workspace prepare` and the Host settlement of an uninstall also use a child. Never run `hook` or a private entry as a child.
+- Run the JVM as a child for a management command only when `runsAsChild` admits it and a person reads the result. `kast baseline`, `kast workspace prepare` and the Host settlement of an uninstall also use a child. Never run `hook` as a child. Of the private entries, only `--internal-baseline` runs as a child here, and an activation runs `--internal-install managed-retire` and `--internal-entrypoint=archive-training`.
 - Verify every installed payload file before an upgrade runs any of it. Anything unexpected stops and names `kast reset`.
 - Verify each composed runtime file and each extracted Control file against the admitted record before any effect on the installation.
 - Unpack and train beside the management root. Retire the installed build only after the new one is complete, then switch by two renames.

@@ -49,7 +49,7 @@ The ruleset on `main` refuses a commit without a green `Pull request checks`. No
    It then pushes the branch, opens or reuses its pull request, waits for `Pull request checks` and merges by rebase.
 4. Watch the CI run on `main`. That run qualifies the product. It is also the first check of the integrated tree when `main` moved.
 
-- `ship` does not run `ci:gate-ratchet` or `ci:rule-evals`. Run them yourself after a change to a build check, because otherwise only CI runs them.
+- `ship` does not run `ci:gate-ratchet` or `ci:rule-evals`. Run them yourself after a change to a build check, because otherwise only CI runs them. When the scope selects no documentation, `ship` also omits `ci:knowledge`; run `mise run knowledge`.
 - Use `mise run ship --check-only` to run the checks without a push.
 - Use `mise run ship --repair` only for the fix of a red `main`. While `main` is red, the script refuses every other ship.
 - Run one ship at a time. A second one fails with `SHIP_RUNNING`.

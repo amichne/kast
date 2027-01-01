@@ -136,7 +136,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Cancellation requests and child exit do not prove native semantic settlement.
 
 - Follow the [query command rules](../../../guidance/queries.md#the-query-command) for request documents, private reports and [exit statuses](../../../guidance/queries.md#exit-statuses).
-- Trace public tool calls and controlled edits through `KastDirectToolSession`. By default, the session starts or joins the coordinator of the installation through `CoordinatedToolClient`. Inside the coordinator, it uses the executor of the coordinator.
+- Trace public tool calls and controlled edits through `KastDirectToolSession`. By default, the first operation of the session starts or joins the coordinator of the installation through `CoordinatedToolClient`. Inside the coordinator, it uses the executor of the coordinator.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
 - Kast serves no MCP. `KastControlMain` refuses the old `--internal-entrypoint=mcp`, as it refuses each unknown entry.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.
