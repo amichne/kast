@@ -50,7 +50,6 @@ private fun classifyServerFailure(cause: DaemonOperationFailure): PublicShellExi
             }
         is DaemonOperationFailure.Host ->
             when (cause.reason) {
-                HostFailure.INVALID_NAME,
                 HostFailure.INVALID_REQUEST,
                 HostFailure.REQUEST_TOO_LARGE -> PublicShellExit.INPUT
                 HostFailure.CONFIGURATION_REJECTED,

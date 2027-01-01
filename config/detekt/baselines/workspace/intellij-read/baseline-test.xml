@@ -112,9 +112,6 @@
     <ID>NamedArguments:HostedNamedGradleSourceScopeTest.kt:HostedNamedGradleSourceScopeTest$capture( epoch(source), smaller, IntellijReadObservation.None, { Refinement.Refined(Unit) }, { captures++ Refinement.Rejected(NamedGradleSourceScopeFailure.CAPTURE_LIMIT) }, )</ID>
     <ID>NamedArguments:HostedQueryBackpressureTest.kt:HostedQueryBackpressureTest$HostedReadDiagnostics(clock, it, publishHold = holds::add, publish = {})</ID>
     <ID>NamedArguments:HostedQueryBackpressureTest.kt:HostedQueryBackpressureTest$HostedReaderHold(holder, HostedQueryStage.REQUEST_ADMISSION, held, waitingReads = 1)</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$HostedCompilerDeclaration(evidence, content, scope.module, scope.root)</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$HostedQueryPublication( HostedQueryEndpoint(), RecordingFreshnessEpochSource().observeEpoch(), model, relation, )</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$fromBoundary( selection.file, 0, 50, name, qualified, CompilerSymbolKind.CLASSLIKE, signature, )</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(0, 0, 0, 0, 0, HostedReadCallCountQualification.EXACT)</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(1, 0, 0, 0, 1, HostedReadCallCountQualification.EXACT)</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(1, 0, 1, 0, 0, HostedReadCallCountQualification.EXACT)</ID>
@@ -188,8 +185,6 @@
     <ID>UseCheckOrError:HostedQueryExecutorTest.kt:HostedQueryExecutorTest$throw IllegalStateException("Must not escape into result evidence")</ID>
     <ID>WildcardImport:ConfiguredModelLimitsTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:ConfiguredModelLimitsTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:HostedClassLookupTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:HostedQualifiedClassSelectionTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:HostedQueryContractTest.kt:import io.github.amichne.kast.workspace.intellij.read.*</ID>
     <ID>WildcardImport:HostedQueryContractTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:HostedQueryExecutorTest.kt:import org.junit.jupiter.api.Assertions.*</ID>

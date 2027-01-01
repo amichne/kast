@@ -2,13 +2,13 @@
 
 package io.github.amichne.kast.coordinator.runtime
 
-import io.github.amichne.kast.coordinator.ide.HostClassName
 import io.github.amichne.kast.coordinator.ide.HostExchange
 import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.coordinator.ide.HostOperation
 import io.github.amichne.kast.coordinator.ide.HostedMutationOperation
 import io.github.amichne.kast.coordinator.ide.HostedPlanIdentity
 import io.github.amichne.kast.coordinator.ide.HostedPresemanticRecovery
+import io.github.amichne.kast.coordinator.ide.diagnosticReadFixture
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
@@ -205,8 +205,7 @@ class PreparedWorkspaceDemandTest {
                 { inspected(target) },
                 { _, _ -> if (++queries == 1) rejected else completed },
             )
-        val name = (HostClassName.parse("Subject") as Refinement.Refined).value
-        val result = async { demand.query(root, HostOperation.Classes(name)) }
+        val result = async { demand.query(root, diagnosticReadFixture()) }
         runCurrent()
         assertEquals(WorkspaceDemandResult.Native(completed), result.await())
         assertEquals(2, opens)

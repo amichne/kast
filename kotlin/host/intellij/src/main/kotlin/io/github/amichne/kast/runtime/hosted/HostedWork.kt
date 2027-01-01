@@ -10,9 +10,6 @@ import io.github.amichne.kast.protocol.wire.WireRequestAdmission
 import io.github.amichne.kast.protocol.wire.WireRequestEnvelope
 import io.github.amichne.kast.runtime.hosted.workspace.decodeWorkspaceRefreshCommand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedClassLookup
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedKotlinSelection
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQualifiedClassSelection
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -21,7 +18,6 @@ private typealias DecodedWork = Refinement<HostedRequest.Work, HostedEndpointFai
 /** Reads what the Host does from the admitted fields of one request. */
 internal object HostedWork {
     private val invalid = Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST)
-    private val offsetText = Regex("0|[1-9][0-9]{0,9}")
 
     /** Throws the [IllegalArgumentException] of a field that is missing or has another JSON type. */
     fun decode(json: JsonObject): DecodedWork {
@@ -51,9 +47,6 @@ internal object HostedWork {
             "CHANGE_PLAN" ->
                 json.having("document") { envelope(text("document")) { decodeRead(root, text("type"), it) } }
             "DESCRIBE" -> json.having { Refinement.Refined(HostedRequest.Describe(root)) }
-            "CLASS_LOOKUP" ->
-                json.having("name") { HostedClassLookup.parse(root, text("name")).work(HostedRequest::Classes) }
-            "DIRECT_SUPERTYPE" -> decodeSupertype(root, json)
             else -> invalid
         }
 
@@ -115,20 +108,6 @@ internal object HostedWork {
             else -> invalid
         }
 
-    private fun decodeSupertype(root: CanonicalWorkspaceRoot, json: JsonObject): DecodedWork =
-        if (json.has("qualifiedName"))
-            json.having("qualifiedName") {
-                HostedQualifiedClassSelection.parse(root, text("qualifiedName")).work(HostedRequest::Supertype)
-            }
-        else
-            json.having("file", "offset") {
-                val offset = get("offset").asJsonPrimitive
-                if (offset.isNumber && offset.asString.matches(offsetText))
-                    HostedKotlinSelection.parse(root, text("file"), offset.asString.toInt())
-                        .work(HostedRequest::Supertype)
-                else invalid
-            }
-
     private fun JsonObject.having(vararg fields: String, work: JsonObject.() -> DecodedWork): DecodedWork =
         if (keySet() == setOf("type", "root", *fields)) work() else invalid
 
@@ -148,12 +127,6 @@ internal object HostedWork {
         when (this) {
             is WireDecoding.Decoded -> work(value).admitResponseBudget()
             is WireDecoding.Rejected -> invalid
-        }
-
-    private fun <Value> Refinement<Value, *>.work(work: (Value) -> HostedRequest.Work): DecodedWork =
-        when (this) {
-            is Refinement.Refined -> Refinement.Refined(work(value))
-            is Refinement.Rejected -> invalid
         }
 }
 

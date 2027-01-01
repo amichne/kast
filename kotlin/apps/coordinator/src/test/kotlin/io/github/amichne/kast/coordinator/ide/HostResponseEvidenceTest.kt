@@ -10,20 +10,16 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
-import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
 import io.github.amichne.kast.protocol.contract.DiagnosticDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticLocationDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticRangeDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticSeverityDocument
-import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.WireEncoding
-import io.github.amichne.kast.protocol.wire.presentation.OperationPreparation
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -268,20 +264,7 @@ private class ResponseFixture {
             refined(HostedEndpointOwnerPid.parse("123")),
             UUID.fromString("00000000-0000-0000-0000-000000000001"),
         )
-    val operation: HostOperation.Read =
-        refined(
-            HostOperation.Read.admit(
-                (canonicalCliRequestPreparers()
-                        .diagnosticCheck
-                        .prepare(
-                            DiagnosticCheckRequest(
-                                refined(ProtocolText.parse("src")),
-                                refined(ProtocolCount.parse(10)),
-                            )
-                        ) as OperationPreparation.Prepared)
-                    .request
-            )
-        )
+    val operation: HostOperation.Read = diagnosticReadFixture()
 
     fun reply(
         host: UUID = descriptor.host,

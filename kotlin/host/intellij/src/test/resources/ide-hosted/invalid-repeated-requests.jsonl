@@ -1,4 +1,4 @@
 {"type":"DESCRIBE","root":"/workspace","modelInputs":7}
-{"type":"CLASS_LOOKUP","root":"/workspace","name":"Subject","modelInputs":-1}
-{"type":"CLASS_LOOKUP","root":"/workspace","name":"Subject","modelInputs":"7"}
-{"type":"CLASS_LOOKUP","root":"/workspace","name":"Subject","modelInputs":7,"modelInputs":8}
+{"type":"DIAGNOSTIC_CHECK","root":"/workspace","document":"{\"schema\":\"kast.diagnostic.check.v6\",\"operation\":\"diagnostic.check\",\"body\":{\"type\":\"REQUEST\",\"value\":{\"path\":\"src\",\"limit\":10}}}","modelInputs":-1}
+{"type":"DIAGNOSTIC_CHECK","root":"/workspace","document":"{\"schema\":\"kast.diagnostic.check.v6\",\"operation\":\"diagnostic.check\",\"body\":{\"type\":\"REQUEST\",\"value\":{\"path\":\"src\",\"limit\":10}}}","modelInputs":"7"}
+{"type":"DIAGNOSTIC_CHECK","root":"/workspace","document":"{\"schema\":\"kast.diagnostic.check.v6\",\"operation\":\"diagnostic.check\",\"body\":{\"type\":\"REQUEST\",\"value\":{\"path\":\"src\",\"limit\":10}}}","modelInputs":7,"modelInputs":8}

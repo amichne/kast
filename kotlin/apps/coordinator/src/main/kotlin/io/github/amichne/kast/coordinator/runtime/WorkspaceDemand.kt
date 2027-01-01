@@ -330,9 +330,7 @@ private fun HostAttempt.afterImport(operation: HostOperation.ModelReader, needs:
 
 private fun HostAttempt.afterMove(operation: HostOperation.ModelReader): HostRetry =
     when (operation) {
-        is HostOperation.Read,
-        is HostOperation.Classes,
-        is HostOperation.Supertype ->
+        is HostOperation.Read ->
             when (this) {
                 is HostAttempt.First -> HostRetry.Again(HostAttempt.AfterMove(operation))
                 is HostAttempt.AfterMove,

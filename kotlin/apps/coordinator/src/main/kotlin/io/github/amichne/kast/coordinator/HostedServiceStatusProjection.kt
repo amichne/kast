@@ -37,7 +37,6 @@ internal fun projectHostedService(observation: HostedServiceObservation): Hosted
 private fun projectHostFailure(failure: HostFailure): HostedServiceUnavailableFailure =
     when (failure) {
         HostFailure.CONFIGURATION_REJECTED -> HostedServiceUnavailableFailure.CONFIGURATION_REJECTED
-        HostFailure.INVALID_NAME -> HostedServiceUnavailableFailure.INVALID_NAME
         HostFailure.INVALID_REQUEST -> HostedServiceUnavailableFailure.INVALID_REQUEST
         HostFailure.HOST_UNAVAILABLE -> HostedServiceUnavailableFailure.HOST_UNAVAILABLE
         HostFailure.DESCRIPTOR_REJECTED -> HostedServiceUnavailableFailure.DESCRIPTOR_REJECTED

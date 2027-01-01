@@ -191,11 +191,19 @@ internal fun HostedQueryFailure.recovery(): HostedReadRecovery =
         HostedQueryFailure.BUSY,
         is HostedQueryFailure.ReaderWaitExpired -> HostedReadRecovery.WaitForCapacity.Required
         HostedQueryFailure.STALE_REQUEST,
-        HostedQueryFailure.CONTENT_MOVED,
         HostedQueryFailure.MODEL_MOVED,
         HostedQueryFailure.READ_PREEMPTED -> HostedReadRecovery.RestartRead.Required
         HostedQueryFailure.INDEXING -> HostedReadRecovery.Indexing.Required
-        else -> HostedReadRecovery.ReviewFailure
+        is HostedQueryFailure.Configuration,
+        HostedQueryFailure.RETIRED,
+        HostedQueryFailure.WRONG_ENDPOINT,
+        HostedQueryFailure.WRONG_PROJECT,
+        HostedQueryFailure.PROJECT_UNAVAILABLE,
+        HostedQueryFailure.WRONG_THREAD,
+        HostedQueryFailure.RESULT_LIMIT_EXCEEDED,
+        is HostedQueryFailure.Platform,
+        is HostedQueryFailure.ModelCapture,
+        is HostedQueryFailure.NamedSourceScope -> HostedReadRecovery.ReviewFailure
     }
 
 internal fun HostedQueryFailure.recovery(stage: HostedQueryStage): HostedReadRecovery =

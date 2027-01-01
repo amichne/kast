@@ -1,12 +1,12 @@
 package io.github.amichne.kast.coordinator.runtime
 
-import io.github.amichne.kast.coordinator.ide.HostClassName
 import io.github.amichne.kast.coordinator.ide.HostDescriptor
 import io.github.amichne.kast.coordinator.ide.HostDocuments
 import io.github.amichne.kast.coordinator.ide.HostExchange
 import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.coordinator.ide.HostOperation
 import io.github.amichne.kast.coordinator.ide.HostedEndpointOwnerPid
+import io.github.amichne.kast.coordinator.ide.diagnosticReadFixture
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
@@ -27,7 +27,7 @@ internal class RetryCase {
     val root = canonicalRootFixture(Path.of("/workspace"))
     val target =
         IdeProjectTarget("00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002", "/workspace")
-    val read = HostOperation.Classes((HostClassName.parse("Subject") as Refinement.Refined).value)
+    val read = diagnosticReadFixture()
     val completed = HostExchange.Rejected(HostFailure.TRANSPORT_REJECTED)
     var opens = 0
     var invocations = 0

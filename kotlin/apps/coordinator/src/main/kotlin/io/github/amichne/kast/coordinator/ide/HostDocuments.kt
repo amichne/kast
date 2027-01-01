@@ -157,8 +157,6 @@ object HostDocuments {
             is HostOperation.Read -> readResponse(raw, operation, context)
             HostOperation.Status -> HostDecodedResponse.fromExchange(responseRejected())
             is HostOperation.Change -> HostDecodedResponse.fromExchange(changeResponse(raw, operation, context))
-            is HostOperation.Classes,
-            is HostOperation.Supertype -> HostDecodedResponse.fromExchange(legacyResponse(raw, operation, root))
         }
     }
 
@@ -304,35 +302,6 @@ object HostDocuments {
         return if (rejection is Refinement.Refined && rejection.value.path("outcome").asString() == "rejected")
             hostRejected(rejection.value.toString())
         else HostExchange.Rejected(failure)
-    }
-
-    private fun legacyResponse(
-        raw: ByteArray,
-        operation: HostOperation,
-        root: CanonicalRoot,
-    ): HostExchange {
-        val node =
-            when (val semantic = read(raw, "hosted-query.schema.json")) {
-                is Refinement.Refined -> semantic.value
-                is Refinement.Rejected -> return HostExchange.Rejected(semantic.failure)
-            }
-        if (node.path("outcome").asString() == "rejected") return hostRejected(node.toString())
-        if (
-            node.path("stage").asString() != "RESULT_DETACHED" ||
-                node.path("workspaceRoot").asString() != root.path.toString()
-        )
-            return responseRejected()
-        val matches =
-            when (operation) {
-                is HostOperation.Classes ->
-                    node.path("kind").asString() == "classes" && node.path("name").asString() == operation.name.value
-                is HostOperation.Supertype ->
-                    node.path("kind").asString() == "inheritors" &&
-                        node.path("inheritor").path("signature").path("qualifiedIdentity").asString() ==
-                            operation.name.value
-                else -> false
-            }
-        return if (matches) received(node.toString()) else responseRejected()
     }
 
     private fun responseRejected() = HostExchange.Rejected(HostFailure.RESPONSE_REJECTED)

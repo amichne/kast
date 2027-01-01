@@ -1,8 +1,7 @@
 package io.github.amichne.kast.coordinator.runtime
 
-import io.github.amichne.kast.coordinator.ide.HostClassName
 import io.github.amichne.kast.coordinator.ide.HostExchange
-import io.github.amichne.kast.coordinator.ide.HostOperation
+import io.github.amichne.kast.coordinator.ide.diagnosticReadFixture
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
@@ -34,7 +33,7 @@ internal class WorkspaceRecoveryNativeFixture {
         CanonicalJsonDocument.generated(serializer<NativeQueryResult>())
             .create(NativeQueryResult("M1", listOf("Subject")))
     val native = HostExchange.Semantic(ProjectedOperationOutcome.Complete(document))
-    val readOperation = HostOperation.Classes((HostClassName.parse("Subject") as Refinement.Refined).value)
+    val readOperation = diagnosticReadFixture()
 
     fun inspected() =
         IdeLifecycleResult.Inspected(

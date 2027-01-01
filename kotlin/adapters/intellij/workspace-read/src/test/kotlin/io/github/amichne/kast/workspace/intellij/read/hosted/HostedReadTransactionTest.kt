@@ -101,13 +101,13 @@ class HostedReadTransactionTest {
         val result =
             runHostedReadTransaction(
                 HostedQueryProgress(),
-                validate = { Refinement.Rejected(HostedQueryFailure.CONTENT_MOVED) },
+                validate = { Refinement.Rejected(HostedQueryFailure.MODEL_MOVED) },
             ) {
                 evaluated = true
                 42
             }
         assertFalse(evaluated)
-        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.CONTENT_MOVED), result)
+        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.MODEL_MOVED), result)
     }
 
     @Test
@@ -118,13 +118,13 @@ class HostedReadTransactionTest {
             runHostedReadTransaction(
                 progress,
                 validate = {
-                    if (current) Refinement.Refined(Unit) else Refinement.Rejected(HostedQueryFailure.CONTENT_MOVED)
+                    if (current) Refinement.Refined(Unit) else Refinement.Rejected(HostedQueryFailure.MODEL_MOVED)
                 },
             ) {
                 current = false
                 42
             }
-        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.CONTENT_MOVED), result)
+        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.MODEL_MOVED), result)
         assertEquals(HostedQueryStage.CONTENT_REVALIDATION, progress.stage)
     }
 
