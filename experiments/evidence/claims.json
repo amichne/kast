@@ -14,16 +14,16 @@
     }
   },
   "agents-give-more-trusted-answers": {
-    "statement": "With Kast, the agent gave more answers that you can act on without a check.",
+    "statement": "With Kast, the agent gave more answers that you can act on without a check, and it called no wrong list complete.",
     "supports": {
       "agent-answers.trusted": "PLANNED_GAIN",
-      "agent-answers.wrong-kast": "NO_UNIT"
+      "agent-answers.misleading-kast": "NO_UNIT"
     }
   },
-  "sessions-cost-less": {
-    "statement": "In this study, most sessions with Kast cost less.",
+  "no-cost-saving-shown": {
+    "statement": "The study does not show that Kast saves money.",
     "supports": {
-      "agent-answers.cost": "RATIO_BELOW_ONE"
+      "agent-answers.cost": "RATIO_NOT_SETTLED"
     }
   },
   "no-time-saving-shown": {
