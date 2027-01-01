@@ -9,6 +9,7 @@ source_revision: f71e2d3bfffe5341620e53aa41d9ae30d48ebe59
 code_sources:
   - path: kotlin/apps/control/spikes/skill-routing/arms.toml
   - path: kotlin/apps/control/spikes/skill-routing/cases.py
+  - path: kotlin/apps/control/spikes/skill-routing/edits.py
   - path: kotlin/apps/control/spikes/skill-routing/replay
   - path: kotlin/apps/control/spikes/skill-routing/sessions.py
 ---
@@ -24,6 +25,7 @@ Issue 1935. Keep one skill. The findings are from 265 Claude Sonnet sessions at 
 - **The session text decides the route.** On 20 Konsist tasks, the shipped plugin loaded its skill 5 times. Five skills with the shipped text loaded one 10 times, and the four reviews gave most of that gain. When the text told the agent to load a skill, each layout loaded one in every task.
 - **No arm gave more correct answers.** On 10 KotlinPoet tasks, every arm gave 10 exact lists, also without Kast.
 - **Shorter guides cost calls.** Kast refused an argument in 4 of 111 sessions with the shipped skill, and in 23 of 136 with the guides. The guides do not list the values of a flag. The replay gives each form.
+- **Migrations do not separate the arms.** `edits.py` asks for a new function beside an old one and for each call of the old one to move. In a screen with 48 to 258 calls among more calls with the same name, agents got 4 of 4 exact with the shipped plugin and 4 of 4 without Kast. The compiler guides both.
 
 | KotlinPoet arm | Skill loaded | Direct command | Exact | USD |
 | --- | ---: | ---: | ---: | ---: |
