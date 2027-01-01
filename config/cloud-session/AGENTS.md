@@ -24,13 +24,14 @@ code_sources:
 
 ## Scope
 
-Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools, and the [seed](../cloud-seed/AGENTS.md) holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
+Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud session starts from the published baseline that `kast-baseline.json` pins. Other sessions start from the [seed](../cloud-seed/AGENTS.md). Each one holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
 
 ## Set up
 
 - Run `.agents/setup` as the development user with `sudo`, in a dedicated home. A Claude cloud session runs `config/cloud-session/setup`. Run setup again after a pin changes or a tool is missing. `.agents/resume` only checks.
 - Set `DEV_SEED` to `auto`, `required` or `off`, and `DEV_PROFILE` to `thin` (2 CPUs, 8 GiB), `standard` (4 CPUs, 16 GiB) or `evaluation` (8 CPUs, 32 GiB).
 - Set `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when the provider has no deadline. Keep `GRADLE_USER_HOME` unset.
+- `CLOUD_SESSION_STATE` selects `baseline` or `seed`. Use `seed` to compare them, or when the home is not `/root`: a baseline works only at the paths that `.github/workflows/kast-baseline.yml` lists.
 - After `SEED_INCOMPLETE`, start with a fresh home. Never put a seed over an existing cache or edit index paths.
 - Besides the package registries, the network policy must allow `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `dl.google.com`, `tuf-repo-cdn.sigstore.dev`, `deb.debian.org`, `ghcr.io` and `pkg-containers.githubusercontent.com`.
 - A container rebuild can replace the home. Save work first. Keep sibling worktrees under `/workspaces` in Codespaces.
@@ -52,5 +53,5 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools, and the [seed](../
 
 - Commit first. `mise run dev-image:build` uses only the allowlist in [image](image). Never add a home or a working tree to it.
 - Run `mise run cloud-session:verify`. For the image, set `DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_SEED=auto`. For a cold run, set `DEV_SEED=off`.
-- `CLOUD_SESSION_CASE=matching` builds the nearest seeded ancestor with its own seed. `earlier` builds `HEAD` with the seed of an ancestor. A push can start the check before its new seed exists. Then run the workflow again after the Cloud seed workflow passes.
+- `CLOUD_SESSION_CASE=baseline` restores the pinned baseline of `HEAD`. `matching` builds the nearest seeded ancestor with its own seed. `earlier` builds `HEAD` with the seed of an ancestor. A push can start the check before its new seed exists. Then run the workflow again after the Cloud seed workflow passes.
 - Only a passing build of `main` promotes the image digest.
