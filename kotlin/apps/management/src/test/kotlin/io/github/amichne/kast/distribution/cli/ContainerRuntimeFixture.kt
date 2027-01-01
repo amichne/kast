@@ -63,6 +63,7 @@ private fun ContainerStore.publishedRuntime(manifest: RuntimeArchiveManifest, pa
     val root = runtimes.resolve(key)
     if (Files.exists(root)) return root
     Files.createDirectories(runtimes, PosixFilePermissions.asFileAttribute(containerDirectoryMode))
+    Files.createDirectory(root, PosixFilePermissions.asFileAttribute(containerDirectoryMode))
     for ((path, bytes) in payload) root.resolve(path).publish(bytes, executable = path.endsWith("/idea"))
     root.resolve("manifest.json").publish(encoded)
     val home = root.resolve(manifest.platform.host)
