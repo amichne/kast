@@ -41,6 +41,20 @@ class AbsentSubmodulesTest {
     }
 
     @Test
+    fun `a submodule that is only a resource directory is not absent`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "app/src/main/resources")
+        val project = external(workspace, "app")
+        val resources = workspace.resolve("app/src/main/resources")
+        fun declared(type: ExternalSystemSourceType): List<String> {
+            project.sourceSetModel.sourceSets = mapOf("main" to sourceSet(resources, type))
+            return absent(workspace, gradleProjectIndex(root(workspace), listOf(project)).selectedProjects())
+        }
+
+        assertEquals(listOf("app/src/main/resources"), declared(ExternalSystemSourceType.SOURCE))
+        assertEquals(emptyList<String>(), declared(ExternalSystemSourceType.RESOURCE))
+    }
+
+    @Test
     fun `a submodule of a submodule is absent, and one with source is present without its Git data`(
         @TempDir dir: Path
     ) {
@@ -190,12 +204,15 @@ class AbsentSubmodulesTest {
             projectDir = workspace.resolve(directory).toFile()
         }
 
-    private fun sourceSet(directory: Path): DefaultExternalSourceSet {
+    private fun sourceSet(
+        directory: Path,
+        type: ExternalSystemSourceType = ExternalSystemSourceType.SOURCE,
+    ): DefaultExternalSourceSet {
         val directories = DefaultExternalSourceDirectorySet()
         directories.srcDirs = setOf(directory.toFile())
         return DefaultExternalSourceSet().apply {
             name = "main"
-            addSource(ExternalSystemSourceType.SOURCE, directories)
+            addSource(type, directories)
         }
     }
 

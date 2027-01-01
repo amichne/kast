@@ -70,9 +70,9 @@ private fun UnreadSourceEvidence.canBeInAnotherProject(): Boolean =
     }
 
 /**
- * Each submodule in [workspace] that is not checked out and that holds the directory of one of [projects], or a source
- * directory that one of them declares. A submodule that no project uses, such as one with documents, is not here: no
- * read needs it. An answer cannot name a submodule outside [workspace].
+ * Each submodule in [workspace] that is not checked out and that holds the directory of one of [projects], or a code
+ * directory that one of them declares. A submodule that no project uses, such as one with documents, is not here, and
+ * neither is a resource directory: no read needs them. An answer cannot name a submodule outside [workspace].
  */
 internal fun absentSubmodules(
     workspace: CanonicalWorkspaceRoot,
@@ -95,8 +95,9 @@ internal fun absentSubmodules(
     )
 }
 
+/** The directory of this project and its code directories. A read has no row in a resource directory. */
 private fun CachedGradleProject.sourceDirectories(): List<Path> =
     listOf(UnreadSourceFiles.projectDirectory(this)) +
         project.sourceSetModel.sourceSets.values
-            .flatMap { it.sources.values }
+            .flatMap { it.sources.filterKeys { type -> !type.isResource && !type.isExcluded }.values }
             .flatMap { directories -> directories.srcDirs.map { build.path.resolve(it.path).normalize() } }
