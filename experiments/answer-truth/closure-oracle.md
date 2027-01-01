@@ -3,36 +3,53 @@
 [The compiler oracle](compiler-oracle.md) grades `kast uses`. This test grades the other lists that Kast calls complete, and
 the edits that Kast verifies, on the same http4k checkout. No expected value comes from Kast.
 
-## Results on Kast 1.0.2, 28 December 2026
+## Results on Kast 1.1.0, 1 January 2027
 
-[Kast 1.0.2](compiler-oracle.md#results-on-kast-102-28-december-2026) reports 0.0.6083. Workspace: http4k
+[Kast 1.1.0](compiler-oracle.md#results-on-kast-110-1-january-2027) reports 0.0.6608. Workspace: http4k
 `3200e87303028fd098792f49eca11711aa678037`, with [the source that its build generates](compiler-oracle.md#where-kast-declines).
 
 ### No complete list is wrong
 
+The table is the result after [one correction by hand](#the-one-list-that-the-program-reported-as-wrong). The program itself counts 587
+exact `callees`, 2,112 exact lists and 1 wrong list.
+
 | List | Questions | Complete and exact | Complete and wrong | Not complete |
 | --- | ---: | ---: | ---: | ---: |
-| `callers` | 673 | 536 | **0** | 137 |
-| `callees` | 941 | 584 | **0** | 357 |
+| `callers` | 673 | 538 | **0** | 135 |
+| `callees` | 941 | 588 | **0** | 353 |
 | `implementations` of types and members | 123 | 122 | **0** | 1 |
 | `implementations --supers` | 546 | 480 | **0** | 66 |
 | `uses --dispatch` | 98 | 63 | **0** | 35 |
 | `find` of a name with no declaration | 225 | 153 | **0** | 72 |
 | References from one module to another | 196 | 169 | **0** | 27 |
-| **All** | **2,802** | **2,107** | **0** | **695** |
+| **All** | **2,802** | **2,113** | **0** | **689** |
 
 - No answer that Kast called incomplete held a wrong row.
-- The exact lists hold 925 callers, 946 callees, 270 implementations, 94 overridden members and 247 calls through an interface.
-  350 of the exact `callers` answers have at least one caller, and 186 are complete and empty.
-- In the module references, Kast named one file that the class files do not show: `ConfigurableJacksonYaml.kt` in
-  `core/format/jackson-yaml`. Its imports name inline functions of `core/format/jackson`, so Kast is right.
+- The exact lists hold 929 callers, 955 callees, 270 implementations, 94 overridden members and 247 calls through an interface.
+  352 of the exact `callers` answers have at least one caller, and 186 are complete and empty.
+- In the module references, Kast named three files that the class files do not show, and it is right in each. The imports of
+  `ConfigurableJacksonYaml.kt` in `core/format/jackson-yaml` name inline functions of `core/format/jackson`.
+  `HttpRebindProtection.kt` and `poly.kt` in `core/realtime-core` import `org.http4k.core.Filter`. This import also names the function
+  `Filter(security: Security)` that `core/security/core` declares in the same package.
 - 77 more names that `find` looked for have a declaration. They are not claims of absence, so the table leaves them out.
+
+### The one list that the program reported as wrong
+
+The program compares the callees of `BasicAuth.invoke(realm, user, password)`, `ServerFilters.kt:171`, with the class files, and
+reported Kast's list as wrong. Its body is `this(realm, Credentials(user, password))`. We read the source and the bytecode:
+
+- Kast names `invoke(String, Credentials)`, line 176, and the constructor of `Credentials`.
+- The class file calls `invoke:(Ljava/lang/String;Lorg/http4k/core/Credentials;)Lorg/http4k/core/Filter;`, so Kast is right.
+- The program expected the overload at line 157. The overload at line 176 has one body line without the word `invoke`, so the
+  [forwarder rule](README.md#oracle-corrections) took it for code of the compiler and followed its call to line 157.
+
+The program stays as it was for this run. Kast 1.0.2 left this answer open, so the fault did not show before.
 
 ### Where Kast declines
 
-- `callees`, 357: in 263 the caller invokes a function value, or passes one, and the source does not show what then runs. The other 94
+- `callees`, 353: in 279 the caller invokes a function value, or passes one, and the source does not show what then runs. The other 74
   hold a construct that Kast does not list, or a call that does not resolve.
-- `callers`, 137: 66 need proof of who runs a lambda. 71 have a candidate that Kast could not classify.
+- `callers`, 135: 64 need proof of who runs a lambda. 71 have a candidate that Kast could not classify.
 - Overridden members, 66: they override a member of a library, such as `toString`, and Kast lists members of the source only.
 - Absent names, 72: the word occurs in a comment, a string or a local declaration.
 - Module references, 27: one of the two modules is `gradle/gradle-plugins`, an included build that holds only build logic.

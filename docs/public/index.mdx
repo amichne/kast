@@ -191,9 +191,9 @@ Let’s play a game. On a disposable branch, make one change and don’t tell yo
 - <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Add an import from a retired module.</a> Can the agent identify the dependency even without a call?
 - <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Swap two same-typed parameters.</a> Leave one call untouched. Does the agent flag that line?
 
-We played it too, with the Kotlin compiler as the referee. On the core module of http4k, <a id="measured-on-a-public-project" href="/find-uses#which-calls-does-text-search-miss">Kast <span data-result="uses.kast">1.0.2</span> found exactly the call sites the compiler reports</a> for <span data-result="uses.exact">673</span> of <span data-result="uses.declarations">673</span> declarations. Whole-word search did for <span data-result="uses.search_exact">234</span>.
+We played it too, with the Kotlin compiler as the referee. On the core module of http4k, <a id="measured-on-a-public-project" href="/find-uses#which-calls-does-text-search-miss">Kast <span data-result="uses.kast">1.1.0</span> found exactly the call sites the compiler reports</a> for <span data-result="uses.exact">673</span> of <span data-result="uses.declarations">673</span> declarations. Whole-word search did for <span data-result="uses.search_exact">234</span>.
 
-We [checked <span data-result="lists.complete">2,107</span> more complete lists](/answers#how-we-check-complete-lists), such as callers and implementations.<span data-result-claim="lists.wrong = 0"> None was wrong.</span> A separate experiment covers [what an agent catches in review](/review-changes#can-my-agent-find-a-call-i-missed-in-a-diff).
+We [checked <span data-result="lists.complete">2,113</span> more complete lists](/answers#how-we-check-complete-lists), such as callers and implementations.<span data-result-claim="lists.wrong = 0"> None was wrong.</span> A separate experiment covers [what an agent catches in review](/review-changes#can-my-agent-find-a-call-i-missed-in-a-diff).
 
 ## Next
 

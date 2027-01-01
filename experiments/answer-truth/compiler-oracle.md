@@ -62,18 +62,18 @@ counts. No case is removed.
 - The compiler sees only the compiled scope. A use in another module of the workspace is not graded here.
 - A COMPILE_FAILED or NOT_ANNOTATABLE probe has no expected set. It is reported, not graded.
 
-## Results on Kast 1.0.2, 28 December 2026
+## Results on Kast 1.1.0, 1 January 2027
 
-This run grades Kast 1.0.2 against [the frozen probes](#the-frozen-probes-14-december-2026).
+This run grades Kast 1.1.0 against [the frozen probes](#the-frozen-probes-14-december-2026).
 [Closure oracle](closure-oracle.md) grades the other lists of the same build.
 
-- Build: Kast 1.0.2, which reports 0.0.6083, from main commit `24af03e41672f0f108771fa6446679e3b8b4d2f8`. Installed with
-  `install.sh --commit` on Linux x86-64.
-- Digests (SHA-256): build record `09aea2dc…`, bundle `a2b91e31…`, runtime `65efcc99…`, qualification `22acb140…`.
+- Build: Kast 1.1.0, which reports 0.0.6608, from main commit `b053f7bfae4f61ce69a77214b176031d918bc261`. Installed from the release
+  files of `developer-v0.0.6608` on a GitHub runner with Linux x86-64.
+- Digests (SHA-256): build record `09d2a98b…`, bundle `74aca583…`, runtime `991fca7a…`, qualification `43f41ced…`.
   The recipe is the `kast-recipe` of the installed bundle.
 - Cases: [`cases/compiler-http4k-core.json`](cases/compiler-http4k-core.json), digest `8aefa1c1…`. `report`
   accepted the checkout: the same revision, no tracked change, and 355 scope files with contents `710909b8…`.
-- The Kast ledger has SHA-256 `0340f882…`.
+- The Kast ledger has SHA-256 `ea3c3d90…`. A second run of the same build on another runner gave the same grades.
 
 ### Both primary bars pass
 
@@ -93,8 +93,9 @@ Kast declined no graded case, with or without a scope.
 
 **Generated source decides 21 of the unscoped answers.** The `connect` and `ai` modules of http4k call functions that its
 build generates with KSP. In a checkout without that source, those calls do not resolve. A call that does not resolve can be a use, so
-Kast then leaves 21 answers open (COMPLETION_UNPROVEN) and names the places. A second run without that source gave 652 exact,
-0 wrong and 21 not complete. The checkout of the main run holds the generated source, as a checkout that someone has built does.
+Kast then leaves 21 answers open (COMPLETION_UNPROVEN) and names the places. A run of Kast 1.0.2 without that source gave 652 exact,
+0 wrong and 21 not complete. That run was not repeated on 1.1.0. The checkout of the main run holds the generated source, as a checkout
+that someone has built does.
 
 Text search [misses uses in 11 cases](#text-search-finds-a-different-set-on-two-cases-of-three). Kast scoped to
 `core/core` is exact and complete on all 11, and so is Kast without a scope.
@@ -103,20 +104,20 @@ Text search [misses uses in 11 cases](#text-search-finds-a-different-set-on-two-
 
 | Source | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: |
-| Kast scoped to `core/core` | 0.33 s | 0.66 s | 3.1 s |
-| Kast unscoped | 0.35 s | 6.5 s | 37 s |
+| Kast scoped to `core/core` | 0.26 s | 0.53 s | 5.1 s |
+| Kast unscoped | 0.27 s | 4.3 s | 22 s |
 
-The times are from a cloud container with 4 processors and 16 GB of memory, with 2 queries at a time and a
-running Host. The first query, which imports and indexes the workspace, took 4 minutes 55 seconds. It is not in the ledger.
+The times are from a GitHub runner with 4 processors and 16 GB of memory, with 2 queries at a time and a running Host.
+The Gradle import and the index came before the first query, so they are not in the ledger.
 
 ### Deviations from the plan
 
-- Maven Central limited requests from this container. A Gradle init script outside the checkout read the same
-  artifacts from Google's mirror of Maven Central, for the build and for the Kast import.
+- The checkout, its generated source and its Gradle files came from the image that [the CI check](README.md#checks-in-ci) uses,
+  and not from a new build of http4k. `report` accepted the files as the frozen ones.
 
 ### What this shows
 
-On http4k `core/core` at `3200e873`, each answer of Kast 1.0.2 was the compiler's own set of resolved
+On http4k `core/core` at `3200e873`, each answer of Kast 1.1.0 was the compiler's own set of resolved
 uses, inside the scope that the compiler saw: 673 scoped and 673 unscoped. Kast and kotlinc share the K2 frontend. The
 bytecode oracle does not, and it gives the same sets.
 

@@ -154,8 +154,8 @@ An oracle error that Kast happens to share stays invisible to this suite.
 
 ## Results
 
-The compiler comparison, the closure comparison, the edits and the closure cases ran on 28 December 2026 on Kast 1.0.2
-(build 0.0.6083), main commit `24af03e4`. Gates A and B ran on 26 December 2026 on Kast 1.0.0 (build 0.0.5999), main commit
+The compiler comparison, the closure comparison, the edits and the closure cases ran on 1 January 2027 on Kast 1.1.0
+(build 0.0.6608), main commit `b053f7bf`. Gates A and B ran on 26 December 2026 on Kast 1.0.0 (build 0.0.5999), main commit
 `c939fd01`. An agent run, gate D, names its own build below.
 
 | Gate | Bar | Result |
@@ -167,12 +167,13 @@ The compiler comparison, the closure comparison, the edits and the closure cases
 | D, run `d4`, repeated in `d5` | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass |
 | D, run `d6` with Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail |
 
-- [The compiler oracle](compiler-oracle.md#results-on-kast-102-28-december-2026) compares uses with kotlinc for 673
+- [The compiler oracle](compiler-oracle.md#results-on-kast-110-1-january-2027) compares uses with kotlinc for 673
   declarations. Kast gives the exact set for all 673 in `core/core`, and for all 673 without a scope in the 14
   compiled modules. Whole-word text search was exact on 234 and 227.
 - [The closure oracle](closure-oracle.md) compares callers, callees, implementations, supers, dispatch, absent names and module
-  references: 0 wrong of 2,107 complete lists. It also compares 136 edits with Gradle.
-- [The closure cases](#closure-cases): 365 of 365 match.
+  references: 0 wrong of 2,113 complete lists, after one error of the program was corrected by hand. It also compares 136
+  edits with Gradle.
+- [The closure cases](#closure-cases): 370 of 370 match.
 
 Gate A's 1 rejection is `remove` in a local class (NO_DECLARATION). Kast 1.0.1 and later answer it.
 
