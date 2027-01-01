@@ -115,6 +115,21 @@ mintlify() {
   ln -sfn "$target/node_modules/.bin/mint" "$links/mint"
 }
 
+# A Claude session reaches the npm registry and not mise.run. The registry holds the same program as the release.
+task_runner() {
+  local version=2026.12.20 work
+  local sum=2f689f52a8bb9a76d47de5f706d45440edfe661bece013d798d1a71c4519c34164d760ce1ec7d0545eced5ee6c876777e168db5aae919c2028bcf24ccc0450a8
+  work=$(mktemp -d)
+  curl -fsSL --retry 3 -o "$work/mise.tgz" \
+    "https://registry.npmjs.org/@jdxcode/mise-linux-x64/-/mise-linux-x64-$version.tgz" \
+    || fail "MISE_UNAVAILABLE: the npm registry did not serve mise $version"
+  sha512sum --check --quiet --status <<< "$sum  $work/mise.tgz" \
+    || fail "MISE_REJECTED: the archive of mise $version does not have the pinned digest"
+  tar -xzf "$work/mise.tgz" -C "$work" package/bin/mise
+  install -m 755 "$work/package/bin/mise" "$links/mise"
+  rm -rf "$work"
+}
+
 install_tools() {
   packages
   if [[ -f $profile ]] && "$here/kast-cloud-tools" check; then
@@ -123,9 +138,7 @@ install_tools() {
     return
   fi
   mkdir -p "$links" "$config"
-  if ! command -v mise >/dev/null; then
-    curl -fsSL --retry 3 https://mise.run | MISE_VERSION=2026.12.20 sh
-  fi
+  command -v mise >/dev/null || task_runner
   mise trust -q "$PWD/mise.toml"
   mise install --locked
   JAVA_HOME=$(mise where java)
