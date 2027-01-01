@@ -3,6 +3,8 @@
 name: Workspace baseline check
 
 on:
+  push:
+    branches: [experiment/baseline-submodules]
   pull_request:
     paths:
       - .github/workflows/workspace-baseline.yml
@@ -52,5 +54,6 @@ jobs:
     with:
       kast: ${{ needs.build.outputs.kast }}
       directory: fixtures/workspace-baseline
+      submodules: true
       image: ghcr.io/amichne/kast-workspace-baseline-fixture
       public: true

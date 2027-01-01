@@ -1,0 +1,6 @@
+[submodule "fixtures/workspace-baseline/src/main/resources/shared"]
+	path = fixtures/workspace-baseline/src/main/resources/shared
+	url = https://github.com/octocat/Hello-World
+[submodule "fixtures/workspace-baseline/assets"]
+	path = fixtures/workspace-baseline/assets
+	url = https://github.com/octocat/Hello-World

@@ -9,3 +9,5 @@ pluginManagement {
 }
 
 rootProject.name = "kast-workspace-baseline-fixture"
+
+include(":assets")
