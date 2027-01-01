@@ -34,7 +34,7 @@
     "baseline-policy-fields": {
       "symbol config/workspace-baseline/publication.py::Failure": {
         "algorithm": "sha256",
-        "sha256": "366b6b63c8a90d1bc560be7a321ad589c7d49e5355c83b2e22b4d54e55615c71"
+        "sha256": "02a4ea2731eeaad2575d349baa71976fc6aa180a2f9e71197ef03b85d5aa1d51"
       },
       "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy": {
         "algorithm": "sha256",
@@ -42,14 +42,14 @@
       }
     },
     "baseline-workflow-inputs": {
-      "lines .github/workflows/workspace-baseline.yml#L15-L35": {
+      "lines .github/workflows/workspace-baseline.yml#L17-L41": {
         "algorithm": "repo-lines-v1",
-        "start": 15,
-        "end": 35,
-        "contentHash": "bef90a34d42740d905b19795efc107d19c2a5cb015da4ecc2b47ea1fd17b80b5",
-        "selectedLineCount": 21,
+        "start": 17,
+        "end": 41,
+        "contentHash": "cf9f5a4f765d6d6b65df58a69827f7afbb71e53372cfd091bec52223f84c1d05",
+        "selectedLineCount": 25,
         "firstSelectedLineHash": "d57fce1bd0b48436bf5e6ea1506e58cad690eba2db19484dfd395a9a5c130773",
-        "lastSelectedLineHash": "c231c23657ce55f75b56e05ff065da2289c75de7810c200e8e2713f98d115aac",
+        "lastSelectedLineHash": "338b778161c9ab578fc9099454eda048381078da4cdec827b4315708e2063d10",
         "precedingContextLineCount": 3,
         "precedingContextHash": "bdef72a10a27c6f72f1009666294d8d9182215ca63322ab3adabdcee502a9609",
         "followingContextLineCount": 3,

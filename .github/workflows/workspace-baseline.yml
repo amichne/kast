@@ -6,6 +6,8 @@
 #       uses: amichne/kast/.github/workflows/workspace-baseline.yml@COMMIT
 #       with: {kast: X.Y.Z}
 #
+# A public repository also needs `public: true`, because everyone can read its package.
+#
 # docs/public/baselines.mdx is the guide for a caller. config/workspace-baseline/AGENTS.md describes the trust boundary.
 # On the default branch the workflow publishes. For each other event it only produces and verifies.
 name: Workspace baseline
@@ -33,6 +35,10 @@ on:
         description: Package for the baseline; default ghcr.io/OWNER/REPOSITORY-kast-baseline
         default: ''
         type: string
+      public:
+        description: Allow a public repository to publish a baseline that everyone can read
+        default: false
+        type: boolean
     outputs:
       reference:
         description: The promoted baseline with its digest. Empty when this run did not publish.
@@ -86,6 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASELINE_HOMES: ${{ inputs.homes }}
           BASELINE_IMAGE: ${{ inputs.image }}
+          BASELINE_PUBLIC: ${{ inputs.public }}
         run: mise run baseline:select
 
   # This job runs the build of the repository. It has no permission to write.
