@@ -123,16 +123,18 @@ The records of 2026-12-31 used an earlier rule, which their reports state: each 
 
 ## Add an arm
 
-An arm is one entry in `design.json`: `phases` has, for each platform, the commands that run in the checkout, with `{repository}` for this repository and `{build}` for the Kast commit.
+An arm is one entry in `design.json`: `phases` has, for each platform, the commands that run in the checkout and the subjects that each is for, with `{repository}` for this repository and `{build}` for the Kast commit.
 An arm has no trials on a platform that `phases` does not name, and the control arm must have trials on each platform of another arm.
 `startsFrom` is the result that Kast must record for the index of the workspace, such as `SNAPSHOT_SEEDED` for a restored one.
 
-If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, a pinned reference for each subject that the arm runs, and `kastBuild`, the build that made them.
+If a phase restores a baseline, it names it as `{baseline}`. `baselines` then has, for that platform, `kastBuild`, the build that made them, and for each subject that the arm runs a pinned reference and the name of its file in `policies/`.
+The trial commits that file as `kast-baseline.json` before the clock starts. It must have the bytes that the producer had, because Kast uses a Gradle model only in a checkout with the same files. The policy can also set the heap of the Host. Give the control arm the same heap, or the heap is a second difference.
 Kast uses a restored index only with the same build. So the arm has trials only in a run of that build, together with the control arm. The report of another run names the arm that it left out.
+The report shows what the Host decided about the Gradle model. `CURRENT` starts no import. A trial in which the Host refuses the model still counts, because a user would wait for that import too.
 The harness does not read a baseline. `baseline` in the manifest keeps the receipt, with the decision for each component, and the record of the snapshot that the workspace started from.
 A change of `design.json` changes its digest, so new trials cannot join old ones.
 
-`without_index.py` makes a baseline that restores only the Gradle files, because Kast has no option to restore some components. An arm that uses it starts from `NO_ELIGIBLE_DONOR`. Its difference from the full baseline is the value of the index.
+`without_index.py` made the Gradle-files-only baselines of [`2026-12-31-linux-arms`](records/2026-12-31-linux-arms/report.md), because Kast has no option to restore some components. An arm that uses one starts from `NO_ELIGIBLE_DONOR`. Its difference from the full baseline is the value of the index.
 
 A platform is one kind of hosted runner. `home` is the `HOME` of its trials, or `RUNNER` for the one of the machine. A Mac baseline is bound to the path of its home, so each arm on a Mac uses the same fixed path.
 The workflow runs the Mac rows only when a request selects `macos-arm64`, or `every` while the repository variable `KAST_MACOS_CHECKS` is `true`. The arms are compared inside one platform and one subject, so each of them can have its own run. A report names each platform and subject that its run did not include.

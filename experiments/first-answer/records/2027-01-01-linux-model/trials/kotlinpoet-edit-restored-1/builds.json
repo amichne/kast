@@ -1,0 +1,45 @@
+{
+  "kind": "kast.first-answer.check.v1",
+  "passed": true,
+  "builds": [
+    {
+      "name": "jvm-target",
+      "argv": [
+        "./gradlew",
+        ":kotlinpoet:compileKotlinJvm"
+      ],
+      "exit": 0,
+      "seconds": 47.8,
+      "produces": "kotlinpoet/build/classes/kotlin/jvm/main/com/squareup/kotlinpoet/ClassName.class",
+      "produced": true,
+      "passed": true
+    },
+    {
+      "name": "ksp-generated-service",
+      "argv": [
+        "./gradlew",
+        ":interop:ksp:test-processor:compileKotlin"
+      ],
+      "exit": 0,
+      "seconds": 7.2,
+      "produces": "interop/ksp/test-processor/build/generated/ksp/main/resources/META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider",
+      "produced": true,
+      "passed": true
+    },
+    {
+      "name": "ksp-generated-kotlin",
+      "argv": [
+        "./gradlew",
+        ":interop:ksp:test-processor:test"
+      ],
+      "exit": 0,
+      "seconds": 21.5,
+      "produces": "interop/ksp/test-processor/build/test-results/test",
+      "produced": true,
+      "passed": true
+    }
+  ],
+  "compiledControl": {
+    "type": "NOT_APPLICABLE"
+  }
+}
