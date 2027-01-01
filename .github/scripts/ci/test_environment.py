@@ -1,6 +1,7 @@
 """Exercise provider boundaries with a private home and no installer or network access."""
 
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -126,13 +127,15 @@ class EnvironmentTest(unittest.TestCase):
         profile = self.home / ".config/kast/environment.sh"
         profile.parent.mkdir(parents=True)
         profile.write_text("export JAVA_HOME=/pinned\n")
-        self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"; echo "java=$JAVA_HOME"')
+        # The setup keeps the standard output of the preparation, so the fixture reports on the other stream.
+        self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"; echo "java=$JAVA_HOME" >&2')
         for mode in ("auto", "required"):
             with self.subTest(mode=mode):
                 self.calls.write_text("")
                 result = self.invoke("config/cloud-session/setup", DEV_SEED=mode, JAVA_HOME="/older")
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertNotIn("java=/older", result.stdout)
+                self.assertNotIn("java=/older", result.stderr)
+                self.assertEqual(result.stderr.count("java=/pinned"), 3, result.stderr)
                 self.assertIn("restore=baseline gradle=passed upgrade=skipped index=passed", result.stdout)
                 self.assertEqual(
                     self.calls.read_text().splitlines(),
@@ -206,6 +209,68 @@ class EnvironmentTest(unittest.TestCase):
             result = self.invoke("config/cloud-session/setup", DEV_SEED="required")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"restore={restore}", result.stdout)
+
+    def test_gradle_gets_the_java_that_kast_names_for_its_import(self) -> None:
+        profile = self.home / ".config/kast/environment.sh"
+        profile.parent.mkdir(parents=True)
+        profile.touch()
+        report = 'if [[ $2 == prepare ]]; then echo "$DOCUMENT"; fi'
+        self.command(self.links / "kast", f'echo "kast $*" >> "$HOME/calls"; {report}')
+        named = json.dumps({"gradleHome": "/store/shared/gradle", "javaHome": "/store/shared/jdks/content"})
+        result = self.invoke("config/cloud-session/setup", DOCUMENT=named)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls.read_text().splitlines()
+        # The first Host names the Java. A new Host then imports the build with it before the setup ends.
+        self.assertEqual(
+            calls[4:],
+            [
+                "tools properties",
+                "kast workspace prepare --baseline auto --json",
+                "tools java /store/shared/jdks/content",
+                f"kast stop --workspace {self.checkout}",
+                "tools prepare",
+                f"kast workspace wait --workspace {self.checkout}",
+                f"kast stop --workspace {self.checkout}",
+            ],
+        )
+        self.assertNotIn("javaHome", result.stdout)
+        self.assertFalse((self.data / "kast-cloud-baseline.prepared").exists())
+        for document in (json.dumps({"gradleHome": "/store/shared/gradle"}), "The workspace is ready."):
+            with self.subTest(document=document):
+                shutil.rmtree(self.data)
+                self.calls.write_text("")
+                result = self.invoke("config/cloud-session/setup", DOCUMENT=document)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("GRADLE_JAVA_UNKNOWN", result.stderr)
+                self.assertIn("gradle=passed", result.stdout)
+                self.assertNotIn("tools java", self.calls.read_text())
+        shutil.rmtree(self.data)
+        self.command(self.tools, 'echo "tools $*" >> "$HOME/calls"; [[ $1 != java ]]')
+        result = self.invoke("config/cloud-session/setup", DOCUMENT=named)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("restore=baseline gradle=failed", result.stdout)
+
+    def test_the_system_trust_store_has_one_password_for_each_gradle_client(self) -> None:
+        seed = (ROOT / "config/cloud-seed/kast-cloud-seed").read_text()
+        store = self.home / "cacerts"
+        store.touch()
+        constant = "system_trust_store=/etc/ssl/certs/java/cacerts\n"
+        self.assertEqual(seed.count(constant), 1)
+        script = self.checkout / "config/cloud-seed/kast-cloud-seed"
+        script.write_text(seed.replace(constant, f"system_trust_store={shlex.quote(str(store))}\n"))
+        for attempt in ("first", "again"):
+            with self.subTest(attempt=attempt):
+                result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                properties = (self.data / "kast-workspaces/shared/gradle/gradle.properties").read_text()
+                self.assertEqual(
+                    [line for line in properties.splitlines() if not line.startswith("#")],
+                    [
+                        f"systemProp.javax.net.ssl.trustStore={store}",
+                        "systemProp.javax.net.ssl.trustStoreType=JKS",
+                        "systemProp.javax.net.ssl.trustStorePassword=changeit",
+                    ],
+                )
 
     def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)

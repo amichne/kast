@@ -492,5 +492,105 @@ class GradleMemoryLimitTest(unittest.TestCase):
         self.assertFalse(self.properties.exists())
 
 
+class GradleDaemonIdentityTest(unittest.TestCase):
+    """One Gradle daemon serves two clients only when both ask for the same Java and the same JVM options."""
+
+    LOCALE = "-Duser.language=en -Duser.country=US"
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="kast identity ")
+        self.addCleanup(temporary.cleanup)
+        self.home: Path = Path(temporary.name).resolve()
+        self.properties: Path = self.home / ".gradle/gradle.properties"
+        self.properties.parent.mkdir()
+        profile = self.home / ".config/kast/environment.sh"
+        profile.parent.mkdir(parents=True)
+        profile.write_text("export JAVA_HOME=/opt/java\n")
+        self.imported: Path = self.home / "store/shared/jdks/content"
+        (self.imported / "bin").mkdir(parents=True)
+        (self.imported / "bin/java").touch(mode=0o755)
+
+    def run_tools(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", TOOLS, *arguments],
+            # The shell of an agent names a trust store that the Host never sees.
+            env={
+                "HOME": str(self.home),
+                "PATH": os.environ["PATH"],
+                "JAVA_TOOL_OPTIONS": "-Djavax.net.ssl.trustStore=/agent/store.p12",
+            },
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def only(self, key: str) -> str:
+        lines = [line for line in self.properties.read_text().splitlines() if line.startswith(f"{key}=")]
+        self.assertEqual(len(lines), 1, self.properties.read_text())
+        return lines[0].removeprefix(f"{key}=")
+
+    def test_the_daemon_takes_its_locale_and_trust_store_from_the_gradle_home(self) -> None:
+        store = (
+            "systemProp.javax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts\n"
+            "systemProp.javax.net.ssl.trustStoreType=JKS\n"
+            "systemProp.javax.net.ssl.trustStorePassword=changeit\n"
+        )
+        self.properties.write_text(store)
+        for attempt in ("first", "again"):
+            with self.subTest(attempt=attempt):
+                result = self.run_tools("properties")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(
+                    self.only("org.gradle.jvmargs").endswith(
+                        f" {self.LOCALE} -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts"
+                        " -Djavax.net.ssl.trustStoreType=JKS -Djavax.net.ssl.trustStorePassword=changeit"
+                    ),
+                    self.only("org.gradle.jvmargs"),
+                )
+                self.assertTrue(self.properties.read_text().startswith(store))
+                self.assertEqual(self.only("org.gradle.java.home"), "/opt/java")
+
+    def test_a_gradle_home_without_a_trust_store_names_only_the_locale(self) -> None:
+        result = self.run_tools("properties")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.only("org.gradle.jvmargs").endswith(f"-Dfile.encoding=UTF-8 {self.LOCALE}"))
+        self.assertNotIn("trustStore", self.properties.read_text())
+
+    def test_a_trust_store_path_that_gradle_would_split_is_refused(self) -> None:
+        self.properties.write_text("systemProp.javax.net.ssl.trustStore=/my certificates/cacerts\n")
+        result = self.run_tools("properties")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("TRUST_STORE_PATH", result.stderr)
+        self.assertNotIn("org.gradle.jvmargs", self.properties.read_text())
+
+    def test_gradle_keeps_the_java_of_the_import_while_that_java_exists(self) -> None:
+        result = self.run_tools("java", str(self.imported))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.only("org.gradle.java.home"), str(self.imported))
+        self.assertTrue(self.only("org.gradle.jvmargs").endswith(self.LOCALE))
+        # The preparation of the tools writes the properties again.
+        self.assertEqual(self.run_tools("properties").returncode, 0)
+        self.assertEqual(self.only("org.gradle.java.home"), str(self.imported))
+        self.assertNotIn("GRADLE_JAVA_GONE", self.run_tools("resume").stderr)
+        # A Gradle home that names a Java that is gone starts no build. The check of a session reports it.
+        shutil.rmtree(self.imported)
+        for check in ("resume", "check"):
+            self.assertIn("GRADLE_JAVA_GONE", self.run_tools(check).stderr)
+        result = self.run_tools("properties")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("GRADLE_JAVA_GONE", result.stderr)
+        self.assertEqual(self.only("org.gradle.java.home"), "/opt/java")
+
+    def test_a_path_without_a_java_changes_nothing(self) -> None:
+        self.assertEqual(self.run_tools("properties").returncode, 0)
+        before = self.properties.read_text()
+        for arguments in (("java", str(self.home / "absent")), ("java",), ("java", "relative/jdk")):
+            with self.subTest(arguments=arguments):
+                result = self.run_tools(*arguments)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertRegex(result.stderr, "GRADLE_JAVA_MISSING|USAGE")
+                self.assertEqual(self.properties.read_text(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

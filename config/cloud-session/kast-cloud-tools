@@ -220,15 +220,34 @@ properties() {
   check_gradle_link
   mkdir -p "$HOME/.gradle"
   touch "$properties"
+  # One daemon serves ./gradlew and the Gradle import of Kast only when both ask for the same Java and the same JVM
+  # options. Gradle adds the locale and the trust store of each client to its request, and the shell of an agent and
+  # the Host differ in both. An option that this file names replaces the one of the client.
+  local identity='-Duser.language=en -Duser.country=US' key value imported
+  while IFS='=' read -r key value; do
+    # Gradle splits the options on whitespace.
+    [[ $value != *[[:space:]]* ]] || fail "TRUST_STORE_PATH: $properties names a trust store with whitespace: $value"
+    identity+=" -D${key#systemProp.}=$value"
+  done < <(grep '^systemProp\.javax\.net\.ssl\.trustStore' "$properties")
+  imported=$(gradle_import_java "$properties")
+  # A refusal above leaves the earlier limit in the file.
   sed -i -e '/^# Kast development profile$/,/^# End Kast development profile$/d' \
+    -e '/^# Kast Gradle import$/,/^# End Kast Gradle import$/d' \
     -e '/^# Kast memory limit$/,/^# End Kast memory limit$/d' "$properties"
   cat >> "$properties" <<LIMIT
 # Kast memory limit
 org.gradle.workers.max=$workers
-org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 $identity
 # End Kast memory limit
 LIMIT
+  if [[ -n $imported && ! -x $imported/bin/java ]]; then
+    # Gradle starts no build with a Java home that is gone.
+    echo "kast-cloud-tools: GRADLE_JAVA_GONE: $imported has no bin/java; Gradle uses the Java of the tools" >&2
+    imported=''
+  fi
+  if [[ -n $imported ]]; then gradle_java_block "$imported" >> "$properties"; fi
   [[ -r $profile ]] || fail "TOOLS_PROFILE_MISSING: $profile does not exist; run kast-cloud-tools install first"
+  [[ -z $imported ]] || return 0
   # shellcheck disable=SC1090
   source "$profile"
   # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
@@ -237,6 +256,35 @@ LIMIT
 org.gradle.java.home=$JAVA_HOME
 # End Kast development profile
 PROFILE
+}
+
+gradle_import_java() {
+  sed -n '/^# Kast Gradle import$/,/^# End Kast Gradle import$/s/^org\.gradle\.java\.home=//p' "$1"
+}
+
+# An upgrade of Kast can remove the Java of its earlier build, and Gradle then starts no build.
+check_gradle_java() {
+  local properties=$HOME/.gradle/gradle.properties java
+  [[ -f $properties ]] || return 0
+  java=$(gradle_import_java "$properties")
+  [[ -z $java || -x $java/bin/java ]] || fail "GRADLE_JAVA_GONE: $java has no bin/java; run the setup again"
+}
+
+gradle_java_block() {
+  printf '%s\n' '# Kast Gradle import' "org.gradle.java.home=$1" '# End Kast Gradle import'
+}
+
+# Kast names the Java of its Gradle import only after the first Host, so this step follows the properties.
+gradle_java() {
+  [[ $# == 1 && $1 == /* ]] || fail "USAGE: kast-cloud-tools java ABSOLUTE_JAVA_HOME" 2
+  [[ -x $1/bin/java ]] || fail "GRADLE_JAVA_MISSING: $1 has no bin/java"
+  local properties=$HOME/.gradle/gradle.properties
+  check_gradle_link
+  mkdir -p "$HOME/.gradle"
+  touch "$properties"
+  sed -i -e '/^# Kast Gradle import$/,/^# End Kast Gradle import$/d' "$properties"
+  gradle_java_block "$1" >> "$properties"
+  properties
 }
 
 prepare() {
@@ -289,12 +337,17 @@ case ${1:-} in
   install) install_tools ;;
   prepare) prepare ;;
   properties) properties ;;
+  java) gradle_java "${@:2}" ;;
   gradle) gradle ;;
-  check) verify_tools ;;
+  check)
+    check_gradle_java
+    verify_tools
+    ;;
   resume)
+    check_gradle_java
     verify_tools
     kast --version
     echo "kast-cloud-tools resume seconds=$SECONDS"
     ;;
-  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | gradle | resume" 2 ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | java | gradle | resume" 2 ;;
 esac
