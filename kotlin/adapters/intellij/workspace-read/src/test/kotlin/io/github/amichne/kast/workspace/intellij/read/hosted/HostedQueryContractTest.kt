@@ -1,20 +1,18 @@
 package io.github.amichne.kast.workspace.intellij.read.hosted
 
 import com.google.gson.JsonParser
-import io.github.amichne.kast.workspace.intellij.read.*
+import io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class HostedQueryContractTest {
     @Test
-    fun `rejection wire retains the bounded failing stage and model causes`() {
+    fun `rejection wire retains the bounded failing stage and cause`() {
         val json =
             JsonParser.parseString(
                     HostedQueryWire.encode(
                         HostedQueryResult.Rejected(
-                            HostedQueryFailure.ModelCapture(
-                                DetachedModelCapture.Rejected(DetachedModelCaptureFailure.SDK_UNAVAILABLE)
-                            ),
+                            HostedQueryFailure.LiveAuthority(LiveSemanticReadFailure.EPOCH_MOVED),
                             HostedQueryStage.MODEL_CAPTURE,
                         )
                     )
@@ -22,7 +20,7 @@ class HostedQueryContractTest {
                 .asJsonObject
         assertEquals("rejected", json["outcome"].asString)
         assertEquals("MODEL_CAPTURE", json["stage"].asString)
-        assertEquals("SDK_UNAVAILABLE", json["detail"].asJsonArray.single().asString)
+        assertEquals("EPOCH_MOVED", json["detail"].asString)
         assertFalse(json.has("publication"))
     }
 }

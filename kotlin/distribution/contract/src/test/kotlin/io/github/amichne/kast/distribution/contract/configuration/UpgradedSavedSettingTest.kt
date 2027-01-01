@@ -83,6 +83,8 @@ class UpgradedSavedSettingTest {
             "KAST_READ_PROCESS_INPUT_BYTES",
             "KAST_READ_PROCESS_OUTPUT_BYTES",
             "KAST_READ_PROCESS_TIMEOUT_MILLIS",
+            "KAST_READ_MODEL_CACHED_GRADLE_MODELS",
+            "KAST_READ_MODEL_PATH_CHARACTERS",
         )
 
     private val removedSavedSettings =

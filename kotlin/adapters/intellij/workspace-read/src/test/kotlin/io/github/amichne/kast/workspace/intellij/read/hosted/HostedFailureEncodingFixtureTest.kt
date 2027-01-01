@@ -25,8 +25,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.BoundedModuleName
 import io.github.amichne.kast.workspace.intellij.read.BoundedSourceRootIdentity
 import io.github.amichne.kast.workspace.intellij.read.CodeSourceRootClassification
-import io.github.amichne.kast.workspace.intellij.read.DetachedModelCapture
-import io.github.amichne.kast.workspace.intellij.read.DetachedModelCaptureFailure
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmissionFailure
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectObservationStage
 import io.github.amichne.kast.workspace.intellij.read.GradleModuleOwnershipFailure
@@ -204,10 +202,6 @@ class HostedFailureEncodingFixtureTest {
                 HostedQueryFailure.Publication::class ->
                     HostedPublicationFailureCause.entries.map(HostedQueryFailure::Publication)
                 HostedQueryFailure.ProjectAdmission::class -> projectFailures()
-                HostedQueryFailure.ModelCapture::class ->
-                    DetachedModelCaptureFailure.entries.map {
-                        HostedQueryFailure.ModelCapture(DetachedModelCapture.Rejected(it))
-                    }
                 HostedQueryFailure.ReadEpoch::class -> epochFailures()
                 HostedQueryFailure.Freshness::class -> freshnessFailures().map(HostedQueryFailure::Freshness)
                 HostedQueryFailure.LiveAuthority::class ->

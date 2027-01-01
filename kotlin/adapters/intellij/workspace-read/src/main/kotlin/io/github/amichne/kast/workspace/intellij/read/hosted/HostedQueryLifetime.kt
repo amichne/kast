@@ -237,9 +237,6 @@ sealed interface HostedQueryFailure {
         val cause: io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmissionFailure
     ) : HostedQueryFailure
 
-    data class ModelCapture(val cause: io.github.amichne.kast.workspace.intellij.read.DetachedModelCapture.Rejected) :
-        HostedQueryFailure
-
     data class ReadEpoch(val cause: io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure) :
         HostedQueryFailure
 

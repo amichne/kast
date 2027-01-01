@@ -1023,16 +1023,6 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/detached/DetachedModelFixtures.kt",
-        "scope": "val:EXPECTED_DETACHED_MODEL_REPORT",
-        "kind": "JSON_LITERAL",
-        "sha256": "fc04efcbe01b1c83b3356cc546a463f10b288cbcf5d3090ea7f0390bb3e6fd6b"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollmentTest.kt",
         "scope": "type:WorkspaceEnrollmentTest/fun:a replaced parent directory rejects without reading foreign registrations(4:Path)/val:foreignDocument",
         "kind": "JSON_LITERAL",
