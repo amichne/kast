@@ -64,7 +64,6 @@ internal fun HostedQueryFailure.code(): String =
         is HostedQueryFailure.Platform -> "PLATFORM_FAILURE"
         is HostedQueryFailure.Publication -> "PUBLICATION_REJECTED"
         is HostedQueryFailure.ProjectAdmission -> "PROJECT_ADMISSION_REJECTED"
-        is HostedQueryFailure.ModelCapture -> "MODEL_CAPTURE_REJECTED"
         is HostedQueryFailure.ReadEpoch -> "READ_EPOCH_REJECTED"
         is HostedQueryFailure.Freshness -> "FRESHNESS_REJECTED"
         is HostedQueryFailure.LiveAuthority -> "LIVE_AUTHORITY_REJECTED"
@@ -90,14 +89,27 @@ internal fun HostedQueryFailure.detail(): JsonElement =
             }
         is HostedQueryFailure.Platform -> Json.encodeToJsonElement(CauseDetail(cause.name))
         is HostedQueryFailure.Publication -> Json.encodeToJsonElement(PublicationFailureDetail(cause))
-        is HostedQueryFailure.ModelCapture -> Json.encodeToJsonElement(cause.failures.map { it.name })
         is HostedQueryFailure.ProjectAdmission -> cause.detail()
         // These closed causes contain only repository-owned enum/object variants, never platform data.
         is HostedQueryFailure.ReadEpoch -> cause.wireCause()
         is HostedQueryFailure.Freshness -> cause.wireCause()
         is HostedQueryFailure.LiveAuthority -> Json.encodeToJsonElement(cause.name)
         is HostedQueryFailure.NamedSourceScope -> cause.wireCause()
-        else -> Json.encodeToJsonElement(EmptyDetail())
+        HostedQueryFailure.RETIRED,
+        HostedQueryFailure.WRONG_ENDPOINT,
+        HostedQueryFailure.WRONG_PROJECT,
+        HostedQueryFailure.BUSY,
+        HostedQueryFailure.STALE_REQUEST,
+        HostedQueryFailure.PROJECT_UNAVAILABLE,
+        HostedQueryFailure.INDEXING,
+        HostedQueryFailure.WRONG_THREAD,
+        HostedQueryFailure.DIRTY_DOCUMENTS,
+        HostedQueryFailure.UNCOMMITTED_DOCUMENTS,
+        HostedQueryFailure.MODEL_MOVED,
+        HostedQueryFailure.RESULT_LIMIT_EXCEEDED,
+        HostedQueryFailure.READ_PREEMPTED,
+        HostedQueryFailure.CANCELLED,
+        HostedQueryFailure.BUDGET_EXCEEDED -> Json.encodeToJsonElement(EmptyDetail())
     }
 
 private fun ExistingProjectAdmissionFailure.detail(): JsonElement =

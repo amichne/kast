@@ -1196,7 +1196,6 @@
             "BUDGET_EXCEEDED",
             "PLATFORM_FAILURE",
             "PROJECT_ADMISSION_REJECTED",
-            "MODEL_CAPTURE_REJECTED",
             "READ_EPOCH_REJECTED",
             "FRESHNESS_REJECTED",
             "RESULT_LIMIT_EXCEEDED",

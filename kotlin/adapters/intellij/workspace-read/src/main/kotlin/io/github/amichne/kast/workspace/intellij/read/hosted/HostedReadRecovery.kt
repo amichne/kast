@@ -202,7 +202,6 @@ internal fun HostedQueryFailure.recovery(): HostedReadRecovery =
         HostedQueryFailure.WRONG_THREAD,
         HostedQueryFailure.RESULT_LIMIT_EXCEEDED,
         is HostedQueryFailure.Platform,
-        is HostedQueryFailure.ModelCapture,
         is HostedQueryFailure.NamedSourceScope -> HostedReadRecovery.ReviewFailure
     }
 
