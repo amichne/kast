@@ -1,0 +1,36 @@
+name: Baseline experiment
+on:
+  push:
+    branches: [experiment/cache-baselines]
+    paths: [.github/workflows/baseline-experiment.yml]
+permissions: {}
+jobs:
+  cache:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 7fcce2df2538adcd5303ebf422fe3882ba99f619
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/root"]'
+      packages: python3
+      experiment_ref: 7fcce2df2538adcd5303ebf422fe3882ba99f619
+      experiment_find: KastDirectToolSession
+      experiment_tag: kast-7fcce2df2-root-cache
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": true, "gradleBuildCache": true, "prepare": [":cli:compileKotlin"], "generate": [":distribution:version:generateManagementVersion"], "hostHeapMib": 6144,
+         "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
+  plain:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 7fcce2df2538adcd5303ebf422fe3882ba99f619
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      homes: '["/root" ]'
+      packages: python3
+      experiment_ref: 7fcce2df2538adcd5303ebf422fe3882ba99f619
+      experiment_find: KastDirectToolSession
+      experiment_tag: kast-7fcce2df2-root-plain
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": true, "prepare": [":cli:compileKotlin"], "generate": [":distribution:version:generateManagementVersion"], "hostHeapMib": 6144,
+         "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
