@@ -6,13 +6,7 @@ name: Kast baseline
 # Pull requests never start it: the producer runs the build of the repository and needs a commit of main.
 on:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/kast-baseline.yml
-      - '**/*.gradle.kts'
-      - gradle/**
-      - gradle.properties
-  workflow_dispatch:
+    branches: [experiment/baseline-1.2.0-b]
 
 permissions: {}
 
@@ -23,8 +17,9 @@ jobs:
       packages: write
       id-token: write
       attestations: write
-    uses: amichne/kast/.github/workflows/workspace-baseline.yml@b053f7bfae4f61ce69a77214b176031d918bc261 # v1.1.0
+    uses: amichne/kast/.github/workflows/workspace-baseline.yml@c6312cea2b196d89f3e68be3968361989b7cbe08
     with:
-      kast: 1.1.0
+      kast: c6312cea2b196d89f3e68be3968361989b7cbe08
+      public: true
       homes: '["/root", "/home/runner"]'
       packages: python3
