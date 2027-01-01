@@ -32,6 +32,7 @@ case ${CLOUD_SESSION_CASE:-latest} in
     if [[ $CLOUD_SESSION_CASE == matching ]]; then revision=$seed; fi
     image=$CLOUD_SEED_REPOSITORY:$seed$CLOUD_SEED_SUFFIX
     ;;
+  exact) revision=${CLOUD_SESSION_REVISION:?} ;;
   *) echo "INVALID_SESSION_CASE: $CLOUD_SESSION_CASE" >&2; exit 2 ;;
 esac
 echo "cloud-session:verify checkout=$revision image=$image"
