@@ -26,5 +26,5 @@ Assemble one matching Control and Host release and qualify it locally.
 The local product gate records version `0.0.0` and role `LOCAL_VALIDATION`, so its result cannot authorize a release.
 
 For assembly, inspect [the Gradle release task](plugin-release.gradle.kts). For dependency inventory, inspect [the SBOM generator](generate_sbom.py).
-Run `mise run gradle assembleRelease` for a matching pair. Keep publication and installed-product evidence separate.
+Run `mise run gradle assembleRelease` for a matching pair, and `mise run product` on a clean commit for the local gate. Keep publication and installed-product evidence separate.
 Follow the [release guide](../../guidance/release.md) to publish a preview or promote a stable version.

@@ -176,8 +176,6 @@ class QueryPlanCompilerTest {
         QuerySymbolFields.from(setOf(QuerySymbolField.NAME, QuerySymbolField.LOCATION, QuerySymbolField.SIGNATURE))
             .refined()
 
-    private fun bindingName(value: String): QueryBindingName = QueryBindingName.parse(value).refined()
-
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =
         when (this) {
             is Refinement.Refined -> value

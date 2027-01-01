@@ -1,0 +1,64 @@
+Kast 1.2.0 makes the first build of a new checkout faster, and a public repository now agrees before it publishes a baseline. The commands, options, exit statuses and JSON fields of 1.1.0 stay the same. If a public repository uses the baseline workflow, it must add one line. See "If you publish a baseline from a public repository".
+
+## Upgrade
+
+```shell
+kast upgrade
+kast agent refresh
+```
+
+Your saved settings stay.
+
+## A baseline can hold the results of Gradle tasks
+
+Add `"gradleBuildCache": true` to `kast-baseline.json`. The baseline then also holds the Gradle build cache, and each checkout can copy the results of many tasks. Gradle runs the other tasks again. This helps a build that compiles its own build logic, such as `buildSrc`.
+
+- **Measured.** In the repository of Kast, the setup, the first offline build and the first question of a new machine took 274 to 338 seconds together. Without the cache they took 348 to 492 seconds. These are [three trials each](https://github.com/amichne/kast/issues/2153#issuecomment-8276839398) on GitHub runners with a preview build. The cache adds 34 MB to a baseline of 2.2 GB.
+- **What the build needs.** The build must set `org.gradle.caching=true`, and both machines must use the same Java release. [The guide](https://kast.michne.com/baselines#describe-your-build) gives the details.
+- **Who can read it.** The cache holds the compiled classes of your code. The setting is off by default.
+- **Order of the update.** With this field in the policy file, `kast workspace prepare` of 1.1.0 stops with exit status 4, also with `--baseline off`. So do these steps in this order:
+  1. Update Kast on every machine.
+  2. Change `COMMIT` and `kast:` in the workflow. A public repository also adds `public: true`.
+  3. Add the field to `kast-baseline.json`, and start the workflow by hand.
+  4. Commit the digest that the run shows.
+
+## If you publish a baseline from a public repository
+
+Everyone can read a package that a public repository publishes. The workflow now stops with `PUBLIC_NOT_ALLOWED` until you agree. Change the two versions and add the last line:
+
+```yaml
+    uses: amichne/kast/.github/workflows/workspace-baseline.yml@COMMIT
+    with:
+      kast: 1.2.0
+      public: true
+```
+
+`COMMIT` is the commit of this release, `c6312cea2b196d89f3e68be3968361989b7cbe08`. A private repository needs no such line. Your old workflow file with both versions at 1.1.0 continues to work, and it refuses this line. Always change both versions together.
+
+## Also changed
+
+- **The search for secrets reads more files.** Before it publishes a baseline, the workflow puts a random secret in the usual places for credentials and then looks for it in the result. It now also looks inside most archives that the build makes, such as JARs, and in the entries of the Gradle build cache.
+- **`kast baseline init`** names [the guide](https://kast.michne.com/baselines) as the next step.
+- **The website has six pages.** Each old address leads to one of them.
+
+## Known limits
+
+- A machine that holds a baseline keeps it. To change to another digest, run `kast reset --yes` and install Kast again ([issue 2159](https://github.com/amichne/kast/issues/2159)).
+- **Git submodules.** Kast 1.1.0 has both of these faults too:
+  - `kast affected` does not see changes in a submodule. It gives exit status 0 and names no gap, so it can miss a broken use ([issue 2171](https://github.com/amichne/kast/issues/2171)).
+  - Each other list reads a submodule only when it is checked out. After a plain `git clone` or `git worktree add`, run `git submodule update --init` first. Without it, a list can say that it is complete and lack the uses in the submodule ([issue 2173](https://github.com/amichne/kast/issues/2173)).
+- The limits of [Kast 1.1.0](https://github.com/amichne/kast/releases/tag/v1.1.0) for Kotlin/Native, for very large builds on GitHub's Macs and for a file that only a build script reads stay.
+
+## Measured accuracy
+
+The released bytes are build 0.0.6650, from commit `c6312cea2b196d89f3e68be3968361989b7cbe08`. These results are for that build, on [http4k](https://github.com/http4k/http4k):
+
+- **Uses.** For each of 673 declarations, Kast returned exactly the call sites that the Kotlin compiler reported, in one module and in 14 modules.
+- **Other lists.** Of 2,802 answers, Kast called 2,113 complete, and none of these was wrong. The comparison program reported one list as wrong. The source of http4k shows that Kast was right and the program was not.
+- **Edits.** Of 136 edits, Kast verified 24. All 24 compile, and none changes what an existing call calls. Kast refused each of the 20 edits that do.
+
+All 370 closure cases match. Each result is the same as for 1.1.0. [The evidence page](https://kast.michne.com/evidence) gives the method and the limits.
+
+The upgrade from 1.1.0 to these bytes passed on a clean Mac with Apple silicon and on a clean Linux x86-64 machine.
+
+IntelliJ IDEA and JetBrains are trademarks of [JetBrains s.r.o.](https://www.jetbrains.com) Kast is not affiliated with JetBrains, and JetBrains does not endorse it.

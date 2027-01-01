@@ -502,9 +502,12 @@ type BaselinePreparation struct {
 	Plan          BaselinePlan     `json:"plan"`
 	Index         BaselineIndexUse `json:"index"`
 	GradleHome    string           `json:"gradleHome"`
+	JavaHome      string           `json:"javaHome"`
 }
 
 type BaselinePreparationGradleHome string
+
+type BaselinePreparationJavaHome string
 
 // NewBaselinePreparation takes each field that a reader requires.
 func NewBaselinePreparation(
@@ -512,12 +515,14 @@ func NewBaselinePreparation(
 	plan BaselinePlan,
 	index BaselineIndexUse,
 	gradleHome BaselinePreparationGradleHome,
+	javaHome BaselinePreparationJavaHome,
 ) BaselinePreparation {
 	return BaselinePreparation{
 		SchemaVersion: schemaVersion,
 		Plan:          plan,
 		Index:         index,
 		GradleHome:    string(gradleHome),
+		JavaHome:      string(javaHome),
 	}
 }
 

@@ -1,7 +1,6 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.externalSystem.model.ProjectSystemId
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
@@ -37,12 +36,6 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
         internal fun observeLocalSourceRootPath(url: String): Refinement<String, DetachedModelCaptureFailure> =
             LiveDetachedModelCapture(ReadLimits.Default).observeLocalSourceRootPath(url)
 
-        fun observe(
-            project: Project,
-            expectedRoot: CanonicalWorkspaceRoot,
-            limits: ReadLimits = ReadLimits.Default,
-        ): DetachedModelObservation = LiveDetachedModelCapture(limits).capture(project, expectedRoot)
-
         suspend fun observeAsync(
             project: Project,
             expectedRoot: CanonicalWorkspaceRoot,
@@ -61,10 +54,9 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
     /**
      * Proof transition: `(Project, CanonicalWorkspaceRoot) -> DetachedModelObservation`.
      *
-     * Establishes the same complete detached cached-model observation as [observe] while using IntelliJ's suspending
-     * write-priority read primitive. The caller thread never blocks waiting for a read action; lifecycle, model, and
-     * observation failures remain finite [DetachedModelCaptureFailure]. Raw Project values remain inside
-     * [observeInsideRead].
+     * Establishes one complete detached cached-model observation inside IntelliJ's suspending write-priority read
+     * primitive. The caller thread never blocks waiting for a read action; lifecycle, model, and observation failures
+     * remain finite [DetachedModelCaptureFailure]. Raw Project values remain inside [observeInsideRead].
      */
     private suspend fun captureAsync(
         project: Project,
@@ -78,35 +70,6 @@ internal class LiveDetachedModelCapture private constructor(private val limits: 
         } catch (cancellation: ProcessCanceledException) {
             throw cancellation
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            throw cancellation
-        } catch (_: RuntimeException) {
-            rejected(DetachedModelCaptureFailure.OBSERVATION_FAILED)
-        }
-    }
-
-    /**
-     * Proof transition: `(Project, CanonicalWorkspaceRoot) -> DetachedModelObservation`.
-     *
-     * Establishes a primitive-only, bounded observation inside one IDEA `ReadAction.computeCancellable`, or a closed
-     * [DetachedModelCaptureFailure]. The live [Project] and every derived platform object remain inside this adapter
-     * boundary. The exact `CannotReadException` preemption subtype becomes finite `READ_PREEMPTED` data; all other
-     * [ProcessCanceledException] instances remain cancellation and are rethrown.
-     */
-    @Suppress("IncorrectCancellationExceptionHandling")
-    private fun capture(
-        project: Project,
-        expectedRoot: CanonicalWorkspaceRoot,
-    ): DetachedModelObservation {
-        if (ApplicationManager.getApplication().isDispatchThread) {
-            return rejected(DetachedModelCaptureFailure.WRONG_THREAD)
-        }
-        return try {
-            ReadAction.computeCancellable<DetachedModelObservation, RuntimeException> {
-                observeInsideRead(project, expectedRoot)
-            }
-        } catch (_: ReadAction.CannotReadException) {
-            rejected(DetachedModelCaptureFailure.READ_PREEMPTED)
-        } catch (cancellation: ProcessCanceledException) {
             throw cancellation
         } catch (_: RuntimeException) {
             rejected(DetachedModelCaptureFailure.OBSERVATION_FAILED)

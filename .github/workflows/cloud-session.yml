@@ -22,6 +22,7 @@ on:
       - install.sh
       - mise.lock
       - mise.toml
+      - kast-baseline.json
   workflow_dispatch:
 
 permissions:
@@ -36,13 +37,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Offline build and query with the ${{ matrix.seed }} seed (linux-x86_64)
+    name: Offline build and query from the ${{ matrix.state }} state (linux-x86_64)
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
-        # Branch seeds have commit tags. Only main can promote a seed to latest.
-        seed: [matching, earlier]
+        # Branch seeds have commit tags. Only main can promote a seed to latest. A Claude session restores the baseline.
+        state: [baseline, matching, earlier]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -52,12 +53,12 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
-      # Setup signs in to nothing: a cloud session pulls the public seed anonymously.
+      # Setup signs in to nothing: a cloud session pulls the public baseline or seed anonymously.
       - name: Set up the session, then build and query without a network
         env:
-          CLOUD_SESSION_CASE: ${{ matrix.seed }}
+          CLOUD_SESSION_CASE: ${{ matrix.state }}
         run: mise run cloud-session:verify

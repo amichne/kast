@@ -61,6 +61,11 @@ internal sealed interface AffectedReason {
     data object UntrackedSources : AffectedReason {
         override val text: String = "UNTRACKED_SOURCES"
     }
+
+    /** The diff holds no line of a changed submodule, so a changed declaration in it is not read. */
+    data object ChangedSubmodules : AffectedReason {
+        override val text: String = "CHANGED_SUBMODULES"
+    }
 }
 
 /**
@@ -106,13 +111,21 @@ private class AffectedDeclarations {
 
     /**
      * The changed declarations, proven only while each reason here is absent: a reason names a file whose listing can
-     * lack a changed declaration, and an [untracked] source file declares some that no diff holds.
+     * lack a changed declaration, and an untracked source file or a changed submodule can declare some that the diff
+     * does not hold.
      */
-    fun references(untracked: List<String>): AffectedChangedReferences =
-        if (reasons.isEmpty() && untracked.isEmpty())
+    fun references(changes: AffectedChanges): AffectedChangedReferences =
+        if (reasons.isEmpty() && changes.unread().isEmpty())
             AffectedChangedReferences.Proven(targets.map(AffectedTarget::ref).distinct())
         else AffectedChangedReferences.Unproven
 }
+
+/** The changes that the diff does not hold, so each declaration in them is missing from the report. */
+private fun AffectedChanges.unread(): List<AffectedReason> =
+    listOfNotNull(
+        AffectedReason.UntrackedSources.takeIf { untracked.isNotEmpty() },
+        AffectedReason.ChangedSubmodules.takeIf { submodules.changed.isNotEmpty() },
+    )
 
 /**
  * For each declaration a diff changes, the code that uses it and that the diff does not edit. Each use list covers one
@@ -135,7 +148,7 @@ internal class AffectedCollector(
                 is Refinement.Refined -> read.value
             }
         val declared = declarations(changes.diff.ranges)
-        val changed = declared.references(changes.untracked)
+        val changed = declared.references(changes)
         val reasons = declared.reasons
         val targets = declared.targets.toMutableList()
         when (val supers = AffectedSupersWalk(pager, files, readers).walk(declared.targets)) {
@@ -145,7 +158,7 @@ internal class AffectedCollector(
                 targets += supers.members
             }
         }
-        if (changes.untracked.isNotEmpty()) reasons += AffectedReason.UntrackedSources
+        reasons += changes.unread()
         val entries = mutableListOf<AffectedEntry>()
         val lists = readers.each(targets) { uses(it, request, changes.diff.ranges) }
         for ((target, list) in targets.zip(lists)) {
@@ -160,7 +173,7 @@ internal class AffectedCollector(
                 ?.takeUnless { it == AffectedUsesCause.DeclarationsQualified }
                 ?.let { reasons += AffectedUsesIncomplete(target.name, target.file, it) }
         }
-        val removed = removed(changes.diff, declared, request.domain)
+        val removed = removed(changes, declared, request.domain)
         reasons += removed.reasons
         // The last read, so its result expires as late as it can.
         val changedSet = retainChangedSet(pager, changed)
@@ -175,6 +188,7 @@ internal class AffectedCollector(
                 unmappedRanges = unmappedRanges(declared.unmapped),
                 deletedFiles = changes.diff.deleted,
                 untrackedSources = changes.untracked,
+                changedSubmodules = changes.submodules.changed.map(SubmodulePath::value),
                 scriptsOutsideSourceRoots = declared.scripts,
             )
         )
@@ -203,12 +217,14 @@ internal class AffectedCollector(
      * missing.
      */
     private fun removed(
-        diff: AffectedDiff,
+        changes: AffectedChanges,
         declared: AffectedDeclarations,
         domain: CliSourceDomain?,
     ): AffectedRemovedList {
+        val diff = changes.diff
         val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
-        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain, readers)
+        val scope = AffectedRemovedScope(domain, changes.submodules.held)
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics, scope, readers)
         val unproven = census.reasons.map(AffectedCensusReason::file).toSet()
         val removals = census.removals.filterNot(::unnamedCompanion)
         val admitted = removals.take(AFFECTED_REMOVALS)

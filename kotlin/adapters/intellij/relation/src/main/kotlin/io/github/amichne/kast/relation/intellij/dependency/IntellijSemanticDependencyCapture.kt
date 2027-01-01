@@ -114,23 +114,6 @@ class IntellijSemanticDependencyCapture(
         }
     }
 
-    /** Standalone callers receive a fresh scope, always closed before returning. */
-    fun capture(
-        project: Project,
-        authority: LiveSemanticReadAuthority,
-        model: WorkspaceSearchScopeModel,
-        roots: Set<WorkspaceModuleIdentity>,
-        budget: ResourceBudget,
-        onCost: (SemanticDependencyCaptureCost) -> Unit,
-    ): SemanticDependencyCapture {
-        val read = openRead(project, authority, model)
-        return try {
-            read.capture(roots, budget, onCost)
-        } finally {
-            read.finishNativeRead()
-        }
-    }
-
     /** Caller must keep the same native read action through fact admission and use. */
     // Native platform extensions may throw unchecked exceptions; retain bounded stage evidence at this effect boundary.
     private fun captureRead(

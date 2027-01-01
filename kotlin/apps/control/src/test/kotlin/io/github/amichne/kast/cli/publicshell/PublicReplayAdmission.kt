@@ -276,5 +276,3 @@ private fun replayRejection(
         stderr = if (diagnostic.isEmpty()) "" else diagnostic + "\n",
         exitStatus = prepared.exit.code,
     )
-
-private val replayJson = Json { encodeDefaults = true }

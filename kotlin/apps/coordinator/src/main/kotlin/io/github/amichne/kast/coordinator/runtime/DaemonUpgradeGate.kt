@@ -40,9 +40,6 @@ internal class DaemonUpgradeGate(private val observer: DaemonUpgradeObserver = D
     val transition = Mutex()
     private val owner = DaemonUpgradeAdmission()
 
-    /** Caller holds [transition] across admission and registration of any resulting asynchronous work. */
-    fun admitWork(): Refinement<Unit, DaemonUpgradeFailure> = owner.admitWork()
-
     override fun prepare(candidate: UpgradeCandidate, blockers: () -> Set<UpgradeBlocker>) = runBlocking {
         transition.withLock {
             owner.prepare(candidate, blockers()).also { observer.observe(it.observation(DaemonUpgradeStage.PREPARE)) }

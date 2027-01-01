@@ -150,7 +150,6 @@
     <ID>NamedArguments:QueryJoinCompositionTest.kt:QueryJoinCompositionTest$create(plan, firstRequest.lease, firstRequest.budget, progress.checkpoint)</ID>
     <ID>NamedArguments:QueryJoinCompositionTest.kt:QueryJoinCompositionTest$create(plan, pageRequest.lease, pageRequest.budget, stored)</ID>
     <ID>NamedArguments:QueryJoinCompositionTest.kt:create( read, read.subject, target, RelationOccurrence.fromBoundary(source.file, start, start + 1).refined(), RelationProvenance.K2_AUTHORED_SOURCE, )</ID>
-    <ID>NamedArguments:QueryJoinCompositionTest.kt:fromBoundary( source.file, source.range.startInclusive, source.range.endExclusive + 1, source.name.value, "sample.PaymentService", source.kind, source.signature, )</ID>
     <ID>NamedArguments:QueryJoinCompositionTest.kt:fromBoundary(plan, emptyList(), 0, 1, 1, assumedExpansions(1), progress)</ID>
     <ID>NamedArguments:QueryKnownPartialRefusalTest.kt:QueryKnownPartialRefusalTest$QueryService( fixture.discoveryEmpty(false), fixture.exactOperations( describe = { SymbolDescriptionResult.Described(SymbolDescription.from(it)) }, resolve = { error("No discovery expected") }, ), io.github.amichne.kast.source.contract.SourceReadOperations { error("No source expected") }, RelationOperations { child -> accepted += child.acceptedCompleteness val limitations = causes.mapTo(linkedSetOf()) { (reason, _) -> reason } val batch = attributedBatch(child, causes) val qualified = when (child.acceptedCompleteness) { RelationAcceptedCompleteness.COMPLETE -> RelationCompilation.qualifiedRefused(batch, limitations) RelationAcceptedCompleteness.PARTIAL -> RelationCompilation.qualifiedTerminal(batch, limitations) }.refined() RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported) }, unexpectedQueryTraversal(), queryTestTraversalCeiling(), clock = QueryNanoClock { 0L }, )</ID>
     <ID>NamedArguments:QueryKnownPartialRefusalTest.kt:QueryKnownPartialRefusalTest$create( request, emptyList(), RelationByteCount.parse(0L).refined(), RelationWorkCount.parse(0L).refined(), RelationResultCount.parse(0).refined(), )</ID>
@@ -311,7 +310,6 @@
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$checkpoint.impact!!</ID>
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$ledger!!</ID>
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$predecessor.impact!!</ID>
-    <ID>UnusedPrivateFunction:QueryJoinCompositionTest.kt:private fun anotherDeclaration: SymbolSelector</ID>
     <ID>UnusedPrivateProperty:PipelineCheckpointHashWorkTest.kt:PipelineCheckpointHashWorkTest.CountedMap$private val visit: () -> Unit</ID>
     <ID>UnusedPrivateProperty:QueryImpactFinalizedSnapshotTest.kt:QueryImpactFinalizedSnapshotTest.CountedMap$private val original: Map&lt;Key, Value></ID>
     <ID>UnusedPrivateProperty:ReviewedImpactExecutionFixture.kt:ReviewedImpactScript$private val domain: RelationSearchBoundary</ID>

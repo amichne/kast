@@ -57,8 +57,6 @@ sealed interface ControlInventoryAdmission {
     data class Admitted(val files: List<Path>, val traversedEntries: Int, val bytes: Long) : ControlInventoryAdmission {
         fun observation(boundary: ControlInventoryBoundary): ControlInventoryAccepted =
             ControlInventoryAccepted(boundary, traversedEntries, files.size, bytes)
-
-        fun report(boundary: ControlInventoryBoundary) = observation(boundary).report()
     }
 
     data class Rejected(val failure: ControlInventoryFailure, val limit: ControlLimitExceeded? = null) :

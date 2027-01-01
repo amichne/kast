@@ -288,12 +288,17 @@ class PublicAffectedTest {
 
 internal const val AFFECTED_COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
-/** git that resolves `main`, prints [diff] and lists [untracked], NUL-separated. */
+/** git that resolves `main`, prints [diff] and lists [untracked], NUL-separated, in a repository without submodules. */
 internal fun git(diff: String, untracked: String = ""): ScriptedGit =
     ScriptedGit(
         listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$AFFECTED_COMMIT\n"),
         diffArguments(AFFECTED_COMMIT) to exited(diff),
         untrackedArguments to exited(untracked),
+        stagedArguments to exited(""),
+        changedEntryArguments(AFFECTED_COMMIT) to exited(""),
     )
+
+/** The index entry of a submodule, as `git ls-files -z --stage` prints it. */
+internal fun stagedSubmodule(path: String): String = "160000 $AFFECTED_COMMIT 0\t$path\u0000"
 
 internal fun files(texts: Map<String, String>) = SitesFiles { texts[it]?.toByteArray() }

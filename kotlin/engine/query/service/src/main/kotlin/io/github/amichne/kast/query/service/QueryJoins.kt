@@ -1,8 +1,6 @@
 package io.github.amichne.kast.query.service
 
-import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.ExactQueryStage
-import io.github.amichne.kast.query.contract.QueryByteLimit
 import io.github.amichne.kast.query.contract.QueryStorageAllowance
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.symbol.contract.CanonicalSymbolId
@@ -50,12 +48,6 @@ internal class QueryJoins(restored: QueryJoinSnapshot = QueryJoinSnapshot(emptyM
     private val indexes = restored.indexes.mapValues { (_, index) -> MutableJoinIndex(index) }.toMutableMap()
 
     fun rightRows(stage: ExactQueryStage.Join): List<QuerySymbol> = stage.right.symbols
-
-    fun buildNext(stage: ExactQueryStage.Join, maximumBytes: Long): QueryJoinBuild =
-        when (val limit = QueryByteLimit.parse(maximumBytes)) {
-            is Refinement.Refined -> buildNext(stage, QueryStorageAllowance.Bounded(limit.value))
-            is Refinement.Rejected -> QueryJoinBuild.BYTE_LIMIT
-        }
 
     fun buildNext(stage: ExactQueryStage.Join, allowance: QueryStorageAllowance): QueryJoinBuild {
         val right = rightRows(stage)

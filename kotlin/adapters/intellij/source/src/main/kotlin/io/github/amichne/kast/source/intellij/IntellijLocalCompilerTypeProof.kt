@@ -24,12 +24,6 @@ import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeArgumentWithVariance
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 
-/** Inspect compiler type structure before rendering, including nested arguments, bounds and flexible types. */
-internal fun localCompilerTypeProof(
-    types: List<KaType>,
-    workAllowance: WorkAllowance = defaultLocalSourceCompilerTypeAllowance(),
-): LocalCompilerTypeProof = localCompilerTypeProof(types.asSequence(), workAllowance)
-
 private const val MAX_LOCAL_COMPILER_TYPE_WORK = 256
 private const val MAX_LOCAL_COMPILER_TYPE_DEPTH = 32
 

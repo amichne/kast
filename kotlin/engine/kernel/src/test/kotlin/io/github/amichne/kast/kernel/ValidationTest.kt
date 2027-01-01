@@ -13,12 +13,6 @@ class ValidationTest {
         assertEquals(rejected, result)
     }
 
-    private fun <Strong, Failure> Validation<Strong, Failure>.rejectedFailures(): List<Failure> =
-        when (this) {
-            is Validation.Validated -> throw AssertionError("Expected rejection, received $this")
-            is Validation.Rejected -> failures.toList()
-        }
-
     private enum class Failure {
         First,
         Second,

@@ -426,22 +426,6 @@ private fun row(selector: SymbolSelector, start: Int): QuerySymbol {
     )
 }
 
-private fun anotherDeclaration(source: SymbolSelector): SymbolSelector =
-    SymbolSelector.issue(
-        source.lease,
-        source.scope,
-        CompilerGroundedSymbolEvidence.fromBoundary(
-                source.file,
-                source.range.startInclusive,
-                source.range.endExclusive + 1,
-                source.name.value,
-                "sample.PaymentService",
-                source.kind,
-                source.signature,
-            )
-            .refined(),
-    )
-
 private fun relationFact(source: SymbolSelector, start: Int): RelationFact {
     val read =
         RelationRequest.start(

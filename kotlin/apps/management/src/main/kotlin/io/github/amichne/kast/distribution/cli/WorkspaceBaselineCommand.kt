@@ -161,7 +161,7 @@ internal fun BaselineInstallation.describe(): BaselineWorkspace =
                 is GradleWrapper.Declared -> gradle.version
                 GradleWrapper.Undeclared -> ""
             },
-        javaHome = product.runtime.root.resolve(target.storage.platform.javaHome).toString(),
+        javaHome = SharedJdkStore(store).gradleJavaHome(product.runtime).toString(),
         machine = machine(target, gradle),
         prepared = store.workspace(root) is Refinement.Refined,
         seededFrom = seededFrom(),

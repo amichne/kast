@@ -79,7 +79,9 @@ internal class UnreadDeclarationSources(private val project: Project, private va
     private fun named(request: SymbolDiscoveryRequest, kind: SymbolNameDiscoveryKind, name: String): List<Path> =
         when (kind) {
             SymbolNameDiscoveryKind.FILE ->
-                sites(request, UnreadSourceEvidence.Declarations).filter { it.fileName.toString() == name }
+                sites(request, UnreadSourceEvidence.Declarations).filter {
+                    it in unread.absentSubmodules.directories || it.fileName.toString() == name
+                }
             SymbolNameDiscoveryKind.CLASS,
             SymbolNameDiscoveryKind.SYMBOL ->
                 sites(request, UnreadSourceEvidence.NamedDeclarations(setOf(name))).filter {

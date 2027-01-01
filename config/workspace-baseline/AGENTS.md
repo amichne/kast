@@ -33,10 +33,13 @@ Only `produce` and `verify` run the caller's build. Neither can write, and `veri
 - Publish only for a push, a schedule, a manual run or a completed workflow on the default branch. Each other event only produces and verifies.
 - Never read the Actions cache of the caller. Another workflow could plant a program in it.
 - Give the token only to a step that calls GitHub or the registry.
-- Stop `push` when more people can read the package than the repository. Check this before the push and after it, because the first push creates the package.
+- Keep `persist-credentials: false` in each checkout. `submodules-token` can read other repositories of the caller, so the build must not find it in a Git configuration.
+- `submodules` is off by default. A caller whose build works without a private submodule would otherwise fail at the checkout.
+- Stop a public repository that does not set `public: true`. Release 1.1.0 has no such input and refuses it, so add it only with a later workflow revision.
+- Stop `push` when more people can read the package than the repository. Check this before the push and after it, because the first push creates the package. It compares only the repository of the caller, so the documentation warns about a more private submodule.
 - End the machine of the build before you check its layout. Accept only the regular files of an OCI layout with the content that their names promise. A link could otherwise upload a file of the runner.
 - Join exactly one layout for each home of the caller, because `verify` covers only these.
-- [Plant](plant) the random secret in each place where a developer or a tool keeps one. With `gradleModel`, plant none in the Gradle properties or the init scripts, because a consumer uses the model only when its own are the same. Fail when a layer holds the secret. The scan does not read a JAR within an archive or a compressed IntelliJ record.
+- [Plant](plant) the random secret in each place where a developer or a tool keeps one. With `gradleModel`, plant none in the Gradle properties or the init scripts, because a consumer uses the model only when its own are the same. Fail when a layer holds the secret. The scan also reads JARs, compressed task outputs, link targets and Base64 text. It reads only the raw bytes of a compressed IntelliJ record, a downloaded module, a Gradle distribution, an XZ or BZIP2 file, a JAR that starts with a shell script, and an archive below the sixth level. It does not join the lines of Base64 text. `unread` counts the archives and entries that it could not open.
 - Attest only after the verification. For a public repository, `promote` checks the attestation before it moves a tag.
 - Pass one digest between the jobs. `COMMIT-DIGEST` tags never move, and `latest` never goes back to an older commit.
 - `prune` deletes nothing when the registry does not show a listed version. It never deletes a version that is not a baseline of this repository.
@@ -57,6 +60,7 @@ Only `produce` and `verify` run the caller's build. Neither can write, and `veri
 `"gradleBuildCache": true` in `kast-baseline.json` also packs `caches/build-cache-1` of the Gradle home, so a new machine copies the outputs of tasks instead of running them. It helps a build that compiles its own build logic, or that runs a `generate` task after such a compilation.
 
 - It has an effect only when the build sets `org.gradle.caching=true`. Otherwise Gradle writes no entry, and the baseline has no such component.
+- Gradle uses most entries only with the same Java release. The producer has no `JAVA_HOME`, so it uses the Java of Kast. A machine whose `JAVA_HOME` names another release gets few entries: 3 of 27 tasks in place of 10 for Kast in a Claude session with Java 21.
 - An entry holds what a task wrote, such as the compiled classes of the repository. Before you set it, check who can read the registry.
 - The scan for the planted secret also reads the compressed entries.
 - Gradle deletes an entry that no build used for seven days. Gradle then runs the task again.

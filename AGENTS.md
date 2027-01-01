@@ -79,7 +79,7 @@ The Slopsentral plugins supply the general procedures, such as TDD, Git delivery
 ## Before handoff
 
 - Run `mise tasks` to list commands. Start with `mise run fast`, `mise run module :distribution:cli` (substitute the owning module) or `mise run knowledge`.
-- Run `mise run build` for the build and tests. Use `mise run affected` against `origin/main`, `mise run ci:pr` for PR checks or `mise run ci:source` for full source checks on a clean commit.
+- Run `mise run build` for the build and tests. Use `mise run affected` against `origin/main`, `mise run ci:pr` for [most PR checks](.github/scripts/ci/AGENTS.md#run-a-check) or `mise run ci:source` for full source checks on a clean commit.
 - Test committed work with an [isolated installation](guidance/development.md#install-a-checkout-as-an-isolated-managed-product). Use `mise run launcher` for Control composition and `mise run product` for candidate qualification. Source checks establish neither native behavior nor publication.
 - When authorized to land, [ship committed work](.github/scripts/ci/AGENTS.md#ship-committed-work-to-main) with `mise run ship`. It checks the commits, waits for `Pull request checks` and merges the pull request of the current branch. For review, [open a pull request](.github/scripts/ci/AGENTS.md#land-a-pull-request). Check product qualification on main.
 - Report each check as passed, failed, skipped, or not run.

@@ -7,7 +7,11 @@ export PATH="$HOME/.local/bin:$PATH" LC_ALL=C.UTF-8
 tools_command=$here/kast-cloud-tools
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 kast=$HOME/.local/bin/kast
+profile=$HOME/.config/kast/environment.sh
 mode=${DEV_SEED:-auto}
+state=${CLOUD_SESSION_STATE:-seed}
+# A provider can stop a setup that takes too long. The Host continues the work after the wait ends.
+export KAST_WORKSPACE_PREPARATION_WAIT=${KAST_WORKSPACE_PREPARATION_WAIT:-150000}
 
 fail() { echo "$1" >&2; exit 2; }
 (( $# == 1 )) || fail "USAGE: environment packages | tools | setup | resume"
@@ -23,9 +27,10 @@ if [[ -e $data/kast-cloud-seed.incomplete ]]; then
 fi
 if [[ $1 == resume ]]; then exec "$tools_command" resume; fi
 case $mode in auto|required|off) ;; *) fail "INVALID_DEV_SEED: $mode" ;; esac
+case $state in seed|baseline) ;; *) fail "INVALID_SESSION_STATE: $state" ;; esac
 
 # Continue independent steps after a failure, including settling the Host after a failed wait.
-tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped
+tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped agent=skipped
 if "$tools_command" install; then tools=passed; else tools=failed; fi
 
 cold() {
@@ -39,10 +44,33 @@ cold() {
 
 # Never replay an archive over existing state. A failed layer download or import is a hard
 # failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
-if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
+# The store exists before a baseline is accepted, so the pending file makes the next setup ask for the baseline again.
+pending=$data/kast-cloud-baseline.pending
+if [[ ! -e $pending && -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
   restore=reused
 elif [[ $mode == off ]]; then
   cold "seed disabled"
+elif [[ $state == baseline ]]; then
+  # The build cache answers only to the Java release that filled it. The image of a provider can name an older one.
+  # shellcheck disable=SC1090
+  if [[ $tools == passed ]]; then source "$profile"; fi
+  # kast-baseline.json pins the baseline. Kast reports a cold start in auto, and refuses changed bytes in each mode.
+  # Gradle's properties are an input of the model. After a later change, each new session would import the build again.
+  mkdir -p "$data"
+  touch "$pending"
+  if ! ./install.sh --channel preview || ! "$here/../cloud-seed/kast-cloud-seed" trust-store \
+      || ! "$tools_command" gradle || { [[ $tools == passed ]] && ! "$tools_command" properties; }; then
+    restore=failed
+  elif "$kast" workspace prepare --baseline "$mode"; then
+    restore=baseline
+  elif [[ $mode == auto && -d $data/kast-workspaces/shared/gradle/caches ]]; then
+    # A refusal comes before Gradle has files. After that, only a build or the wait ends early, and a step below waits
+    # again.
+    echo "PREPARATION_UNFINISHED: the setup continues with the state that is present" >&2
+    restore=baseline
+  else
+    restore=failed
+  fi
 elif "$here/../cloud-seed/kast-cloud-seed" restore; then
   restore=passed
 elif [[ $? == 3 && $mode == auto ]]; then
@@ -52,6 +80,7 @@ else
 fi
 
 if [[ $restore != failed ]]; then
+  rm -f "$pending"
   if [[ -n ${CLOUD_SESSION_KAST_LINK:-} ]]; then
     link=$CLOUD_SESSION_KAST_LINK
     if [[ $link != "$kast" && ! $link -ef $kast ]]; then
@@ -67,14 +96,18 @@ if [[ $restore != failed ]]; then
   if [[ $restore == passed ]]; then
     if "$kast" upgrade --channel preview >/dev/null; then upgrade=passed; else upgrade=failed; fi
   fi
-  if KAST_WORKSPACE_PREPARATION_WAIT=${KAST_WORKSPACE_PREPARATION_WAIT:-150000} "$kast" workspace wait --workspace "$PWD"; then
+  if "$kast" workspace wait --workspace "$PWD"; then
     index=passed
   else
     index=failed
   fi
   if "$kast" stop --workspace "$PWD" >/dev/null; then stop=passed; else stop=failed; fi
+  # The session hook of the plugin starts the Host with each session. The first query then waits only for the rest.
+  if [[ -n ${CLOUD_SESSION_AGENT:-} ]]; then
+    if "$kast" agent install "$CLOUD_SESSION_AGENT"; then agent=passed; else agent=failed; fi
+  fi
 fi
 
-summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop"
+summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop agent=$agent"
 echo "cloud-session setup $summary seconds=$SECONDS"
 [[ $summary != *failed* ]]

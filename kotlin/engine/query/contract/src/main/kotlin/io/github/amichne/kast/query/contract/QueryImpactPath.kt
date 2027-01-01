@@ -78,12 +78,6 @@ private constructor(
     companion object {
         fun admit(
             site: ValueSite,
-            domain: SymbolSearchScope.ExactFile,
-        ): Refinement<QueryImpactScopeExclusion, QueryImpactPathFailure> =
-            admit(site, RelationSearchBoundary.Explicit(domain))
-
-        fun admit(
-            site: ValueSite,
             domain: RelationSearchBoundary.Explicit,
         ): Refinement<QueryImpactScopeExclusion, QueryImpactPathFailure> {
             val workspace =

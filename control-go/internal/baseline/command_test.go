@@ -167,6 +167,107 @@ func gitCheckout(t *testing.T, f *fixture, left ...string) {
 	}
 }
 
+// commitAll makes root a repository, if it is none, and commits each file there.
+func commitAll(t *testing.T, f *fixture, root string) {
+	t.Helper()
+	for _, arguments := range [][]string{{"init", "--quiet"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com",
+		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + t.TempDir(), "commit", "--quiet", "-m", "next"}} {
+		if _, err := f.git(t.Context(), root, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// withSubmodules gives the checkout of the fixture the submodule "lib", which holds the submodule "data". A third one,
+// "docs", is not checked out. No .gitmodules names "vendored", which is a repository that someone added by mistake.
+func withSubmodules(t *testing.T, f *fixture) {
+	t.Helper()
+	gitCheckout(t, f)
+	add := func(root, name, from string) {
+		if _, err := f.git(t.Context(), root, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", from, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, lib, root := t.TempDir(), t.TempDir(), f.product.workspace.Root
+	plant(t, data, map[string]string{"data.yaml": "a: 1"})
+	commitAll(t, f, data)
+	plant(t, lib, map[string]string{"lib.txt": "lib"})
+	commitAll(t, f, lib)
+	add(lib, "data", data)
+	commitAll(t, f, lib)
+	add(root, "lib", lib)
+	add(root, "docs", data)
+	vendored := filepath.Join(root, "vendored")
+	if err := os.Mkdir(vendored, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	plant(t, vendored, map[string]string{"own.txt": "own"})
+	commitAll(t, f, vendored)
+	commitAll(t, f, root)
+	// Without a .gitmodules entry, `git submodule` stops at once. So the rest names each submodule.
+	for _, arguments := range [][]string{
+		{"-c", "protocol.file.allow=always", "submodule", "--quiet", "update", "--init", "--recursive", "lib"},
+		{"submodule", "--quiet", "deinit", "--force", "docs"},
+		{"config", "submodule.lib.ignore", "all"},
+	} {
+		if _, err := f.git(t.Context(), root, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestVerifyGivesTheNewWorktreeTheSubmodulesOfTheCheckout(t *testing.T) {
+	f := newFixture(t)
+	ready(f, &[]string{})
+	withSubmodules(t, f)
+	kast := f.effects.Kast
+	var opened []string
+	f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+		if arguments[0] == "workspace" {
+			root := arguments[len(arguments)-1]
+			opened = append(opened, root)
+			for _, file := range []string{"lib/lib.txt", "lib/data/data.yaml", "vendored/own.txt"} {
+				if _, err := os.Stat(filepath.Join(root, file)); err != nil {
+					t.Error(err)
+				}
+			}
+			if changed, err := f.git(ctx, root, "status", "--porcelain", "--ignore-submodules=none"); err != nil || changed != "" {
+				t.Errorf("%s has the changes %q (%v)", root, changed, err)
+			}
+			if entries, err := os.ReadDir(filepath.Join(root, "docs")); err != nil || len(entries) != 0 {
+				t.Errorf("docs in %s holds %v (%v)", root, entries, err)
+			}
+		}
+		return kast(ctx, variables, out, arguments...)
+	}
+	if err := f.verify(t.Context(), options{from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	if len(opened) != 2 {
+		t.Errorf("verify opened %q", opened)
+	}
+}
+
+func TestProduceRefusesAChangedSubmoduleThatGitIgnores(t *testing.T) {
+	f := newFixture(t)
+	ready(f, &[]string{})
+	withSubmodules(t, f)
+	root := f.product.workspace.Root
+	if _, err := f.git(t.Context(), root, "remote", "add", "origin", "https://example.com/project"); err != nil {
+		t.Fatal(err)
+	}
+	plant(t, root, map[string]string{"lib/build/left.txt": "left by a build"})
+	if _, err := f.sourceOf(t.Context(), root); err != nil {
+		t.Errorf("an untracked file and an absent submodule stop the baseline: %v", err)
+	}
+	plant(t, root, map[string]string{"lib/data/data.yaml": "a: 2"})
+	var rejected *Rejection
+	if _, err := f.sourceOf(t.Context(), root); !errors.As(err, &rejected) || rejected.Failure != SourceUnfit ||
+		!strings.Contains(rejected.Detail, "lib") {
+		t.Errorf("the error is %v, want %s with the submodule", err, SourceUnfit)
+	}
+}
+
 func TestVerifyNamesTheLeftoversBelowTheTopOfTheCheckout(t *testing.T) {
 	f := newFixture(t)
 	f.product.workspace.Settings.Prepare = []string{"classes"}
@@ -320,6 +421,36 @@ func TestAWorkspaceWithoutTheRestoredIndexIsNamed(t *testing.T) {
 	var unused *Rejection
 	if !errors.As(err, &unused) || unused.Failure != IndexNotUsed {
 		t.Errorf("the error is %v, want %s", err, IndexNotUsed)
+	}
+}
+
+func TestAPreparationNamesTheJavaOfTheGradleImport(t *testing.T) {
+	f := newFixture(t)
+	var ran []string
+	ready(f, &ran)
+	f.product.workspace.JavaHome = "/store/runtimes/build/jbr"
+	kast := f.effects.Kast
+	// The first Host publishes the shared copy of its Java, and its Gradle import runs on that copy.
+	f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+		if arguments[0] == "workspace" {
+			f.product.workspace.JavaHome = "/store/shared/jdks/content"
+		}
+		return kast(ctx, variables, out, arguments...)
+	}
+	var out bytes.Buffer
+	f.out, f.json = &out, true
+	if err := f.showPreparation(t.Context(), options{mode: "required", from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	var result wire.BaselinePreparation
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.JavaHome != "/store/shared/jdks/content" || result.GradleHome != f.product.workspace.GradleHome {
+		t.Errorf("the document names Java %q and Gradle home %q", result.JavaHome, result.GradleHome)
+	}
+	if !strings.Contains(out.String(), `"javaHome": "/store/shared/jdks/content"`) {
+		t.Errorf("the document is %s", out.String())
 	}
 }
 

@@ -67,9 +67,6 @@ private constructor(
                 }
         }
 
-    fun hasSameProofAs(other: ValueExecutionOwner): Boolean =
-        identity == other.identity && enclosing.hasSameProofAs(other.enclosing)
-
     /** Retain the admitted route when a wrapper returns into its exact supplier's execution body. */
     fun supplierOf(invocation: ValueCaptureInvocation): Refinement<ValueExecutionOwner, ValueFlowUnsupportedCause> =
         when (val execution = context) {

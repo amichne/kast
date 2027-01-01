@@ -43,6 +43,7 @@ Use `mise run generated` to check generated artifacts. Keep copied upstream evid
 | A semantic case, a carrier or the compiler pin | [Kotlin semantic coverage](kotlin-semantic-coverage/AGENTS.md) |
 | The setup, image or remote access of a Linux workspace | [Linux development sessions](cloud-session/AGENTS.md) |
 | The Gradle home and index that a session restores | [Cloud seed](cloud-seed/AGENTS.md) |
+| Code that nothing in production reaches | [Unused code](unused/AGENTS.md) |
 | The baseline workflow for other repositories | [Workspace baseline workflow](workspace-baseline/AGENTS.md) |
 
 ## Baselines and allowances
@@ -60,4 +61,5 @@ A baseline records existing debt. Never add or raise an entry so that new code p
 
 - `kotlin/source-reads.tsv` has one row for each operation of a read contract. Before you add a row, decide which sources the completeness of the operation rests on. A reviewer confirms each `NAMED_SOURCE` and `NO_SOURCE` row.
 - `kotlin/ambient-effects.tsv` permits one exact call of a clock, a random value, the environment or the default filesystem. Pass the value or its source as a parameter instead of adding a row. `:kernel` and `:evidence:read` can never have one.
+- `kotlin/evidence-codecs.tsv` has one row for each use of an evidence codec. The build rejects an unlisted use, an unused row and unsorted rows.
 - `configuration-ingress.json` lists the files that can read raw configuration. Add a file only with explicit owner review.

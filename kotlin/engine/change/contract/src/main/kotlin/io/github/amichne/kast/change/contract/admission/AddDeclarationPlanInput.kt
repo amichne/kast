@@ -44,5 +44,3 @@ enum class ChangePlanningFailure {
     EVIDENCE_LEASE_MISMATCH,
     EVIDENCE_TARGET_MISMATCH,
 }
-
-typealias AddDeclarationPlanningFailure = ChangePlanningFailure

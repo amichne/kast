@@ -55,7 +55,11 @@ class CloudSessionVerificationTest(unittest.TestCase):
         self.command("bin/curl", r"""
 case "${!#}" in
   */token\?*) cat "$HOME/token" ;;
-  */tags/list) cat "$HOME/tags" ;;
+  */tags/list\?*)
+    last=${!#}
+    # Two tags in a page, and null after the last one, as the registry answers.
+    jq --arg last "${last##*last=}" '(.tags | index($last) // -1) as $at
+      | .tags |= (.[$at + 1:$at + 3] | if . == [] then null else . end)' "$HOME/tags" ;;
   *) exit 91 ;;
 esac
 """)
@@ -137,7 +141,8 @@ esac
         )
 
     def test_both_cases_use_the_closest_branch_seed_when_head_has_no_image(self) -> None:
-        tags = RegistryTags(["latest", self.main, self.seed])
+        # The closest seed is the newest tag, so it is on the last page.
+        tags = RegistryTags(["latest", "sha256-0", "sha256-1", self.main, self.seed])
         (self.root / "tags").write_text(json.dumps(asdict(tags)))
         for case, checkout in (("matching", self.seed), ("earlier", self.head)):
             with self.subTest(case=case):
@@ -168,6 +173,15 @@ esac
         self.assertEqual(result.returncode, 1)
         self.assertIn("SEED_MISSING", result.stderr)
         self.assertFalse(self.calls.exists())
+
+    def test_the_baseline_case_needs_no_seed_and_keeps_the_offline_gate(self) -> None:
+        # No registry list and no seed manifest exist here, so a read of either one fails the task.
+        result = self.verify("baseline")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"checkout={self.head} image=\n", result.stdout)
+        self.assertNotIn("seed=", result.stdout)
+        self.assertIn("disconnect", self.calls.read_text())
+        self.assertIn("compiledCliQuery=complete", result.stdout)
 
     def test_mismatched_manifest_stops_before_the_build(self) -> None:
         (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head]))))
@@ -315,6 +329,7 @@ class CloudSessionSetupTest(unittest.TestCase):
             self.checkout / "config/cloud-session/kast-cloud-tools": "tools",
             self.home / ".local/bin/kast": "kast",
             self.bin / "mise": "mise",
+            self.bin / "claude": "claude",
         }
         for path, name in stubs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -331,6 +346,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "DEV_SEED": "required",
+                "CLOUD_SESSION_STATE": "seed",
                 "CLOUD_SESSION_KAST_LINK": str(self.link),
             },
             text=True,
@@ -342,7 +358,7 @@ class CloudSessionSetupTest(unittest.TestCase):
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed", result.stdout)
-        self.assertRegex(result.stdout, r"stop=passed seconds=\d+\n$")
+        self.assertRegex(result.stdout, r"stop=passed agent=passed seconds=\d+\n$")
         self.assertEqual(
             self.calls.read_text().splitlines(),
             [
@@ -353,6 +369,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "kast upgrade --channel preview",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",
+                "kast agent install claude",
             ],
         )
         subprocess.run([self.link, "status"], check=True)
@@ -371,13 +388,14 @@ class CloudSessionSetupTest(unittest.TestCase):
             ("kast upgrade", "upgrade"),
             ("kast workspace", "index"),
             ("kast stop", "stop"),
+            ("kast agent", "agent"),
             ("tools install", "tools"),
         ):
             with self.subTest(step=name):
                 result = self.run_setup(call)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(f"{name}=failed", result.stdout)
-                self.assertEqual(result.stdout.count("=passed"), 5)
+                self.assertEqual(result.stdout.count("=passed"), 6)
                 self.assertIn(f"kast stop --workspace {self.checkout}", self.calls.read_text())
 
 
@@ -431,6 +449,47 @@ class SeedGradleHomeTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("SEED_GRADLE_MISSING", result.stderr)
         self.assertFalse(self.gradle.exists())
+
+
+class GradleMemoryLimitTest(unittest.TestCase):
+    """A home without installed tools: the state that a failed installation leaves behind."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="kast memory ")
+        self.addCleanup(temporary.cleanup)
+        self.home: Path = Path(temporary.name).resolve()
+        self.properties: Path = self.home / ".gradle/gradle.properties"
+
+    def prepare(self, profile: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", TOOLS, "prepare"],
+            env={"HOME": str(self.home), "PATH": os.environ["PATH"], "DEV_PROFILE": profile},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_gradle_is_limited_before_the_step_that_needs_the_tools(self) -> None:
+        for profile, limits in {
+            "thin": ("org.gradle.workers.max=1", "org.gradle.jvmargs=-Xmx2g "),
+            "standard": ("org.gradle.workers.max=2", "org.gradle.jvmargs=-Xmx3g "),
+            "evaluation": ("org.gradle.workers.max=4", "org.gradle.jvmargs=-Xmx6g "),
+        }.items():
+            with self.subTest(profile=profile):
+                result = self.prepare(profile)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("TOOLS_PROFILE_MISSING", result.stderr)
+                written = self.properties.read_text()
+                for limit in limits:
+                    self.assertEqual(written.count(limit), 1, written)
+                self.assertEqual(written.count("org.gradle.jvmargs="), 1, written)
+                self.assertNotIn("org.gradle.java.home", written)
+
+    def test_an_unknown_profile_writes_no_limit(self) -> None:
+        result = self.prepare("huge")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_DEV_PROFILE", result.stderr)
+        self.assertFalse(self.properties.exists())
 
 
 if __name__ == "__main__":

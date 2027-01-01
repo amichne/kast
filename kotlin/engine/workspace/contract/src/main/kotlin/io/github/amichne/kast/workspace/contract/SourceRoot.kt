@@ -7,8 +7,6 @@ import java.nio.file.Path
 /** Provenance established directly by the imported Gradle source-root model. */
 sealed interface SourceRootProvenance {
     data object Authored : SourceRootProvenance
-
-    data object Generated : SourceRootProvenance
 }
 
 /** Raw detached values extracted from one Gradle source-set model entry. */
