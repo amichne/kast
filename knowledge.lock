@@ -21,6 +21,12 @@
         "sha256": "41bf5cd1fed06b8f01c7680535ec754a4928136602d8c6314524a6b80758317d"
       }
     },
+    "baseline-build-logic-paths": {
+      "symbol .github/scripts/ci/test_workspace_baseline.py::OwnBaselineTest": {
+        "algorithm": "sha256",
+        "sha256": "d592afd746f5d8b1d859ca447eae0d67cf94e070e7c23f1e9c24101a1e52d01e"
+      }
+    },
     "baseline-java": {
       "file control-go/internal/baseline/build.go": {
         "algorithm": "sha256",
