@@ -9,19 +9,15 @@ permissions:
   packages: read
 jobs:
   trial:
-    name: ${{ matrix.project.name }} (${{ matrix.trial }})
+    name: ${{ matrix.project.name }} ${{ matrix.host }} (${{ matrix.trial }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        trial: [1, 2, 3, 4, 5]
+        trial: [1, 2, 3]
+        host: [running, stopped]
         project:
-          - name: kast
-            repository: amichne/kast
-            ref: 3ffcf2dfdcbcdb85d7ec5030a2bde23b86e53416
-            declaration: KastDirectToolSession
-            baseline: ghcr.io/amichne/kast-kast-baseline@sha256:3a044ab8073eb54f4a1edaceb271340eaa7ca79a587fb437d9aba76aed300103
           - name: kotlinpoet
             repository: amichne/kotlinpoet
             ref: 3eece7997ff7a0323eb1b5b4ca95d5353af5a85c
@@ -31,6 +27,7 @@ jobs:
       KAST_BASELINE_HOST: ghcr.io
       KAST_BASELINE_USER: ${{ github.actor }}
       KAST_BASELINE_TOKEN: ${{ github.token }}
+      HOST_STATE: ${{ matrix.host }}
       PROJECT: ${{ matrix.project.name }}
       DECLARATION: ${{ matrix.project.declaration }}
       BASELINE: ${{ matrix.project.baseline }}
@@ -67,14 +64,9 @@ jobs:
           nproc; lscpu | grep 'Model name'; free -g | sed -n 2p
           measure fresh "$root/first"
           kast stop --workspace "$root/first"
-          measure resume "$root/first"
-          measure running "$root/first"
-          kast stop --workspace "$root/first"
+          [ "$HOST_STATE" = running ] && kast find "$DECLARATION" > /dev/null
           git -C "$root/first" worktree add --detach "$root/second" HEAD
-          measure worktree "$root/second"
-          for state in resume running worktree; do
-            diff <(jq -S '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/fresh.json") \
-                 <(jq -S '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/$state.json")
-          done
-          jq -c '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/fresh.json"
-          git -C "$root/first" status --short
+          measure "worktree-$HOST_STATE" "$root/second"
+          cd "$HOME/.local/share"
+          find . -type f \( -name '*.log' -o -name '*.json' -o -name '*.jsonl' \) -size -40M -not -path '*/gradle/*' -print0 |
+            xargs -0 grep -aHoiE '.{0,120}(seed_model|importReuse|import_reuse|GENERATED_SOURCES_ABSENT|ARCHIVED_CHECKOUT_DIFFERS|INPUTS_CHANGED|BUILD_LOGIC_CHANGED|RELOCATABLE|NO_COMPLETE_MODEL|model_reloc|"seededFrom"|donor).{0,300}' | cut -c1-700 | sort | uniq | head -150 || true
