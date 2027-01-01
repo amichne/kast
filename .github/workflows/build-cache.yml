@@ -19,7 +19,7 @@ jobs:
           export KAST_BASELINE=ghcr.io/amichne/kast-kast-baseline@sha256:3a044ab8073eb54f4a1edaceb271340eaa7ca79a587fb437d9aba76aed300103
           export GRADLE_USER_HOME=$HOME/.local/share/kast-workspaces/shared/gradle
           cd source
-          kast workspace prepare --baseline required >/dev/null 2>&1
+          kast workspace prepare --baseline required 2>&1 | tail -40
           export JAVA_HOME=$(jq -er .product.runtimeRoot ~/.local/share/kast/management.json)/host/jbr
           C=$GRADLE_USER_HOME/caches/build-cache-1
           size() { echo "MEASURE cache $1 entries=$(find $C -type f | wc -l) kib=$(du -sk $C | cut -f1)"; find $C -type f -size +1000k -printf '%s\n' | sort -rn | head -5 | tr '\n' ' '; echo; }
@@ -43,15 +43,3 @@ jobs:
           }
           for n in 1 2 3; do trial none$n none; trial generate$n $HOME/cache-generate; trial prepare$n $HOME/cache-prepare; done
           tar -C $HOME -czf cache.tgz cache-prepare; tar -C $HOME -czf cacheg.tgz cache-generate; ls -l *.tgz | sed 's/^/MEASURE /'
-  kotlinpoet:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - name: Measure
-        run: |
-          set -euo pipefail
-          git init -q p; cd p; git fetch -q --depth 1 https://github.com/square/kotlinpoet 0f21f81084abc86c406e915137b070936e2e7516; git checkout -q FETCH_HEAD
-          grep -n caching gradle.properties || echo "MEASURE no caching property"
-          export GRADLE_USER_HOME=$HOME/g
-          ./gradlew -q :kotlinpoet:compileKotlinJvm :interop:ksp:test-processor:compileKotlin 2>&1 | tail -3
-          echo "MEASURE poet $(find $HOME/g/caches/build-cache-1 -type f 2>/dev/null | wc -l) entries $(du -sk $HOME/g/caches/build-cache-1 2>/dev/null)"
