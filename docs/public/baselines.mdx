@@ -16,6 +16,9 @@ x-slopsentral-claims: |
     in docs/public/baselines.mdx#when-it-does-not-work
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch
     pins file control-go/internal/baseline/failure.go
+  claim baseline-java "Run `unset JAVA_HOME` before `kast workspace prepare`, and Kast does the same."
+    in docs/public/baselines.mdx#describe-your-build
+    pins file control-go/internal/baseline/build.go
 ---
 
 A new machine has your code and nothing else. Gradle downloads itself and your libraries. Kast indexes the libraries and the JDK. Your first question waits for both.

@@ -21,6 +21,12 @@
         "sha256": "41bf5cd1fed06b8f01c7680535ec754a4928136602d8c6314524a6b80758317d"
       }
     },
+    "baseline-java": {
+      "file control-go/internal/baseline/build.go": {
+        "algorithm": "sha256",
+        "sha256": "c4133b70d77dc4882b939bb1ec78a9529253b50e6a0882e95f547b4221759b9d"
+      }
+    },
     "baseline-mismatch": {
       "file control-go/internal/baseline/failure.go": {
         "algorithm": "sha256",
