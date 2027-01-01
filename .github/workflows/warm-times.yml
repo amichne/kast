@@ -1,0 +1,80 @@
+# A measurement for #2083 on a side branch. It never goes to main.
+name: Warm resume and second worktree
+on:
+  push:
+    branches: [feature/project-thread-lbxohb]
+    paths: [.github/workflows/warm-times.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  trial:
+    name: ${{ matrix.project.name }} (${{ matrix.trial }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [1, 2, 3, 4, 5]
+        project:
+          - name: kast
+            repository: amichne/kast
+            ref: 3ffcf2dfdcbcdb85d7ec5030a2bde23b86e53416
+            declaration: KastDirectToolSession
+            baseline: ghcr.io/amichne/kast-kast-baseline@sha256:3a044ab8073eb54f4a1edaceb271340eaa7ca79a587fb437d9aba76aed300103
+          - name: kotlinpoet
+            repository: amichne/kotlinpoet
+            ref: 3eece7997ff7a0323eb1b5b4ca95d5353af5a85c
+            declaration: buildCodeBlock
+            baseline: ghcr.io/amichne/kotlinpoet-kast-baseline@sha256:ae96a2c1e060092624ac0315e298fdca83c098c80b81c89b7aa2c25a3f598e9b
+    env:
+      KAST_BASELINE_HOST: ghcr.io
+      KAST_BASELINE_USER: ${{ github.actor }}
+      KAST_BASELINE_TOKEN: ${{ github.token }}
+      PROJECT: ${{ matrix.project.name }}
+      DECLARATION: ${{ matrix.project.declaration }}
+      BASELINE: ${{ matrix.project.baseline }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.project.repository }}
+          ref: ${{ matrix.project.ref }}
+          path: first
+          persist-credentials: false
+      - name: Install Kast 1.1.0
+        run: |
+          /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/v1.1.0/install.sh)" -- --version 1.1.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Measure
+        run: |
+          measure() { # STATE DIRECTORY
+            cd "$2"
+            local t0 t1 t2
+            t0=$(date +%s.%N)
+            kast workspace prepare --baseline required --from "$BASELINE" --json > "$RUNNER_TEMP/$1-prepared.json"
+            t1=$(date +%s.%N)
+            kast find "$DECLARATION" --json > "$RUNNER_TEMP/$1.json"
+            t2=$(date +%s.%N)
+            jq -c '{decision: .plan.decision, index}' "$RUNNER_TEMP/$1-prepared.json"
+            jq -ce '[.completeness.state, .declarations[0].uses_total]' "$RUNNER_TEMP/$1.json"
+            [ "$(jq -r .completeness.state "$RUNNER_TEMP/$1.json")" = COMPLETE ]
+            echo "RESULT $PROJECT $1 prepare=$(echo "$t1-$t0"|bc) find=$(echo "$t2-$t1"|bc) total=$(echo "$t2-$t0"|bc)"
+          }
+          root=$PWD
+          nproc; lscpu | grep 'Model name'; free -g | sed -n 2p
+          measure fresh "$root/first"
+          kast stop --workspace "$root/first"
+          measure resume "$root/first"
+          measure running "$root/first"
+          kast stop --workspace "$root/first"
+          git -C "$root/first" worktree add --detach "$root/second" HEAD
+          measure worktree "$root/second"
+          for state in resume running worktree; do
+            diff <(jq -S '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/fresh.json") \
+                 <(jq -S '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/$state.json")
+          done
+          jq -c '[.declarations[]|{file,uses_total}]' "$RUNNER_TEMP/fresh.json"
+          git -C "$root/first" status --short
