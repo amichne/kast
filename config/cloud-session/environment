@@ -44,7 +44,9 @@ cold() {
 
 # Never replay an archive over existing state. A failed layer download or import is a hard
 # failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
-if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
+# The store exists before a baseline is accepted, so the pending file makes the next setup ask for the baseline again.
+pending=$data/kast-cloud-baseline.pending
+if [[ ! -e $pending && -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
   restore=reused
 elif [[ $mode == off ]]; then
   cold "seed disabled"
@@ -54,6 +56,8 @@ elif [[ $state == baseline ]]; then
   if [[ $tools == passed ]]; then source "$profile"; fi
   # kast-baseline.json pins the baseline. Kast reports a cold start in auto, and refuses changed bytes in each mode.
   # Gradle's properties are an input of the model. After a later change, each new session would import the build again.
+  mkdir -p "$data"
+  touch "$pending"
   if ! ./install.sh --channel preview || ! "$here/../cloud-seed/kast-cloud-seed" trust-store \
       || ! "$tools_command" gradle || { [[ $tools == passed ]] && ! "$tools_command" properties; }; then
     restore=failed
@@ -76,6 +80,7 @@ else
 fi
 
 if [[ $restore != failed ]]; then
+  rm -f "$pending"
   if [[ -n ${CLOUD_SESSION_KAST_LINK:-} ]]; then
     link=$CLOUD_SESSION_KAST_LINK
     if [[ $link != "$kast" && ! $link -ef $kast ]]; then

@@ -322,6 +322,8 @@ trust_store() {
   fi
   ((${#lines[@]} > 0)) || { echo "kast-cloud-seed: no trust store in JAVA_TOOL_OPTIONS or at $system_trust_store; Gradle keeps its own"; return 0; }
   if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
+    # A setup that runs again finds its own lines.
+    if [[ $(grep '^systemProp.javax.net.ssl.trustStore' "$properties") == "$(printf '%s\n' "${lines[@]}")" ]]; then return 0; fi
     fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
   fi
   printf '%s\n' "# kast-cloud-seed: the session's trust store, from $source" "${lines[@]}" >> "$properties"

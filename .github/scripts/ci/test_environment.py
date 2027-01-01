@@ -75,6 +75,11 @@ class EnvironmentTest(unittest.TestCase):
             self.assertEqual(directory.stat().st_mode & 0o777, 0o700, directory)
         properties = (store / "shared/gradle/gradle.properties").read_text()
         self.assertIn("systemProp.javax.net.ssl.trustStore=/session/cacerts", properties)
+        for path, code in (("/session/cacerts", 0), ("/other/cacerts", 1)):
+            option = f"-Djavax.net.ssl.trustStore={path}"
+            result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store", JAVA_TOOL_OPTIONS=option)
+            self.assertEqual(result.returncode, code, result.stderr)
+            self.assertEqual((store / "shared/gradle/gradle.properties").read_text(), properties)
 
     def test_only_preflight_rejection_can_fall_back_to_a_cold_install(self) -> None:
         for code, mode in [("3", "required"), ("1", "auto"), ("2", "auto")]:
@@ -161,6 +166,25 @@ class EnvironmentTest(unittest.TestCase):
                 result = self.invoke("config/cloud-session/setup", DEV_SEED=mode)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertIn(summary, result.stdout)
+
+    def test_a_second_setup_asks_for_a_refused_baseline_again(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
+        self.command(
+            self.checkout / "install.sh",
+            'mkdir -p "$HOME/.local/share/kast" "$HOME/.local/share/kast-workspaces"; touch "$HOME/.local/share/kast/management.json"',
+        )
+        self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare || -e $HOME/accept ]]')
+        for _ in range(2):
+            self.calls.write_text("")
+            result = self.invoke("config/cloud-session/setup", DEV_SEED="required")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("kast workspace prepare", self.calls.read_text().splitlines())
+        (self.home / "accept").touch()
+        for restore in ("baseline", "reused"):
+            result = self.invoke("config/cloud-session/setup", DEV_SEED="required")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"restore={restore}", result.stdout)
 
     def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
