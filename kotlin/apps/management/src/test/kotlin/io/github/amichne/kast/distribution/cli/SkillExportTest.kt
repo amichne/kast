@@ -4,7 +4,6 @@ import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf

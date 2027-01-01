@@ -5,7 +5,6 @@ import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 internal data class LifecycleFixture(
     val root: Path,

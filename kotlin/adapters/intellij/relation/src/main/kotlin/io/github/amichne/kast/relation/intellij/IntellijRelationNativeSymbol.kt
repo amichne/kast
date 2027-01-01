@@ -11,8 +11,6 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiRecordComponent
 import io.github.amichne.kast.workspace.intellij.read.recordAccessor
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.javaInterop.callableSymbol
-import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtNamedDeclaration

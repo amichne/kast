@@ -290,7 +290,7 @@ class NativeUnreadLibraryTest : NativeLibraryFixture() {
         val everything = GlobalSearchScope.allScope(project)
         return when (val owner = name.substringBefore('#', "")) {
             "" ->
-                KotlinTopLevelFunctionFqnNameIndex.get(name, project, everything).first {
+                KotlinTopLevelFunctionFqnNameIndex[name, project, everything].first {
                     it.isBinaryDeclaration() && it.valueParameters.none { parameter -> parameter.isVarArg }
                 }
             else ->

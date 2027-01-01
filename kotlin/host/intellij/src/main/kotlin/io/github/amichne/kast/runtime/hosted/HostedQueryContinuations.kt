@@ -47,7 +47,7 @@ internal class HostedQueryContinuations : Disposable {
 
     class Active(
         val lease: SemanticReadAuthority,
-        private val limits: ReadLimits,
+        limits: ReadLimits,
         revocations: QueryContinuationRevocations = QueryContinuationRevocations(),
     ) {
         val queryState =

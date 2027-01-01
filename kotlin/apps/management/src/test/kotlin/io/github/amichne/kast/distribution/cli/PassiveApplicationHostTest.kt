@@ -6,7 +6,6 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -56,7 +55,8 @@ class PassiveApplicationHostTest {
     @Test
     fun `an unknown, repeated or absent capability rejects before process inspection`() {
         val fixture = fixture()
-        for (capabilities in listOf(listOf("query.run", "query.unknown"), listOf("query.run", "query.run"), listOf())) {
+        for (capabilities in
+            listOf(listOf("query.run", "query.unknown"), listOf("query.run", "query.run"), emptyList())) {
             fixture.advertise(fixture.loadedWith(capabilities))
             val rejected =
                 inspectApplicationHost(fixture.root, fixture.home) {

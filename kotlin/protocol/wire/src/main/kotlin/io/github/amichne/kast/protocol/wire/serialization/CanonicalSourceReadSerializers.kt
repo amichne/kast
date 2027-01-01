@@ -34,7 +34,6 @@ import io.github.amichne.kast.protocol.contract.SourceUnresolvedReasonDocument
 import io.github.amichne.kast.protocol.contract.reason
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.encodeToJsonElement
 
 internal object CanonicalSourceReadSerializers {
     private val factory = GeneratedWireCodecFactory(wireJson)

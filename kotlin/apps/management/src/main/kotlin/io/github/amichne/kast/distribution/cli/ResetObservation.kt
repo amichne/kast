@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal sealed interface ResetObservation {

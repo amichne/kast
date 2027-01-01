@@ -14,8 +14,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 /*
  * Write the ZIP atomically, read its manifest first and extract only admitted storage into a staged snapshot.

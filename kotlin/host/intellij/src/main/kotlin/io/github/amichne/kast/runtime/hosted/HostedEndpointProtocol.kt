@@ -32,7 +32,6 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 typealias HostedEndpointFailure = io.github.amichne.kast.protocol.contract.HostedEndpointFailure

@@ -20,7 +20,6 @@ import io.github.amichne.kast.protocol.wire.presentation.canonicalReadRejectedDo
 import java.io.ByteArrayInputStream
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject

@@ -10,7 +10,6 @@ import io.github.amichne.kast.runtime.hosted.workspace.NativeWatchRescanMode.PLA
 import io.github.amichne.kast.runtime.hosted.workspace.NativeWatchRescanMode.REPORTED_ONLY
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

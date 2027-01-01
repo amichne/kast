@@ -18,7 +18,6 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal suspend fun assertCoverageResumed(

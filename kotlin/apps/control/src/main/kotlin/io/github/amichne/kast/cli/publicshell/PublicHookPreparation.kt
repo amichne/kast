@@ -21,7 +21,6 @@ import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** The binding is read only when a hook asks, because an explicit wait never does. */

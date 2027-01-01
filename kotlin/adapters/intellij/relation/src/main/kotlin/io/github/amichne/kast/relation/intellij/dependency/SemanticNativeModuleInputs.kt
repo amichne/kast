@@ -31,7 +31,7 @@ internal class SemanticNativeModuleInputs(
     private val closure: SemanticDependencyClosure,
     private val limits: ReadLimits,
     private val budget: DependencyCaptureBudget,
-    private val memo: SemanticNativeFileMemo,
+    memo: SemanticNativeFileMemo,
 ) {
     private val files = SemanticNativeFiles(project, limits, budget, memo)
     private val configuration = SemanticNativeConfiguration(project, limits, budget, files)

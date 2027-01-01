@@ -16,4 +16,4 @@ kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contrac
 kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/compatibility/IdeHostCompatibility.kt	429
 kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/CanonicalSelectorDocumentAdmission.kt	559
 kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSymbolDocuments.kt	478
-kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/serialization/CanonicalSourceReadSerializers.kt	502
+kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/serialization/CanonicalSourceReadSerializers.kt	501

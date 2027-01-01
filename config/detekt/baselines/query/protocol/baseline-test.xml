@@ -699,12 +699,6 @@
     <ID>UnusedPrivateFunction:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryImpactSourceRetentionTest.kt:QueryImpactSourceRetentionTest$private fun declaration</ID>
     <ID>UnusedPrivateFunction:QueryOutputOwnershipTest.kt:QueryOutputOwnershipTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val afterPage: () -> Unit = {}</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val observedWork: Boolean = true</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val repeatCheckpoint: Boolean = false</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val resultForPage: (List&lt;QuerySymbol>, Int) -> QueryResult = { rows, _ -> QueryResult(QueryRows.Symbols.of(rows), emptyList()) }</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val staleAfterFirst: Boolean = false</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val terminal: Boolean = false</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.query.contract.*</ID>

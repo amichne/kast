@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal enum class ResetProcessStage {

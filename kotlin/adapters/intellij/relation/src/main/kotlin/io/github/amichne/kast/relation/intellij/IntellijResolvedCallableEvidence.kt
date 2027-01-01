@@ -14,7 +14,6 @@ import io.github.amichne.kast.relation.contract.SourceLessCallableModuleName
 import io.github.amichne.kast.relation.contract.SourceLessCallableOrigin
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.fakeOverrideOriginal
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaBuiltinsModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol

@@ -96,9 +96,6 @@
     <ID>TooGenericExceptionCaught:HostedQueryExecutor.kt:HostedQueryExecutor$failure: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$failure: RuntimeException</ID>
     <ID>UnreachableCatchBlock:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$catch (cancelled: ProcessCanceledException) { throw cancelled }</ID>
-    <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishAdmission: (HostedReadActionStarted) -> Unit = {}</ID>
-    <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishCall: (HostedReadCallStarted) -> Unit = {}</ID>
-    <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable</ID>
     <ID>UnusedVariable:HostedQueryLifetime.kt:HostedQueryLifetime$val wait = deadline.run { changed.first { it !== previous } }</ID>
     <ID>WildcardImport:HostedQueryService.kt:import io.github.amichne.kast.workspace.contract.*</ID>
     <ID>WildcardImport:HostedReadDiagnostics.kt:import io.github.amichne.kast.workspace.intellij.read.*</ID>

@@ -36,7 +36,6 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocume
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Exact independent fixture baseline; no installed-host or genuine Gradle-import claim. */

@@ -5,7 +5,6 @@ import io.github.amichne.kast.protocol.contract.IdeHostApplicationAdvertisement
 import io.github.amichne.kast.protocol.wire.CanonicalHostedContract
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Fixed host descriptor shapes shared by CLI boundary tests. */

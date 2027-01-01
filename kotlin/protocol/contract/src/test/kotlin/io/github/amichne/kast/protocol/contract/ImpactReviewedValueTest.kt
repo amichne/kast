@@ -2,7 +2,6 @@ package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray

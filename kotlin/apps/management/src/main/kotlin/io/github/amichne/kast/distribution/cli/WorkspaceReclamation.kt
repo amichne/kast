@@ -6,7 +6,6 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /** The detached-directory receipt survives erasure; it never authorizes repository removal. */
 @Serializable internal data class WorkspaceReclamation(val workspace: String, val removal: ManagedWorkspaceRemoval)

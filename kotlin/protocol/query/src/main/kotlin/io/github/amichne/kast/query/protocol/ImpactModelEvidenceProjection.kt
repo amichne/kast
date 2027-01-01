@@ -20,7 +20,6 @@ import io.github.amichne.kast.protocol.contract.ImpactRepresentationUnknownDocum
 import io.github.amichne.kast.protocol.contract.ImpactTransferEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
 import io.github.amichne.kast.protocol.contract.ImpactTryBranchAlternativeDocument
-import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.relation.contract.BoundaryArrival
 import io.github.amichne.kast.relation.contract.BoundaryCompatibilityAssumption
 import io.github.amichne.kast.relation.contract.BoundaryModel

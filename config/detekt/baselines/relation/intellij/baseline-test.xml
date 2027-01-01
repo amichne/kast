@@ -209,6 +209,5 @@
     <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$PsiTreeUtil.findChildOfType(owner, KtCallExpression::class.java)!!</ID>
     <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$PsiTreeUtil.findChildOfType(owner, KtProperty::class.java)!!</ID>
     <ID>UnsafeCallOnNullableType:ValueSiteRestorationTest.kt:ValueSiteRestorationTest$call.valueArguments[1].getArgumentExpression()!!</ID>
-    <ID>UnusedPrivateProperty:RelationScopeSdkFixture.kt:RelationScopeSdkFixture$private val sourceContains: (VirtualFile) -> Boolean = { error("Unexpected source membership") }</ID>
   </CurrentIssues>
 </SmellBaseline>

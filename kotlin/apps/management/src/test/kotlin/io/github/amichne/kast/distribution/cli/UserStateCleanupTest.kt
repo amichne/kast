@@ -36,7 +36,7 @@ class UserStateCleanupTest {
         val lock = endpoint(home).resolve("owner.lock")
         FileChannel.open(lock, StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
             channel.lock().use {
-                val rejection = assertThrows<ManagementRejected> { cleanupUninstalledUserState(home, {}) }
+                val rejection = assertThrows<ManagementRejected> { cleanupUninstalledUserState(home) {} }
                 assertEquals("uninstall-user-state", rejection.stage)
                 assertTrue(Files.exists(lock))
             }
@@ -48,7 +48,7 @@ class UserStateCleanupTest {
         val home = home()
         val foreign =
             Files.writeString(Files.createDirectories(home.resolve(".kast")).resolve("notes.txt"), "protected")
-        assertThrows<ManagementRejected> { cleanupUninstalledUserState(home, {}) }
+        assertThrows<ManagementRejected> { cleanupUninstalledUserState(home) {} }
         assertEquals("protected", Files.readString(foreign))
     }
 

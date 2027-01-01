@@ -295,7 +295,7 @@ internal data class ReviewedImpactRead(
     val reviewed: List<ReviewedValueTransfer> = emptyList(),
 )
 
-internal class ReviewedImpactScript(script: List<ReviewedImpactRead>, private val domain: RelationSearchBoundary) {
+internal class ReviewedImpactScript(script: List<ReviewedImpactRead>, domain: RelationSearchBoundary) {
     private val expected = ArrayDeque(script)
     private var unexpectedReads = 0
     val examined = mutableListOf<ValueSite>()

@@ -310,9 +310,6 @@
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$checkpoint.impact!!</ID>
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$ledger!!</ID>
     <ID>UnsafeCallOnNullableType:QueryLocalBindingAdverseTest.kt:QueryLocalBindingAdverseTest$predecessor.impact!!</ID>
-    <ID>UnusedPrivateProperty:PipelineCheckpointHashWorkTest.kt:PipelineCheckpointHashWorkTest.CountedMap$private val visit: () -> Unit</ID>
-    <ID>UnusedPrivateProperty:QueryImpactFinalizedSnapshotTest.kt:QueryImpactFinalizedSnapshotTest.CountedMap$private val original: Map&lt;Key, Value></ID>
-    <ID>UnusedPrivateProperty:ReviewedImpactExecutionFixture.kt:ReviewedImpactScript$private val domain: RelationSearchBoundary</ID>
     <ID>WildcardImport:QueryServiceTest.kt:import io.github.amichne.kast.source.contract.*</ID>
   </CurrentIssues>
 </SmellBaseline>

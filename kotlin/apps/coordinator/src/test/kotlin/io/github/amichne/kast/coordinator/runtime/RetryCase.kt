@@ -19,7 +19,6 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** One workspace whose Host can refuse an operation, and a count of the imports that a client asks for. */

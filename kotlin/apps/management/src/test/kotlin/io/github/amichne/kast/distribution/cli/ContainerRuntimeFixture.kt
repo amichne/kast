@@ -8,7 +8,6 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.util.HexFormat
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /** A published runtime generation in the layout that the installer writes. It holds no executable Host. */
 internal fun containerRuntimeFixture(

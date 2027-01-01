@@ -100,7 +100,7 @@ private class CompiledLibraries(private val project: Project, private val scope:
         methods(owner, name).filter { it is KtLightElement<*, *> }
 
     fun kotlinFunctions(member: LibraryMember): List<KtNamedFunction> =
-        KotlinTopLevelFunctionFqnNameIndex.get(member.qualifiedName, project, scope) +
+        KotlinTopLevelFunctionFqnNameIndex[member.qualifiedName, project, scope] +
             classes(member.owner).flatMap { it.functions(member.simpleName) }
 
     /** The functions of a Kotlin class and of its companion, which can take the place of a static method. */
@@ -109,7 +109,7 @@ private class CompiledLibraries(private val project: Project, private val scope:
             .flatMap { listOf(it) + (it as? KtClass)?.companionObjects.orEmpty() }
             .flatMap { it.functions(name) }
 
-    private fun classes(name: String): Collection<KtClassOrObject> = KotlinFullClassNameIndex.get(name, project, scope)
+    private fun classes(name: String): Collection<KtClassOrObject> = KotlinFullClassNameIndex[name, project, scope]
 
     private fun KtClassOrObject.functions(name: String): List<KtNamedFunction> =
         declarations.filterIsInstance<KtNamedFunction>().filter { it.name == name }

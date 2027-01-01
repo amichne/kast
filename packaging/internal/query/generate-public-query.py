@@ -42,6 +42,14 @@ import kotlinx.serialization.Serializable
 '''
 
 
+def with_used_imports(source: str) -> str:
+    """Drop each import whose simple name the rest of the file never uses. A wildcard import stays."""
+    lines = source.splitlines(keepends=True)
+    words = set(re.findall(r'\w+', ''.join(line for line in lines if not line.startswith('import '))))
+    return ''.join(line for line in lines
+                   if not line.startswith('import ') or line.strip().rpartition('.')[2] in words | {'*'})
+
+
 # Optional typed fields that the wire leaves out when absent, instead of encoding null.
 OMITTED_WHEN_ABSENT = frozenset({'evidence_cursor'})
 
@@ -433,8 +441,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
     lines.append('}\n\nprivate fun <T> toolDefault(value: Refinement<T, *>): T = when (value) {\n    is Refinement.Refined -> value.value\n    is Refinement.Rejected -> error("Invalid authored public tool default")\n}\n')
     document_source = ''.join(lines)
     outputs = {
-        KOTLIN / 'PublicToolDocuments.kt': document_source,
-        KOTLIN / 'PublicToolTrace.kt': HEADER + ''.join(trace_body).rstrip() + '\n',
+        KOTLIN / 'PublicToolDocuments.kt': with_used_imports(document_source),
+        KOTLIN / 'PublicToolTrace.kt': with_used_imports(HEADER + ''.join(trace_body).rstrip() + '\n'),
         KOTLIN / 'PublicToolSourceDocuments.kt':
             '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n'
             'package io.github.amichne.kast.coordinator.query\n\n'

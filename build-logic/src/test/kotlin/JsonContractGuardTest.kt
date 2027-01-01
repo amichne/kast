@@ -6,7 +6,6 @@ import conventions.jsoncontracts.JsonContractExpressionKind
 import conventions.jsoncontracts.JsonContractGuard
 import conventions.jsoncontracts.JsonContractSource
 import conventions.jsoncontracts.JsonContractViolation
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf

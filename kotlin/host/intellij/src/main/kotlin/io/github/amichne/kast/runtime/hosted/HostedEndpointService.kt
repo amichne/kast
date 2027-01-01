@@ -23,7 +23,7 @@ import kotlinx.serialization.json.Json
 
 /** Project-owned carrier composing passive reads and an explicitly requested workspace lifecycle. */
 @Service(Service.Level.PROJECT)
-class HostedEndpointService(private val project: Project, private val scope: CoroutineScope) : Disposable {
+class HostedEndpointService(private val project: Project, scope: CoroutineScope) : Disposable {
     private val hostAdmission =
         com.intellij.openapi.application.ApplicationManager.getApplication()
             .getService(io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleApplication::class.java)

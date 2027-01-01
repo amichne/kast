@@ -20,7 +20,6 @@ import io.github.amichne.kast.protocol.wire.presentation.PreparedOperationReques
 import java.nio.file.Path
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import tools.jackson.core.StreamReadFeature

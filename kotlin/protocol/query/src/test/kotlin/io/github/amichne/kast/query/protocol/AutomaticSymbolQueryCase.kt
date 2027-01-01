@@ -113,12 +113,12 @@ internal open class AutomaticSymbolQueryCase(overload: DeclarationOverload = Dec
 
     protected inner class Script(
         private val pages: List<List<QuerySymbol>>,
-        private val staleAfterFirst: Boolean = false,
-        private val repeatCheckpoint: Boolean = false,
-        private val terminal: Boolean = false,
-        private val observedWork: Boolean = true,
-        private val afterPage: () -> Unit = {},
-        private val resultForPage: (List<QuerySymbol>, Int) -> QueryResult = { rows, _ ->
+        staleAfterFirst: Boolean = false,
+        repeatCheckpoint: Boolean = false,
+        terminal: Boolean = false,
+        observedWork: Boolean = true,
+        afterPage: () -> Unit = {},
+        resultForPage: (List<QuerySymbol>, Int) -> QueryResult = { rows, _ ->
             QueryResult(QueryRows.Symbols.of(rows), emptyList())
         },
     ) {

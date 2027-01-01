@@ -8,7 +8,6 @@ import java.net.URI
 import java.nio.charset.CharacterCodingException
 import javax.net.ssl.SSLException
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 
 private const val BUILD_CATALOG_URL = "https://raw.githubusercontent.com/amichne/kast/developer-latest/builds.json"
 // The latest stable release's own mapping. GitHub's API limits unauthenticated reads per address.

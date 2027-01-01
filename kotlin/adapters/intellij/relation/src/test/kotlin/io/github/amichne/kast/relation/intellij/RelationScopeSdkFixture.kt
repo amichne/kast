@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 internal class RelationScopeSdkFixture(
     private val allContains: (VirtualFile) -> Boolean = { true },
     private val libraryContains: (VirtualFile) -> Boolean = { false },
-    private val sourceContains: (VirtualFile) -> Boolean = { error("Unexpected source membership") },
+    sourceContains: (VirtualFile) -> Boolean = { error("Unexpected source membership") },
 ) {
     private val data = UserDataHolderBase()
     private val builder: ProjectScopeBuilder

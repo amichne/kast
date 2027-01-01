@@ -175,12 +175,11 @@ fun interface HostClient {
 }
 
 sealed interface HostExchange {
-    class Received constructor(val document: CanonicalJsonDocument) : HostExchange
+    class Received(val document: CanonicalJsonDocument) : HostExchange
 
-    class Semantic constructor(val outcome: ProjectedOperationOutcome) : HostExchange
+    class Semantic(val outcome: ProjectedOperationOutcome) : HostExchange
 
-    class HostRejected
-    constructor(
+    class HostRejected(
         val document: CanonicalJsonDocument,
         val recovery: HostedPresemanticRecovery = HostedPresemanticRecovery.None,
     ) : HostExchange

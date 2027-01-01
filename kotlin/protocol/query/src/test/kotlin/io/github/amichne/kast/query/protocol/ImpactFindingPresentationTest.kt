@@ -17,7 +17,6 @@ import io.github.amichne.kast.protocol.contract.validateImpactAccounting
 import io.github.amichne.kast.query.contract.QueryOperations
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf

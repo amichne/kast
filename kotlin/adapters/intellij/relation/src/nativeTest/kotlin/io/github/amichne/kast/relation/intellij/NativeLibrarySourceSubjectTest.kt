@@ -83,21 +83,21 @@ class NativeLibrarySourceSubjectTest : NativeLibraryFixture() {
         val fixture = libraryFixture()
         val function =
             fixture.complete(RelationMeaning.References) {
-                KotlinTopLevelFunctionFqnNameIndex.get("kotlin.collections.listOfNotNull", project, everything())
-                    .first { it.isBinaryDeclaration() && it.valueParameters.none { parameter -> parameter.isVarArg } }
+                KotlinTopLevelFunctionFqnNameIndex["kotlin.collections.listOfNotNull", project, everything()].first {
+                    it.isBinaryDeclaration() && it.valueParameters.none { parameter -> parameter.isVarArg }
+                }
             }
         assertEquals(setOf("kotlin import", "kotlin function"), function.sites("listOfNotNull"))
         val property =
             fixture.read(RelationMeaning.References) {
-                KotlinTopLevelPropertyFqnNameIndex.get("kotlin.collections.lastIndex", project, everything()).first {
+                KotlinTopLevelPropertyFqnNameIndex["kotlin.collections.lastIndex", project, everything()].first {
                     it.isBinaryDeclaration() && it.receiverTypeReference?.text == "kotlin.collections.List<T>"
                 }
             }
         assertEquals(listOf(JAVA.indexOf("getLastIndex")), property.known().offsets())
         val getter =
             fixture.read(RelationMeaning.References) {
-                KotlinFullClassNameIndex.get("kotlin.Pair", project, everything())
-                    .filter { it.isBinaryDeclaration() }
+                KotlinFullClassNameIndex["kotlin.Pair", project, everything()].filter { it.isBinaryDeclaration() }
                     .flatMap { it.declarations }
                     .filterIsInstance<PsiNamedElement>()
                     .single { it.name == "first" }

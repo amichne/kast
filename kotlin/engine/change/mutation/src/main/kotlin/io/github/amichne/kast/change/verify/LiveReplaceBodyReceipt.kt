@@ -15,7 +15,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Only a durable write and complete post-write verification can issue this receipt. */
