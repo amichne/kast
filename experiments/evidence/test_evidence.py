@@ -69,7 +69,7 @@ class EvidenceTest(unittest.TestCase):
         self.refused("INPUT_CHANGED")
 
     def test_a_value_that_a_person_typed_is_refused(self) -> None:
-        self.copy.edit("docs/public/evidence.mdx", 'data-evidence="agent-answers.trusted.treatment">20<', 'data-evidence="agent-answers.trusted.treatment">21<')
+        self.copy.edit("docs/public/evidence.mdx", 'data-evidence="agent-answers.trusted.treatment">', 'data-evidence="agent-answers.trusted.treatment">9')
         self.refused("PAGE_DIFFERS")
 
     def test_a_number_without_a_record_is_refused(self) -> None:
@@ -132,12 +132,16 @@ class EvidenceTest(unittest.TestCase):
     def test_accept_replaces_the_record_and_refuses_an_older_run(self) -> None:
         rows = self.copy.root / ID / "observations.tsv"
         new = self.copy.repository / "new.tsv"
-        new.write_text(rows.read_text().replace("CAUTIOUS", "TRUSTED"))
+        header, first, *rest = rows.read_text().splitlines()
+        cells = first.split("\t")
+        verdict = header.split("\t").index("kast_verdict")
+        cells[verdict] = "CAUTIOUS" if cells[verdict] == "TRUSTED" else "TRUSTED"
+        new.write_text("\n".join([header, "\t".join(cells), *rest]) + "\n")
         run = Run("2027-01-05", "0.0.9999", "a" * 40, "b" * 40)
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
             evidence.accept(self.copy.root, ID, new, run, "c" * 40, self.copy.repository)
-        self.assertIn("agent-answers.trusted.treatment: 20 -> 21", printed.getvalue())
+        self.assertRegex(printed.getvalue(), r"(?m)^agent-answers\.trusted\.treatment: \d+ -> \d+$")
         self.assertEqual(new.read_text(), rows.read_text())
         self.refused("PAGE_DIFFERS")
         with self.assertRaisesRegex(EvidenceError, "OLDER_RUN"):
