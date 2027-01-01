@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 env:
-  PRODUCT_RUN: '53057466256'
+  PRODUCT_RUN: '53059737875'
 jobs:
   produce:
     runs-on: ubuntu-24.04
@@ -20,7 +20,7 @@ jobs:
             url: https://github.com/amichne/kast
             revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
             query: KastDirectToolSession
-            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"generate":[":distribution:version:generateManagementVersion"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +74,7 @@ jobs:
             url: https://github.com/amichne/kast
             revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
             query: KastDirectToolSession
-            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"generate":[":distribution:version:generateManagementVersion"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,7 +121,7 @@ jobs:
             url: https://github.com/amichne/kast
             revision: ac5aadc142ed90260b9083a5ad9570f136226f8b
             query: KastDirectToolSession
-            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
+            policy: '{"schemaVersion":1,"prepare":[":cli:compileKotlin"],"generate":[":distribution:version:generateManagementVersion"],"hostHeapMib":6144,"readiness":{"name":"KastDirectToolSession","file":"kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
