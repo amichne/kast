@@ -242,7 +242,11 @@ internal class ContainerStore(
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
         captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
-    /** The caller holds the container's exclusive lease and has recorded its retirement. */
+    /**
+     * The caller holds the container's exclusive lease and has recorded its retirement. The snapshot is optional, and
+     * the capture reports what it kept, so a caller can ignore the result.
+     */
+    @IgnorableReturnValue
     fun captureRetiredHostSnapshot(container: AdmittedContainer) =
         captureRetiredHostSnapshot(this, container, seedClone.scoped(WorkspaceSeedScope.INDEX))
 

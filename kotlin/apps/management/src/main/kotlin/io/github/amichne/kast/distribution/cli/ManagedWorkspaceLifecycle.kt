@@ -122,9 +122,7 @@ private fun stopWorkspaceHost(
                 is Refinement.Refined ->
                     store.recordRetirement(container, beforeShutdown).also { recorded ->
                         // The stop is complete here. What the snapshot kept does not change its result.
-                        if (recorded is Refinement.Refined) {
-                            val _ = store.captureRetiredHostSnapshot(container)
-                        }
+                        if (recorded is Refinement.Refined) store.captureRetiredHostSnapshot(container)
                     }
             }
         }
