@@ -30,7 +30,7 @@ case $mode in auto|required|off) ;; *) fail "INVALID_DEV_SEED: $mode" ;; esac
 case $state in seed|baseline) ;; *) fail "INVALID_SESSION_STATE: $state" ;; esac
 
 # Continue independent steps after a failure, including settling the Host after a failed wait.
-tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped
+tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped agent=skipped
 if "$tools_command" install; then tools=passed; else tools=failed; fi
 
 cold() {
@@ -102,8 +102,12 @@ if [[ $restore != failed ]]; then
     index=failed
   fi
   if "$kast" stop --workspace "$PWD" >/dev/null; then stop=passed; else stop=failed; fi
+  # The session hook of the plugin starts the Host with each session. The first query then waits only for the rest.
+  if [[ -n ${CLOUD_SESSION_AGENT:-} ]]; then
+    if "$kast" agent install "$CLOUD_SESSION_AGENT"; then agent=passed; else agent=failed; fi
+  fi
 fi
 
-summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop"
+summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop agent=$agent"
 echo "cloud-session setup $summary seconds=$SECONDS"
 [[ $summary != *failed* ]]
