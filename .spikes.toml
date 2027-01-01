@@ -10,9 +10,9 @@ subject = ["control-go/internal/baseline", "kotlin/apps/management/src/main/kotl
 command = ["replay"]
 environment = []
 minutes = 45
-commit = "8363b007c4bbe15fb5e1fe05bc04817bbb89af6a"
-measured = 2026-12-31
-expires = 2027-01-30
+commit = "299e1a09619929d0176aee7e7ebc9f229e4a80d6"
+measured = 2027-01-01
+expires = 2027-01-31
 
 [incremental-baseline.results]
 "docs.answer" = "SAME"

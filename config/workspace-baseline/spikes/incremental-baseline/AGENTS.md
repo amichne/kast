@@ -27,8 +27,6 @@ Issue 2081. The findings are from 2026-12-31, from KotlinPoet and Kast. The larg
 
 `replay WORK [CHANGE...]` needs Linux, root and a work directory that supports overlayfs. The registered command uses the change `docs`; [scenarios.py](scenarios.py) has the others, each with its prediction from before the run. `KAST` selects the build. The default is the newest preview.
 
-The results in `.spikes.toml` come from the larger rig, on the Kast build `8363b007c4`. The registered command has not reproduced them yet: Maven Central limited the downloads of each attempt. Replay with `--accept` before you rely on them, then remove this paragraph.
-
 A refusal or a partial answer is safe. A complete answer that differs from the cold start is a defect.
 
 ## Continue when
