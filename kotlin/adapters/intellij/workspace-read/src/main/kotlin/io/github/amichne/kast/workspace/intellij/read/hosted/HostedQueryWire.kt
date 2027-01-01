@@ -2,13 +2,6 @@
 
 package io.github.amichne.kast.workspace.intellij.read.hosted
 
-import com.google.gson.Gson
-import io.github.amichne.kast.kernel.ReadLimitParameter
-import io.github.amichne.kast.kernel.ReadLimits
-import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
-import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
-import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmissionFailure
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -18,47 +11,6 @@ import kotlinx.serialization.json.encodeToJsonElement
 
 /** Detached transport projection. Encoding may only run after the service has released its reads. */
 object HostedQueryWire {
-    fun encode(result: HostedIndexResult, limits: ReadLimits = ReadLimits.Default): String =
-        when (result) {
-            is HostedIndexResult.Rejected -> encode(HostedQueryResult.Rejected(result.failure, result.stage))
-            is HostedIndexResult.Published ->
-                Gson()
-                    .toJson(
-                        mapOf(
-                            "schemaVersion" to 1,
-                            "outcome" to "published",
-                            "stage" to HostedQueryStage.RESULT_DETACHED.name,
-                            "publication" to "request_local_same_source_epoch",
-                            "workspaceRoot" to result.publication.model.canonicalRoot.value,
-                            "host" to
-                                mapOf(
-                                    "ideBuild" to result.publication.model.compatibility.ideBuild.value,
-                                    "kotlinBuild" to result.publication.model.compatibility.kotlinPluginBuild.value,
-                                ),
-                            "content" to "saved_committed_ide_vfs",
-                            "scope" to "cached_gradle_source_folders",
-                            "kind" to "classes",
-                            "name" to result.publication.classes.lookup.name.value,
-                            "indexAuthority" to "existing_ide_kotlin_stub_index",
-                            "declarations" to result.publication.classes.declarations.map { it.document() },
-                        )
-                    )
-                    .let { document ->
-                        if (
-                            document.toByteArray(Charsets.UTF_8).size <=
-                                limits[ReadLimitParameter.HOST_RESPONSE_BYTES].value
-                        )
-                            document
-                        else
-                            encode(
-                                HostedQueryResult.Rejected(
-                                    HostedQueryFailure.RESULT_LIMIT_EXCEEDED,
-                                    HostedQueryStage.RESULT_DETACHED,
-                                )
-                            )
-                    }
-        }
-
     fun encode(result: HostedQueryResult): String =
         when (result) {
             is HostedQueryResult.Rejected ->
@@ -71,27 +23,6 @@ object HostedQueryWire {
                         executionBudget = result.executionBudget,
                     )
                 )
-            is HostedQueryResult.Published ->
-                Gson()
-                    .toJson(
-                        mapOf(
-                            "schemaVersion" to 1,
-                            "outcome" to "published",
-                            "stage" to HostedQueryStage.RESULT_DETACHED.name,
-                            "publication" to "request_local_same_source_epoch",
-                            "workspaceRoot" to result.publication.model.canonicalRoot.value,
-                            "host" to
-                                mapOf(
-                                    "ideBuild" to result.publication.model.compatibility.ideBuild.value,
-                                    "kotlinBuild" to result.publication.model.compatibility.kotlinPluginBuild.value,
-                                ),
-                            "content" to "saved_committed_ide_vfs",
-                            "scope" to "cached_gradle_source_folders",
-                            "kind" to "inheritors",
-                            "supertype" to result.publication.relation.supertype.document(),
-                            "inheritor" to result.publication.relation.inheritor.document(),
-                        )
-                    )
         }
 }
 
@@ -110,40 +41,6 @@ data class HostedQueryRejectionDocument(
         io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence.Absent,
 )
 
-private fun HostedCompilerDeclaration.document(): Map<String, Any> {
-    // Reuse the canonical wire proof, including its identity/signature agreement check.
-    val signature =
-        symbol.signature as? io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature.ClassLike
-            ?: error("Hosted class declaration requires class signature proof")
-    val qualified =
-        when (val parsed = ProtocolText.parse(signature.qualifiedIdentity.value)) {
-            is Refinement.Refined -> parsed.value
-            is Refinement.Rejected -> error("Bounded compiler identity failed protocol projection")
-        }
-    val compiler =
-        when (
-            val projected = CompilerSymbolEvidenceDocument.fromSignature(CompilerSignatureDocument.ClassLike(qualified))
-        ) {
-            is Refinement.Refined -> projected.value
-            is Refinement.Rejected -> error("Proven class signature failed protocol projection")
-        }
-    check(compiler.identity.value == symbol.compilerIdentity.value)
-    return mapOf(
-        "file" to symbol.file.stableValue,
-        "compilerIdentity" to compiler.identity.value,
-        "signature" to mapOf("kind" to "class_like", "qualifiedIdentity" to qualified.value),
-        "canonicalSignature" to symbol.signature.canonicalEncoding().value,
-        "documentStamp" to content.documentStamp.value,
-        "vfsStamp" to content.vfsStamp.value,
-        "module" to module.name.value,
-        "gradleBuildRoot" to module.owner.buildRoot.value,
-        "gradleProject" to module.owner.projectIdentity.value,
-        "sourceRoot" to sourceRoot.location.value,
-        "sourceKind" to sourceRoot.kind.name,
-        "provenanceAuthority" to "cached_source_folder_flag",
-    )
-}
-
 internal fun HostedQueryFailure.code(): String =
     when (this) {
         is HostedQueryFailure.Configuration -> "CONFIGURATION_REJECTED"
@@ -153,25 +50,13 @@ internal fun HostedQueryFailure.code(): String =
         HostedQueryFailure.BUSY -> "BUSY"
         is HostedQueryFailure.ReaderWaitExpired -> "READER_WAIT_EXPIRED"
         HostedQueryFailure.STALE_REQUEST -> "STALE_REQUEST"
-        HostedQueryFailure.INVALID_SELECTION -> "INVALID_SELECTION"
-        HostedQueryFailure.DECLARATION_NOT_FOUND -> "DECLARATION_NOT_FOUND"
-        HostedQueryFailure.AMBIGUOUS_DECLARATION -> "AMBIGUOUS_DECLARATION"
-        HostedQueryFailure.DECLARATION_IDENTITY_MISMATCH -> "DECLARATION_IDENTITY_MISMATCH"
         HostedQueryFailure.PROJECT_UNAVAILABLE -> "PROJECT_UNAVAILABLE"
         HostedQueryFailure.INDEXING -> "INDEXING"
         HostedQueryFailure.WRONG_THREAD -> "WRONG_THREAD"
         HostedQueryFailure.DIRTY_DOCUMENTS -> "DIRTY_DOCUMENTS"
         HostedQueryFailure.UNCOMMITTED_DOCUMENTS -> "UNCOMMITTED_DOCUMENTS"
-        HostedQueryFailure.CONTENT_MOVED -> "CONTENT_MOVED"
         HostedQueryFailure.MODEL_MOVED -> "MODEL_MOVED"
-        HostedQueryFailure.UNSUPPORTED_MODEL -> "UNSUPPORTED_MODEL"
-        HostedQueryFailure.UNSUPPORTED_DECLARATION -> "UNSUPPORTED_DECLARATION"
-        HostedQueryFailure.UNRESOLVED_SUPERTYPE -> "UNRESOLVED_SUPERTYPE"
-        HostedQueryFailure.FILE_UNAVAILABLE -> "FILE_UNAVAILABLE"
-        HostedQueryFailure.FILE_TOO_LARGE -> "FILE_TOO_LARGE"
         HostedQueryFailure.RESULT_LIMIT_EXCEEDED -> "RESULT_LIMIT_EXCEEDED"
-        HostedQueryFailure.OUTSIDE_SCOPE -> "OUTSIDE_SCOPE"
-        HostedQueryFailure.AMBIGUOUS_SCOPE -> "AMBIGUOUS_SCOPE"
         HostedQueryFailure.READ_PREEMPTED -> "READ_PREEMPTED"
         HostedQueryFailure.CANCELLED -> "CANCELLED"
         HostedQueryFailure.BUDGET_EXCEEDED,

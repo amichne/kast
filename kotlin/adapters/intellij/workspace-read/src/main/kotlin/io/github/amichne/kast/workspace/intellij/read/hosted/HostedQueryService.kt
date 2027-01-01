@@ -9,8 +9,6 @@ import com.intellij.openapi.util.Disposer
 import io.github.amichne.kast.kernel.ReadLimitFailure
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityCandidate
-import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityPolicy
 import io.github.amichne.kast.workspace.contract.*
 import io.github.amichne.kast.workspace.intellij.read.AdmittedIdeProjectSession
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmission
@@ -201,117 +199,6 @@ class HostedQueryService(
                 }
             }
             .semanticReadResult()
-    }
-
-    suspend fun lookup(endpoint: HostedQueryEndpoint, lookup: HostedClassLookup): HostedIndexResult =
-        when (val compatibility = packagedCompatibility) {
-            is io.github.amichne.kast.kernel.Refinement.Refined ->
-                lookup(endpoint, lookup, compatibility.value.candidate, compatibility.value.policy)
-            is io.github.amichne.kast.kernel.Refinement.Rejected -> HostedIndexResult.Rejected(compatibility.failure)
-        }
-
-    suspend fun query(endpoint: HostedQueryEndpoint, selection: HostedSupertypeSelection): HostedQueryResult =
-        when (val compatibility = packagedCompatibility) {
-            is io.github.amichne.kast.kernel.Refinement.Refined ->
-                query(endpoint, selection, compatibility.value.candidate, compatibility.value.policy)
-            is io.github.amichne.kast.kernel.Refinement.Rejected -> HostedQueryResult.Rejected(compatibility.failure)
-        }
-
-    /** Bounded exact-name discovery in the original IDE's already-maintained Kotlin index. */
-    suspend fun lookup(
-        endpoint: HostedQueryEndpoint,
-        lookup: HostedClassLookup,
-        candidate: IdeHostCompatibilityCandidate,
-        policy: IdeHostCompatibilityPolicy,
-    ): HostedIndexResult {
-        if (
-            ApplicationManager.getApplication().isReadAccessAllowed ||
-                ApplicationManager.getApplication().isDispatchThread
-        ) {
-            hostedReadDiagnostics().finish(HostedDiagnosticOutcome.Rejected(HostedQueryFailure.WRONG_THREAD))
-            return HostedIndexResult.Rejected(HostedQueryFailure.WRONG_THREAD)
-        }
-        val configured =
-            when (val state = configuredSession) {
-                is ConfiguredHostedSession.Ready -> state
-                is ConfiguredHostedSession.Rejected -> {
-                    hostedReadDiagnostics().finish(HostedDiagnosticOutcome.Rejected(state.failure))
-                    return HostedIndexResult.Rejected(state.failure)
-                }
-            }
-        val session = configured.session
-        return when (
-            val execution =
-                executor.execute(endpoint, configured.limits) { progress ->
-                    progress.advance(HostedQueryStage.PROJECT_ADMISSION)
-                    when (val admission = session.admit(project, lookup.root, candidate, policy)) {
-                        is ExistingProjectAdmission.Admitted ->
-                            admission.project.prepareHostedRead(
-                                lookup.root,
-                                progress,
-                                { retained, model -> readHostedClassIndex(retained, lookup, model, progress.limits) },
-                                { retained, evidence -> verifyHostedDeclarations(retained, evidence.declarations) },
-                            )
-                        is ExistingProjectAdmission.Rejected ->
-                            HostedReadPreparation.Rejected(HostedQueryFailure.ProjectAdmission(admission.failure))
-                    }
-                }
-        ) {
-            is HostedExecution.Rejected -> HostedIndexResult.Rejected(execution.failure, execution.stage)
-            is HostedExecution.Completed ->
-                when (val prepared = execution.value) {
-                    is HostedReadPreparation.Prepared ->
-                        HostedIndexResult.Published(
-                            HostedIndexPublication(endpoint, prepared.epoch, prepared.model, prepared.evidence)
-                        )
-                    is HostedReadPreparation.Rejected -> HostedIndexResult.Rejected(prepared.failure, execution.stage)
-                }
-        }
-    }
-
-    /** One bounded request, with a detached answer returned after all platform reads have ended. */
-    suspend fun query(
-        endpoint: HostedQueryEndpoint,
-        selection: HostedSupertypeSelection,
-        candidate: IdeHostCompatibilityCandidate,
-        policy: IdeHostCompatibilityPolicy,
-    ): HostedQueryResult {
-        if (
-            ApplicationManager.getApplication().isReadAccessAllowed ||
-                ApplicationManager.getApplication().isDispatchThread
-        )
-            return HostedQueryResult.Rejected(HostedQueryFailure.WRONG_THREAD)
-        val configured =
-            when (val state = configuredSession) {
-                is ConfiguredHostedSession.Ready -> state
-                is ConfiguredHostedSession.Rejected -> {
-                    hostedReadDiagnostics().finish(HostedDiagnosticOutcome.Rejected(state.failure))
-                    return HostedQueryResult.Rejected(state.failure)
-                }
-            }
-        val session = configured.session
-        return when (
-            val execution =
-                executor.execute(endpoint, configured.limits) { progress ->
-                    progress.advance(HostedQueryStage.PROJECT_ADMISSION)
-                    when (val admission = session.admit(project, selection.root, candidate, policy)) {
-                        is ExistingProjectAdmission.Admitted ->
-                            admission.project.prepareHostedQuery(selection, progress)
-                        is ExistingProjectAdmission.Rejected ->
-                            HostedReadPreparation.Rejected(HostedQueryFailure.ProjectAdmission(admission.failure))
-                    }
-                }
-        ) {
-            is HostedExecution.Rejected -> HostedQueryResult.Rejected(execution.failure, execution.stage)
-            is HostedExecution.Completed ->
-                when (val prepared = execution.value) {
-                    is HostedReadPreparation.Prepared ->
-                        HostedQueryResult.Published(
-                            HostedQueryPublication(endpoint, prepared.epoch, prepared.model, prepared.evidence)
-                        )
-                    is HostedReadPreparation.Rejected -> HostedQueryResult.Rejected(prepared.failure, execution.stage)
-                }
-        }
     }
 
     /** Original owner only: completion proves all owned requests ended and listeners disconnected. */

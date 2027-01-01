@@ -1,1 +1,1 @@
-{"type":"CLASS_LOOKUP","root":"/workspace","name":"Subject"}
+{"type":"DIAGNOSTIC_CHECK","root":"/workspace","document":"{\"schema\":\"kast.diagnostic.check.v6\",\"operation\":\"diagnostic.check\",\"body\":{\"type\":\"REQUEST\",\"value\":{\"path\":\"src\",\"limit\":10}}}"}

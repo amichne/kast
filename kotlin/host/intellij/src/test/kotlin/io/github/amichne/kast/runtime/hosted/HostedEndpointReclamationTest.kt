@@ -222,8 +222,6 @@ class HostedEndpointReclamationTest {
     private val retiredOperations =
         listOf(
             "DESCRIBE",
-            "CLASS_LOOKUP",
-            "DIRECT_SUPERTYPE",
             "QUERY_RUN",
             "SYMBOL_DISCOVER",
             "SYMBOL_INSPECT",

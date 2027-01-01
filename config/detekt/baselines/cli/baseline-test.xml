@@ -29,7 +29,6 @@
     <ID>HasPlatformType:PublicHookManagedPreparationTest.kt:HookInstallation$val store = installation.parent.resolveSibling("kast-workspaces")</ID>
     <ID>HasPlatformType:PublicHookManagedPreparationTest.kt:HookInstallation$val workspace = Files.createDirectory(home.resolve("workspace"))</ID>
     <ID>ImplicitDefaultLocale:ConfigurationReachTest.kt:ConfigurationReachTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:HostCliTest.kt:HostCliTest$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:HostSocketTest.kt:HostSocketTest$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:InstalledClientContextTest.kt:InstalledClientContextTest$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:NativePublicFixture.kt:"%02x".format(it)</ID>
@@ -45,7 +44,6 @@
     <ID>LongParameterList:PublicAffectedRemovedTest.kt:PublicAffectedRemovedTest$private fun collect: AffectedReport</ID>
     <ID>LongParameterList:PublicReplayAdmission.kt:private fun replayRejection: ReplayAdmissionReceipt</ID>
     <ID>LongParameterList:QueryDeliveryFixtures.kt:QueryDeliveryFixtures$private fun page: ToolRpcReply</ID>
-    <ID>MaxLineLength:HostCliTest.kt:HostCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
     <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"start_inclusive\":0,\"end_exclusive\":0}},"</ID>
     <ID>MaxLineLength:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$"""{"schemaVersion":1,"outcome":"rejected","failure":"DIRTY_DOCUMENTS","detail":"saved content required","stage":"EPOCH_OBSERVATION"}"""</ID>
     <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
@@ -99,9 +97,7 @@
     <ID>NamedArguments:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$create( DiagnosticKnownCountDocument.parse(1).refined(), resultLimitReached = false, analyzedFiles = emptyList(), limitations = listOf( DiagnosticLimitationDocument( text("src/A.kt"), DiagnosticLimitationReasonDocument.INDEXING, ) ), )</ID>
     <ID>NamedArguments:HostCliTest.kt:HostCliTest$decode( path, nonce, 1, io.github.amichne.kast.kernel.LiveReadContentView.SAVED_PSI_COMMITTED, 1, )</ID>
     <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(invalid.toByteArray(), root, HostOperation.Status, descriptor)</ID>
-    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(invalid.toByteArray(), root, operation, descriptor)</ID>
     <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(valid.toByteArray(), root, HostOperation.Status, descriptor)</ID>
-    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(valid.toByteArray(), root, operation, descriptor)</ID>
     <ID>NamedArguments:HostReadinessTest.kt:HostReadinessTest$response(document.toByteArray(), root, HostOperation.Status, descriptor)</ID>
     <ID>NamedArguments:HostReadinessTest.kt:HostReadinessTest$response(unknown.toByteArray(), root, HostOperation.Status, descriptor)</ID>
     <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$SourceReadRequest( SourceReadAnchorDocument.Symbol( text("exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a") ), SourceRegionSelectionDocument.Anchor, SourceEntitySelectionDocument.None, SourceTextRequestDocument.Complete, )</ID>

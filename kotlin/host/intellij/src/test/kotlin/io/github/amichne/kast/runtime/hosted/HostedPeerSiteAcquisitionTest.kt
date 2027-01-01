@@ -75,9 +75,9 @@ class HostedPeerSiteAcquisitionTest {
         var calls = 0
         val result =
             acquireHostedPeerSites(
-                listOf(f.selected),
-                budget(f),
-                accounting,
+                selections = listOf(f.selected),
+                budget = budget(f),
+                accounting = accounting,
                 read =
                     HostedPeerSiteReadPort { selection, grant ->
                         assertEquals(0, calls++)
@@ -87,7 +87,7 @@ class HostedPeerSiteAcquisitionTest {
                                 grant
                             ) // The callback proof exists, but its owning transaction rejected afterwards.
                         HostedSemanticReadResult.Rejected(
-                            HostedQueryFailure.CONTENT_MOVED,
+                            HostedQueryFailure.MODEL_MOVED,
                             HostedQueryStage.CONTENT_REVALIDATION,
                         )
                     },
@@ -95,7 +95,7 @@ class HostedPeerSiteAcquisitionTest {
                 clock = { 0 },
             )
         val rejected = assertInstanceOf(HostedPeerSiteAdmissions.HostedRejected::class.java, result)
-        assertSame(HostedQueryFailure.CONTENT_MOVED, rejected.response.failure)
+        assertSame(HostedQueryFailure.MODEL_MOVED, rejected.response.failure)
         assertEquals(HostedQueryStage.CONTENT_REVALIDATION, rejected.response.stage)
         assertEquals(0, accounting.snapshot().value)
         assertEquals(1, calls)

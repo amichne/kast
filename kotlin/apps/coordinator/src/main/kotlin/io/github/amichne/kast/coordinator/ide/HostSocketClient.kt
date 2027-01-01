@@ -352,9 +352,7 @@ private fun HostOperation.runnerControlsResponse(): Boolean =
                 is HostedRequestEffect.ChangeApply,
                 is HostedRequestEffect.ChangeRecover -> false
             }
-        HostOperation.Status,
-        is HostOperation.Classes,
-        is HostOperation.Supertype -> false
+        HostOperation.Status -> false
         is HostOperation.Change ->
             when (this) {
                 // A cleanup inspects its whole selection before it writes.

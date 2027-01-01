@@ -26,7 +26,7 @@ class HostedPeerDiagnosticEncodingTest {
             listOf(
                 IntellijReadCounter.PEER_SITE_READS_COMPLETED to HostedDiagnosticOutcome.Completed,
                 IntellijReadCounter.PEER_SITE_READS_REJECTED to
-                    HostedDiagnosticOutcome.Rejected(HostedQueryFailure.CONTENT_MOVED),
+                    HostedDiagnosticOutcome.Rejected(HostedQueryFailure.MODEL_MOVED),
             )) {
             val receipts = mutableListOf<HostedReadDiagnosticReceipt>()
             val diagnostic = HostedReadDiagnostics({ 0 }, publish = receipts::add)

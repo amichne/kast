@@ -29,102 +29,6 @@
       "required": [
         "type",
         "root",
-        "name"
-      ],
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "CLASS_LOOKUP"
-          ]
-        },
-        "root": {
-          "type": "string",
-          "pattern": "^/",
-          "maxLength": 4096
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        },
-        "modelInputs": {
-          "$ref": "#/$defs/modelInputs"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "root",
-        "qualifiedName"
-      ],
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "DIRECT_SUPERTYPE"
-          ]
-        },
-        "root": {
-          "type": "string",
-          "pattern": "^/",
-          "maxLength": 4096
-        },
-        "qualifiedName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096
-        },
-        "modelInputs": {
-          "$ref": "#/$defs/modelInputs"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "root",
-        "file",
-        "offset"
-      ],
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "DIRECT_SUPERTYPE"
-          ]
-        },
-        "root": {
-          "type": "string",
-          "pattern": "^/",
-          "maxLength": 4096
-        },
-        "file": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4096
-        },
-        "offset": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 2147483647
-        },
-        "modelInputs": {
-          "$ref": "#/$defs/modelInputs"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "root",
         "document"
       ],
       "properties": {
@@ -201,11 +105,6 @@
     {
       "type": "DESCRIBE",
       "root": "/workspace/kast"
-    },
-    {
-      "type": "CLASS_LOOKUP",
-      "root": "/workspace/kast",
-      "name": "Main"
     }
   ]
 }
