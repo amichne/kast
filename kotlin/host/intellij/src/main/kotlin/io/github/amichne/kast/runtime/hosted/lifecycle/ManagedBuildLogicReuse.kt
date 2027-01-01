@@ -4,6 +4,7 @@ import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.BuildLogicFailure

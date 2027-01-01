@@ -59,7 +59,8 @@ A model from a [baseline](/reference#start-a-new-machine-from-a-baseline) has a 
 
 - what a script reads from Git, such as the branch or the commit
 - the `baseline` field and the format of `kast-baseline.json`
-- the content of `node_modules`, `.gradle`, `.idea`, `.kotlin` and `__pycache__`. An installed `node_modules` counts by its presence, and its lock file counts
+- the directories `.gradle`, `.idea`, `.kotlin` and `__pycache__`
+- the content of `node_modules`. An installed `node_modules` counts by its presence, and its lock file counts
 - a file outside the checkout, and a file in build output that is not a source directory of the model
 - a newer version behind a dynamic version or a snapshot
 - the network, the clock and the machine, apart from the environment variables and the JDK that Kast gives to Gradle

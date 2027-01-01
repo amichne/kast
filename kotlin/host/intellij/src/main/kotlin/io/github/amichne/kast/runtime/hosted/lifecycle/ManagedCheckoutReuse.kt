@@ -8,6 +8,7 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import io.github.amichne.kast.distribution.contract.gradle.ImportedCheckoutRecord
 import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.BaselinePolicyFile

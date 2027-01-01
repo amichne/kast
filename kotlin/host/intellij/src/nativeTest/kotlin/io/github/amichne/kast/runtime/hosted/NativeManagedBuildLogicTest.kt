@@ -1,9 +1,9 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.util.Disposer
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.BuildLogicBeforeImport
 import io.github.amichne.kast.runtime.hosted.lifecycle.ImportedBuildLogicEvidence
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.before
 import io.github.amichne.kast.runtime.hosted.lifecycle.buildLogicReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.recordImportedBuildLogic

@@ -5,10 +5,10 @@ import com.intellij.openapi.externalSystem.util.calculateCrc
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.testFramework.runInEdtAndGet
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.lifecycle.GradleHomeFiles
 import io.github.amichne.kast.runtime.hosted.lifecycle.GradleLibraryRefresh
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.compareGradleSettings
 import io.github.amichne.kast.runtime.hosted.lifecycle.refreshRecreatedLibraries
 import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs

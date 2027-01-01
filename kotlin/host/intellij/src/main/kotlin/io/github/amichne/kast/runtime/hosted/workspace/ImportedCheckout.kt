@@ -9,6 +9,7 @@ import com.intellij.openapi.externalSystem.model.project.repository.ProjectRepos
 import com.intellij.openapi.externalSystem.model.project.repository.UrlRepositoryData
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import io.github.amichne.kast.distribution.contract.gradle.PrivateModelContent
+import io.github.amichne.kast.distribution.contract.gradle.UncomparedNames
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.io.IOException
@@ -108,7 +109,7 @@ internal class ImportedCheckout(
         generateSequence(path) { it.parent }.takeWhile { it != top }.any(::isOutputDirectory)
 
     private fun isOutputDirectory(path: Path): Boolean =
-        path in outputs || path.fileName?.toString() in ImportedBuildLogic.TOOL_DIRECTORIES
+        path in outputs || path.fileName?.toString() in UncomparedNames.TOOL_DIRECTORIES
 
     /**
      * The first reading before an import has no model, and the output of a large build does not fit into its limits. It
@@ -121,7 +122,7 @@ internal class ImportedCheckout(
 
     companion object {
         private const val ROOT = "/"
-        private const val BUILD = "build"
+        private const val BUILD = UncomparedNames.BUILD_DIRECTORY
         private val BUILD_SCRIPTS = listOf("build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle")
 
         fun of(structure: DataNode<ProjectData>, root: CanonicalWorkspaceRoot, gradleHome: Path): ImportedCheckout {
