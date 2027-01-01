@@ -307,12 +307,12 @@ private object ModuleRoleBoundaries {
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
         )
         ModuleRole.SOCKET_ADAPTER -> boundary(
-            role,
-            ModuleCost.PHYSICAL_EFFECT,
-            ModuleRoleConvention.SOCKET_ADAPTER,
-            setOf(ModuleRole.KERNEL),
-            setOf(ModuleCost.HOST_NEUTRAL),
-            allowedScopedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL, ForbiddenEffect.FILESYSTEM_WRITE),
+            role = role,
+            cost = ModuleCost.PHYSICAL_EFFECT,
+            convention = ModuleRoleConvention.SOCKET_ADAPTER,
+            allowedDependencyRoles = setOf(ModuleRole.KERNEL),
+            allowedDependencyCosts = setOf(ModuleCost.HOST_NEUTRAL),
+            allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE),
         )
         ModuleRole.FILESYSTEM_WRITE_ADAPTER -> boundary(
             role,
