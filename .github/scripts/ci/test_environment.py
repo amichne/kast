@@ -165,14 +165,18 @@ esac""",
 
     def test_a_task_runner_with_other_bytes_is_never_installed(self) -> None:
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
+        # A PATH of only these commands, because the machine that runs the test can have a mise of its own.
         commands = self.home / "bin"
+        commands.mkdir()
+        for name in ("bash", "dirname", "mkdir", "mktemp", "sha512sum"):
+            (commands / name).symlink_to(shutil.which(name) or self.fail(f"MISSING_TOOL: {name}"))
         self.command(commands / "dpkg-query", "echo 'install ok installed'")
         self.command(commands / "uname", "echo Linux x86_64")
         self.command(commands / "docker", "exit 0")
         for served, reason in (("echo changed > $5", "MISE_REJECTED"), ("exit 22", "MISE_UNAVAILABLE")):
             with self.subTest(reason=reason):
                 self.command(commands / "curl", f'echo "${{!#}}" >> "$HOME/calls"; {served}')
-                result = self.invoke("config/cloud-session/environment", "tools")
+                result = self.invoke("config/cloud-session/environment", "tools", PATH=str(commands))
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn(reason, result.stderr)
                 self.assertFalse((self.links / "mise").exists())
