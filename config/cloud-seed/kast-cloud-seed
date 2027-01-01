@@ -304,6 +304,8 @@ system_trust_store=/etc/ssl/certs/java/cacerts
 trust_store() {
   local option key value properties=$gradle_home/gradle.properties source=JAVA_TOOL_OPTIONS
   local -a lines=()
+  # Kast refuses a workspace store that other users can read.
+  (umask 077; mkdir -p "$gradle_home")
   for option in ${JAVA_TOOL_OPTIONS:-}; do
     [[ $option == -Djavax.net.ssl.trustStore*=* ]] || continue
     key=${option#-D}
@@ -319,8 +321,9 @@ trust_store() {
     lines=("systemProp.javax.net.ssl.trustStore=$system_trust_store" "systemProp.javax.net.ssl.trustStoreType=JKS")
   fi
   ((${#lines[@]} > 0)) || { echo "kast-cloud-seed: no trust store in JAVA_TOOL_OPTIONS or at $system_trust_store; Gradle keeps its own"; return 0; }
-  mkdir -p "$gradle_home"
   if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
+    # A setup that runs again finds its own lines.
+    if [[ $(grep '^systemProp.javax.net.ssl.trustStore' "$properties") == "$(printf '%s\n' "${lines[@]}")" ]]; then return 0; fi
     fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
   fi
   printf '%s\n' "# kast-cloud-seed: the session's trust store, from $source" "${lines[@]}" >> "$properties"
@@ -667,5 +670,6 @@ case ${1:-} in
   restore | restore-baseline) restore "$@" ;;
   restore-index) restore_index "${@:2}" ;;
   verify) verify "${@:2}" ;;
+  trust-store) trust_store ;;
   *) fail "USAGE: kast-cloud-seed produce SOURCE OUTPUT | restore [--private-index ZIP] | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;
 esac

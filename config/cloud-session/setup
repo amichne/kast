@@ -2,4 +2,6 @@
 set -euo pipefail
 # A Claude session snapshots a shell that may lack ~/.local/bin.
 if (( EUID == 0 )); then export CLOUD_SESSION_KAST_LINK=${CLOUD_SESSION_KAST_LINK:-/usr/local/bin/kast}; fi
+# The published baseline names the home of this session. Other Linux sessions restore the seed.
+export CLOUD_SESSION_STATE=${CLOUD_SESSION_STATE:-baseline}
 exec "$(dirname -- "$0")/environment" setup "$@"

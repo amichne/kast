@@ -64,6 +64,9 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 		_ = i.kast(ctx, i.effects.Log, "stop", "--workspace", clean.directory)
 		_, _ = i.git(ctx, workspace.Root, "worktree", "remove", "--force", checkout)
 	}()
+	if err := i.submodules(ctx, top, checkout); err != nil {
+		return err
+	}
 	other, err := clean.describe(ctx)
 	if err != nil {
 		return err
@@ -89,6 +92,69 @@ func (i *invocation) verify(ctx context.Context, o options) error {
 	}
 	return errors.Join(i.indexed(workspace, evidence),
 		i.kast(ctx, i.effects.Log, "stop", "--workspace", workspace.Root))
+}
+
+// submodules copies each submodule of the checkout at top that is checked out into the new worktree at clean, where Git
+// leaves its directory empty. A local clone needs no network and no password. A linked worktree would not do, because a
+// Host takes it for another checkout.
+func (i *invocation) submodules(ctx context.Context, top, clean string) error {
+	held, err := i.held(ctx, top, "")
+	if err != nil {
+		return err
+	}
+	for _, one := range held {
+		if !one.present {
+			continue
+		}
+		from, to := filepath.Join(top, one.path), filepath.Join(clean, one.path)
+		// Each option overrides a setting of the user that stops the copy of a shallow or of an outer submodule.
+		if _, err := i.git(ctx, top, "-c", "clone.rejectShallow=false", "clone", "--quiet", "--shared", "--no-checkout",
+			from, to); err != nil {
+			return err
+		}
+		if _, err := i.git(ctx, to, "-c", "submodule.recurse=false", "checkout", "--quiet", "--detach", one.revision); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// submodule is an entry of a Git index that holds a commit and no file. Its path starts at the top of the checkout.
+type submodule struct {
+	path, revision string
+	present        bool
+}
+
+// held lists the submodules of the repository at path below top, and after each one that is checked out those inside
+// it. It reads the index, because `git submodule` fails for a repository with such an entry that no .gitmodules names.
+func (i *invocation) held(ctx context.Context, top, path string) ([]submodule, error) {
+	listed, err := i.git(ctx, filepath.Join(top, path), "ls-files", "--stage", "-z")
+	if err != nil {
+		return nil, err
+	}
+	var found []submodule
+	for entry := range strings.SplitSeq(listed, "\x00") {
+		rest, ok := strings.CutPrefix(entry, "160000 ")
+		if !ok {
+			continue
+		}
+		fields, name, _ := strings.Cut(rest, "\t")
+		revision, _, _ := strings.Cut(fields, " ")
+		one := submodule{path: filepath.Join(path, filepath.FromSlash(name)), revision: revision}
+		if one.present, err = exists(filepath.Join(top, one.path, ".git")); err != nil {
+			return nil, unwritable(err)
+		}
+		found = append(found, one)
+		if !one.present {
+			continue
+		}
+		inner, err := i.held(ctx, top, one.path)
+		if err != nil {
+			return nil, err
+		}
+		found = append(found, inner...)
+	}
+	return found, nil
 }
 
 // unused requires a machine on which only the baseline can supply an index. An earlier restore or a saved index would

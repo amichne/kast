@@ -2406,6 +2406,14 @@ class AffectedTest(KastRecipeCase):
         )
         self.assertIn(f"Other uses may be left: {still}:one, {limit}:one.\n", result.stdout)
 
+    def test_the_text_reply_names_each_changed_submodule(self) -> None:
+        report = affected_report(changed_submodules=["libs/money", "specs"],
+                                 completeness=partial("NOT_EXHAUSTIVE", reasons=["CHANGED_SUBMODULES"]))
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertIn("\nChanged submodules, whose changes are not read: libs/money, specs.\n", result.stdout)
+
     def test_the_text_reply_lists_the_broken_uses_of_each_removed_declaration(self) -> None:
         report = json.loads((AFFECTED / "rename.expected.json").read_text())
         unproven = {**report["removed"][0], "name": "gone", "production": [],

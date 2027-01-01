@@ -5,6 +5,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.GradleProjectIdentity
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import java.nio.file.Path
 
 /** The Git submodules that are not checked out and that hold source of the selected build. */
@@ -70,34 +71,51 @@ private fun UnreadSourceEvidence.canBeInAnotherProject(): Boolean =
     }
 
 /**
- * Each submodule in [workspace] that is not checked out and that holds the directory of one of [projects], or a code
- * directory that one of them declares. A submodule that no project uses, such as one with documents, is not here, and
- * neither is a resource directory: no read needs them. An answer cannot name a submodule outside [workspace].
+ * Each submodule in [workspace] that is not checked out and that can hold source of one of [projects]: it holds the
+ * directory of the project or a code directory, or it is in a code directory. The model of a project declares code
+ * directories, and [imported] has those that only the multiplatform import knows. A submodule that no project uses,
+ * such as one with documents, is not here, and neither is a resource directory: no read needs them. An answer cannot
+ * name a submodule outside [workspace].
  */
 internal fun absentSubmodules(
     workspace: CanonicalWorkspaceRoot,
     projects: List<CachedGradleProject>,
+    imported: List<ImportedProjectRoots> = emptyList(),
 ): AbsentSubmodules {
-    val directories = projects.associateWith { it.sourceDirectories() }
+    val roots = imported.groupBy({ it.project.directory }) { it.code }
+    val directories = projects.map { project ->
+        ProjectSourceDirectories(project, roots[project.directory].orEmpty().flatten())
+    }
     val absent =
-        directories.values
-            .flatten()
-            .flatMapTo(sortedSetOf()) { directory -> generateSequence(directory.parent) { it.parent } }
+        directories
+            .flatMap(ProjectSourceDirectories::all)
+            .flatMapTo(sortedSetOf()) { directory -> generateSequence(directory) { it.parent } }
             .flatMap(UnreadSourceFiles::absentSubmodules)
             .filter { it.startsWith(it.fileSystem.getPath(workspace.value)) }
             .distinct()
             .sorted()
     return AbsentSubmodules(
         absent.mapNotNull { submodule ->
-            val owners = projects.filter { project -> directories.getValue(project).any { it.startsWith(submodule) } }
+            val owners = directories.filter { it.canHaveSourceIn(submodule) }.map(ProjectSourceDirectories::project)
             if (owners.isEmpty()) null else AbsentSubmodule(submodule, owners)
         }
     )
 }
 
-/** The directory of this project and its code directories. A read has no row in a resource directory. */
-private fun CachedGradleProject.sourceDirectories(): List<Path> =
-    listOf(UnreadSourceFiles.projectDirectory(this)) +
-        project.sourceSetModel.sourceSets.values
+/** The directory of [project] and its code directories. A read has no row in a resource directory. */
+private class ProjectSourceDirectories(
+    val project: CachedGradleProject,
+    imported: List<WorkspaceSourceRootBoundary>,
+) {
+    private val code: List<Path> =
+        project.project.sourceSetModel.sourceSets.values
             .flatMap { it.sources.filterKeys { type -> !type.isResource && !type.isExcluded }.values }
-            .flatMap { directories -> directories.srcDirs.map { build.path.resolve(it.path).normalize() } }
+            .flatMap { directories -> directories.srcDirs.map { project.build.path.resolve(it.path).normalize() } } +
+            imported.map { it.sourceRoot.normalize() }
+
+    val all: List<Path> = listOf(UnreadSourceFiles.projectDirectory(project)) + code
+
+    /** A submodule in the directory of the project, but in no code directory, can hold anything, such as documents. */
+    fun canHaveSourceIn(submodule: Path): Boolean =
+        all.any { it.startsWith(submodule) } || code.any { submodule.startsWith(it) }
+}

@@ -174,6 +174,15 @@ esac
         self.assertIn("SEED_MISSING", result.stderr)
         self.assertFalse(self.calls.exists())
 
+    def test_the_baseline_case_needs_no_seed_and_keeps_the_offline_gate(self) -> None:
+        # No registry list and no seed manifest exist here, so a read of either one fails the task.
+        result = self.verify("baseline")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"checkout={self.head} image=\n", result.stdout)
+        self.assertNotIn("seed=", result.stdout)
+        self.assertIn("disconnect", self.calls.read_text())
+        self.assertIn("compiledCliQuery=complete", result.stdout)
+
     def test_mismatched_manifest_stops_before_the_build(self) -> None:
         (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head]))))
         result = self.verify("matching")
@@ -336,6 +345,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
                 "DEV_SEED": "required",
+                "CLOUD_SESSION_STATE": "seed",
                 "CLOUD_SESSION_KAST_LINK": str(self.link),
             },
             text=True,
