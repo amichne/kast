@@ -11,6 +11,8 @@ import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import java.nio.file.Files
 import java.nio.file.Path
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
@@ -55,6 +57,35 @@ class AbsentSubmodulesTest {
     }
 
     @Test
+    fun `a submodule in a code directory is absent, and one beside the code is not`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "app/src/main/kotlin/shared", "app/docs")
+        val code = workspace.resolve("app/src/main/kotlin")
+
+        assertEquals(
+            listOf("app/src/main/kotlin/shared"),
+            absent(workspace, listOf(project(workspace, "app", code))),
+        )
+    }
+
+    @Test
+    fun `a submodule in a directory that only the import knows is absent`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "shared")
+        val project = project(workspace, "app")
+        val common =
+            project.unreadDirectory("commonMain", workspace.resolve("shared/src"), WorkspaceSourceRootKind.PRODUCTION)
+        fun absent(vararg code: WorkspaceSourceRootBoundary) =
+            absentSubmodules(
+                    root(workspace),
+                    listOf(project),
+                    listOf(ImportedProjectRoots(project, code.toList(), excluded = emptySet())),
+                )
+                .directories
+
+        assertEquals(emptyList<Path>(), absent())
+        assertEquals(listOf(workspace.resolve("shared")), absent(common))
+    }
+
+    @Test
     fun `a submodule of a submodule is absent, and one with source is present without its Git data`(
         @TempDir dir: Path
     ) {
@@ -80,7 +111,7 @@ class AbsentSubmodulesTest {
     @Test
     fun `the paths of a modules file are read with the syntax of Git`() {
         assertEquals(
-            listOf("lib", "a b", "q\"\\", "last"),
+            listOf("lib", "a b", "q\"\\", "lib", "a # b", "a;b c", "one line", "continued", "last"),
             submodulePaths(
                 """
                 # path = comment
@@ -90,6 +121,13 @@ class AbsentSubmodulesTest {
                 [submodule "a b"]
                 PATH = "a b"
                 path="q\"\\"
+                path = lib # shared source \
+                path = "a # b" ; comment
+                path = a";"b c
+                [submodule "]\""] path = one line
+                path = contin\
+                ued
+                subpath = other
                 ${'\t'}path = last${'\t'}
                 """
                     .trimIndent()
