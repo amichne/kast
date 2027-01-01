@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -54,7 +55,8 @@ def get(name: str, access: str, path: str):
 
 def read_whole(name: str, digest: str) -> tuple[int, int]:
     """Read each manifest and blob below an index as a stranger does, and compare the bytes with their digests."""
-    access, count, size = token(name), 0, 0
+    access = token(name)
+    blobs: dict[str, None] = {}
 
     def content(path: str, expected: str) -> bytes:
         with get(name, access, path) as answer:
@@ -64,15 +66,20 @@ def read_whole(name: str, digest: str) -> tuple[int, int]:
 
     for child in json.loads(content(f"manifests/{digest}", digest))["manifests"]:
         manifest = json.loads(content(f"manifests/{child['digest']}", child["digest"]))
-        for blob in (manifest["config"], *manifest["layers"]):
-            seen = hashlib.sha256()
-            with get(name, access, f"blobs/{blob['digest']}") as answer:
-                while chunk := answer.read(1 << 20):
-                    seen.update(chunk)
-                    size += len(chunk)
-            assert "sha256:" + seen.hexdigest() == blob["digest"], blob["digest"]
-            count += 1
-    return count, size
+        blobs.update((blob["digest"], None) for blob in (manifest["config"], *manifest["layers"]))
+
+    def blob(expected: str) -> int:
+        seen, length = hashlib.sha256(), 0
+        with get(name, access, f"blobs/{expected}") as answer:
+            while chunk := answer.read(1 << 20):
+                seen.update(chunk)
+                length += len(chunk)
+        assert "sha256:" + seen.hexdigest() == expected, expected
+        return length
+
+    with ThreadPoolExecutor(8) as pool:
+        sizes = list(pool.map(blob, blobs))
+    return len(sizes), sum(sizes)
 
 
 def main() -> int:

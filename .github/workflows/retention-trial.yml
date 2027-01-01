@@ -5,14 +5,17 @@ on:
     paths: [.github/workflows/retention-trial.yml]
 permissions: {}
 jobs:
-  plan:
+  delete:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions: {contents: read, packages: read}
+    permissions: {contents: read, packages: write}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, fetch-depth: 0}
       - env:
           GH_TOKEN: ${{ github.token }}
           BASELINE_IMAGE: ghcr.io/amichne/kast-baseline-experiment
-        run: python3 experiments/retention-trial/trial.py plan .
+        run: >-
+          python3 experiments/retention-trial/trial.py delete .
+          sha256:37076f2b8612affdfcf538c12fc4e2353657333cba7dafce4b06737806723a7d
+          sha256:f0f5e80fc13efccefdc8cfcf4562f5db9c42e47017131bcf6901b24dead16cb1
