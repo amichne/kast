@@ -1,0 +1,57 @@
+name: Build cache experiment
+on:
+  push:
+    branches: [experiment/build-cache]
+permissions: {contents: read}
+jobs:
+  kast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, path: source}
+      - name: Measure
+        run: |
+          set -euo pipefail
+          git -C source checkout -q 3ffcf2dfdcbcdb85d7ec5030a2bde23b86e53416 2>/dev/null || { git -C source fetch -q --depth 1 origin 3ffcf2dfdcbcdb85d7ec5030a2bde23b86e53416; git -C source checkout -q FETCH_HEAD; }
+          bash source/install.sh --version 1.1.0 >/dev/null
+          export PATH=$HOME/.local/bin:$PATH
+          export KAST_BASELINE=ghcr.io/amichne/kast-kast-baseline@sha256:3a044ab8073eb54f4a1edaceb271340eaa7ca79a587fb437d9aba76aed300103
+          export GRADLE_USER_HOME=$HOME/.local/share/kast-workspaces/shared/gradle
+          cd source
+          kast workspace prepare --baseline required >/dev/null 2>&1
+          export JAVA_HOME=$(jq -er .product.runtimeRoot ~/.local/share/kast/management.json)/host/jbr
+          C=$GRADLE_USER_HOME/caches/build-cache-1
+          size() { echo "MEASURE cache $1 entries=$(find $C -type f | wc -l) kib=$(du -sk $C | cut -f1)"; find $C -type f -size +1000k -printf '%s\n' | sort -rn | head -5 | tr '\n' ' '; echo; }
+          size "after generate and import"
+          kast stop --workspace "$PWD" >/dev/null || true
+          cp -a $C $HOME/cache-generate
+          ./gradlew --offline -q :cli:compileKotlin 2>&1 | tail -3
+          size "after prepare"
+          ./gradlew --stop >/dev/null
+          cp -a $C $HOME/cache-prepare
+          cd ..
+          G=:distribution:version:generateManagementVersion
+          trial() { # name, cache directory or none
+            rm -rf $C; [[ $2 == none ]] || cp -a $2 $C
+            git clone -q source clone-$1
+            cd clone-$1
+            s=$(date +%s.%N); ./gradlew --offline $G 2>&1 | grep -E "actionable|BUILD"; e=$(date +%s.%N)
+            s2=$(date +%s.%N); ./gradlew --offline :cli:compileKotlin 2>&1 | grep -E "actionable|BUILD"; e2=$(date +%s.%N)
+            echo "MEASURE $1 generate=$(echo "$e-$s" | bc) compile=$(echo "$e2-$s2" | bc)"
+            ./gradlew --stop >/dev/null; cd ..; rm -rf clone-$1
+          }
+          for n in 1 2 3; do trial none$n none; trial generate$n $HOME/cache-generate; trial prepare$n $HOME/cache-prepare; done
+          tar -C $HOME -czf cache.tgz cache-prepare; tar -C $HOME -czf cacheg.tgz cache-generate; ls -l *.tgz | sed 's/^/MEASURE /'
+  kotlinpoet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Measure
+        run: |
+          set -euo pipefail
+          git init -q p; cd p; git fetch -q --depth 1 https://github.com/square/kotlinpoet 0f21f81084abc86c406e915137b070936e2e7516; git checkout -q FETCH_HEAD
+          grep -n caching gradle.properties || echo "MEASURE no caching property"
+          export GRADLE_USER_HOME=$HOME/g
+          ./gradlew -q :kotlinpoet:compileKotlinJvm :interop:ksp:test-processor:compileKotlin 2>&1 | tail -3
+          echo "MEASURE poet $(find $HOME/g/caches/build-cache-1 -type f 2>/dev/null | wc -l) entries $(du -sk $HOME/g/caches/build-cache-1 2>/dev/null)"
