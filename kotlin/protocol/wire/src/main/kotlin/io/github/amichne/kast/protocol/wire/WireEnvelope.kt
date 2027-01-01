@@ -65,7 +65,9 @@ object WireRequestEnvelope {
                                 value = body.value,
                             )
                         )
-                    else ->
+                    is WireBodyDocument.Complete,
+                    is WireBodyDocument.Qualified,
+                    is WireBodyDocument.Rejected ->
                         WireRequestAdmission.Rejected(
                             WireFailure.UnexpectedBody(
                                 expected = setOf(WireBodyKind.REQUEST),

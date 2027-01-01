@@ -242,10 +242,10 @@ internal class NativeValueExpressionFlow(
                     nativeReviewedExternalTupleRole(expression, assignment, request.source.executionOwner, context)
             ) {
                 is Refinement.Refined ->
-                    when (val selected = role.value) {
-                        is ValueRole.Receiver -> retained.emit(expression, selected, ValueTransferKind.RECEIVER)
-                        is ValueRole.Argument -> retained.emit(expression, selected, ValueTransferKind.ARGUMENT)
-                        else -> retained.unresolvedAt(ValueFlowUnsupportedCause.EXTERNAL_CALL, assignment)
+                    when (val operand = role.value.operandCall()) {
+                        is ValueOperandCall.Entered -> retained.emit(expression, role.value, operand.transfer)
+                        ValueOperandCall.Absent ->
+                            retained.unresolvedAt(ValueFlowUnsupportedCause.EXTERNAL_CALL, assignment)
                     }
                 is Refinement.Rejected -> retained.unresolvedAt(role.failure, assignment)
             }

@@ -82,7 +82,15 @@ private fun ImpactValueSiteReferenceDocument.matchesOrdinaryInput(
                 when (val receiver = role) {
                     is ImpactValueRoleDocument.Receiver ->
                         receiver.kind == ImpactReceiverKindDocument.EXTENSION && receiver.invocation == proof.invocation
-                    else -> false
+                    ImpactValueRoleDocument.ExpressionResult,
+                    is ImpactValueRoleDocument.LoopResult,
+                    is ImpactValueRoleDocument.StringConversionResult,
+                    ImpactValueRoleDocument.LocalBinding,
+                    ImpactValueRoleDocument.LocalRead,
+                    is ImpactValueRoleDocument.Argument,
+                    is ImpactValueRoleDocument.Formal,
+                    ImpactValueRoleDocument.Return,
+                    ImpactValueRoleDocument.PropertyAssignment -> false
                 }
             ImpactReviewedTupleInputDocument.ARGUMENT_ZERO -> matchesArgument(proof, 0)
             ImpactReviewedTupleInputDocument.ARGUMENT_ONE -> matchesArgument(proof, 1)
@@ -94,7 +102,15 @@ private fun ImpactValueSiteReferenceDocument.matchesArgument(
 ): Boolean =
     when (val argument = role) {
         is ImpactValueRoleDocument.Argument -> argument.index.value == index && argument.invocation == proof.invocation
-        else -> false
+        ImpactValueRoleDocument.ExpressionResult,
+        is ImpactValueRoleDocument.LoopResult,
+        is ImpactValueRoleDocument.StringConversionResult,
+        ImpactValueRoleDocument.LocalBinding,
+        ImpactValueRoleDocument.LocalRead,
+        is ImpactValueRoleDocument.Receiver,
+        is ImpactValueRoleDocument.Formal,
+        ImpactValueRoleDocument.Return,
+        ImpactValueRoleDocument.PropertyAssignment -> false
     }
 
 private fun ImpactValueSiteReferenceDocument.matchesOrdinaryOwner(

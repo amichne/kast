@@ -321,7 +321,9 @@ internal object CoordinatorServiceStartLock {
             when (val state = publication) {
                 SemanticPublicationState.Missing -> true
                 is SemanticPublicationState.Stale -> retireStalePublication(state) is Refinement.Refined
-                else -> false
+                is SemanticPublicationState.Published,
+                is SemanticPublicationState.Rejected,
+                is SemanticPublicationState.Starting -> false
             }
         if (!stopped) return false
         if (System.getProperty("os.name") == "Mac OS X" && !withdrawSemanticLaunchdJob(command)) return false

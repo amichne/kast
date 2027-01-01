@@ -139,7 +139,10 @@ internal class IntellijRelationScopeCompiler(
         val pathPolicy =
             when (val scope = selectedScope) {
                 is SymbolSearchScope.ExactFile -> RelationPathPolicy.ExactFile(Path.of(scope.file.value))
-                else ->
+                is SymbolSearchScope.GradleProject,
+                is SymbolSearchScope.Module,
+                is SymbolSearchScope.SourceSet,
+                is SymbolSearchScope.Workspace ->
                     RelationPathPolicy.SourceRoots(
                         readableRoots.map { Path.of(it.sourceRoot.value) }.distinct().sortedBy(Path::toString),
                         model.sourceRoots.map { Path.of(it.sourceRoot.value) }.distinct(),

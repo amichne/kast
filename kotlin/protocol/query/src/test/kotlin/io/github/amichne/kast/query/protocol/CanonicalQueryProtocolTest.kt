@@ -5,6 +5,7 @@ import io.github.amichne.kast.evidence.read.selector.CandidateSelectorDocument
 import io.github.amichne.kast.evidence.read.selector.LiveSelectorAuthorityDocument
 import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.protocol.contract.*
+import io.github.amichne.kast.protocol.contract.SourceReadFailureDetail
 import io.github.amichne.kast.query.contract.*
 import io.github.amichne.kast.symbol.contract.*
 import io.github.amichne.kast.workspace.contract.*
@@ -362,9 +363,10 @@ class CanonicalQueryProtocolTest {
                     .execute(request, lease, sourceProjectionBudget()) as OperationOutcome.Rejected
             when (val cause = rejected.reason) {
                 is io.github.amichne.kast.protocol.contract.SourceReadRejection -> assertEquals(reason.name, cause.name)
-                is io.github.amichne.kast.protocol.contract.SourceReadFailureDetail.InternalContractFailure ->
+                is SourceReadFailureDetail.InternalContractFailure ->
                     assertTrue(reason.name.startsWith("INTERNAL_") || reason.name == "CONTRACT_VIOLATION")
-                else -> error("Unexpected source rejection $cause")
+                is SourceReadFailureDetail.ReferenceRejected,
+                is SourceReadFailureDetail.RequestRejected -> error("Unexpected source rejection $cause")
             }
         }
     }

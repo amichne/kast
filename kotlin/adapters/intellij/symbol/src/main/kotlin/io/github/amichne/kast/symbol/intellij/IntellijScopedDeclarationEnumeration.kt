@@ -47,7 +47,10 @@ internal fun SymbolDiscoveryRequest.usesScopedDeclarationEnumeration(): Boolean 
         is SymbolDiscoveryTarget.All -> false
         is SymbolDiscoveryTarget.Name ->
             selected.kind != SymbolNameDiscoveryKind.FILE && scope.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE
-        else -> false
+        is SymbolDiscoveryTarget.LibraryFunction,
+        is SymbolDiscoveryTarget.TextDeclarations,
+        is SymbolDiscoveryTarget.Location,
+        is SymbolDiscoveryTarget.Text -> false
     }
 
 /** Prune provider families before their project-wide key scans when library/file policy requires contributors. */

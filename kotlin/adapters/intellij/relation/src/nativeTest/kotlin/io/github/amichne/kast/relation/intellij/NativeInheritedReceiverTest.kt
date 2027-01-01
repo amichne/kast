@@ -162,7 +162,14 @@ class NativeInheritedReceiverTest : NativePacketValueFixtureTest() {
         when (val role = source.role) {
             is ValueRole.Argument -> role.call
             is ValueRole.Receiver -> role.call
-            else -> error("The fixture needs an argument or receiver arrival")
+            ValueRole.ExpressionResult,
+            is ValueRole.LoopResult,
+            is ValueRole.StringConversionResult,
+            ValueRole.LocalBinding,
+            ValueRole.LocalRead,
+            is ValueRole.Formal,
+            ValueRole.Return,
+            ValueRole.PropertyAssignment -> error("The fixture needs an argument or receiver arrival")
         }
 
     private fun next(fixture: NativePacketValueFixture, source: ValueSite, kind: ValueTransferKind): ValueSite {

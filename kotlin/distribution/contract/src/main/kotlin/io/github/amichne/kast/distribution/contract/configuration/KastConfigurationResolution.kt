@@ -50,19 +50,6 @@ sealed interface ConfigurationPathSelection {
     class Selected internal constructor(val path: Path) : ConfigurationPathSelection
 }
 
-internal sealed interface ConfigurationValue {
-    class ReadLimit(val value: ReadLimitValue) : ConfigurationValue
-
-    class MaximumHeap(val value: HostHeapPolicy.Explicit) : ConfigurationValue
-
-    class Directory(val value: Path) : ConfigurationValue
-
-    class Switch(val value: ConfigurationSwitch) : ConfigurationValue
-
-    /** Bounded input for the declared owning parser; not proof of owner-specific semantic validity. */
-    class OwnerInput(val value: String) : ConfigurationValue
-}
-
 internal data class ResolvedAssignment(
     val parameter: ConfigurationParameter,
     val value: ConfigurationValue,
@@ -110,7 +97,10 @@ private constructor(
             else ->
                 when (val value = assignment.value) {
                     is ConfigurationValue.Directory -> ConfigurationPathSelection.Selected(value.value)
-                    else -> error("Catalogue path declaration invariant lost")
+                    is ConfigurationValue.MaximumHeap,
+                    is ConfigurationValue.OwnerInput,
+                    is ConfigurationValue.ReadLimit,
+                    is ConfigurationValue.Switch -> error("Catalogue path declaration invariant lost")
                 }
         }
 
@@ -287,7 +277,10 @@ private constructor(
                 when (val value = byKey[ConfigurationParameter.HOST_MAX_HEAP_MIB]?.value) {
                     null -> HostHeapPolicy.Inherit
                     is ConfigurationValue.MaximumHeap -> value.value
-                    else -> error("Catalogue heap declaration invariant lost")
+                    is ConfigurationValue.Directory,
+                    is ConfigurationValue.OwnerInput,
+                    is ConfigurationValue.ReadLimit,
+                    is ConfigurationValue.Switch -> error("Catalogue heap declaration invariant lost")
                 }
             val dependencySharing =
                 when (
@@ -350,19 +343,6 @@ private constructor(
         }
     }
 }
-
-private fun ConfigurationValue.boundaryValue(): String =
-    when (this) {
-        is ConfigurationValue.ReadLimit -> value.value.toString()
-        is ConfigurationValue.MaximumHeap -> value.heap.mebibytes.toString()
-        is ConfigurationValue.Directory -> value.toString()
-        is ConfigurationValue.Switch ->
-            when (value) {
-                ConfigurationSwitch.ENABLED -> "1"
-                ConfigurationSwitch.DISABLED -> "0"
-            }
-        is ConfigurationValue.OwnerInput -> value
-    }
 
 private fun parse(
     parameter: ConfigurationParameter,

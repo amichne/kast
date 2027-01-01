@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
+import io.github.amichne.kast.protocol.contract.ReferenceAuthorityMismatch
 
 internal fun CanonicalSelectorDecoding.Rejected.queryReferenceRejection(
     position: Int,
@@ -9,5 +10,6 @@ internal fun CanonicalSelectorDecoding.Rejected.queryReferenceRejection(
 ): QueryRunRejection.ReferenceRejected =
     when (val mismatch = authorityMismatch) {
         null -> QueryRunRejection.ReferenceRejected(queryPosition(position), failure.queryRejection(token))
-        else -> QueryRunRejection.ReferenceRejected.staleAuthority(queryPosition(position), mismatch)
+        is ReferenceAuthorityMismatch ->
+            QueryRunRejection.ReferenceRejected.staleAuthority(queryPosition(position), mismatch)
     }

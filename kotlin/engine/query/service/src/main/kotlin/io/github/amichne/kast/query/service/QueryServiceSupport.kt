@@ -14,6 +14,7 @@ import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QueryScope
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QuerySymbolFacts
+import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryTextDiscoverySyntax
 import io.github.amichne.kast.query.contract.QueryWalkArrival
 import io.github.amichne.kast.query.contract.QueryWalkObservation
@@ -192,9 +193,11 @@ internal fun QuerySymbol.projectedUtf8Size(): Long =
             description.selector.projectedUtf8Size(),
             if (description.nameOffset == null) 0L else NAME_OFFSET_PROJECTION_BYTES,
             when (val projected = source) {
-                is io.github.amichne.kast.query.contract.QuerySymbolSource.Returned ->
+                is QuerySymbolSource.Returned ->
                     projected.value.text.utf8Size() + SOURCE_WINDOW_PROJECTION_OVERHEAD_BYTES
-                else -> 0L
+                QuerySymbolSource.Pending,
+                is QuerySymbolSource.Rejected,
+                is QuerySymbolSource.Withheld -> 0L
             },
             when (val projected = facts) {
                 is QuerySymbolFacts.Returned -> projected.value.toString().utf8Size()

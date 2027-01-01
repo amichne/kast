@@ -88,7 +88,8 @@ class NativeJavaAccessorTest : NativeConventionFixture() {
         val actual = INCOMING.associateWith { meaning ->
             when (val read = fixture.relation(meaning) { javaMethod("getTotal") }) {
                 is RelationCompilation.Qualified -> read.coverage.limitations
-                else -> error("Expected a qualified read, received $read")
+                is RelationCompilation.Complete,
+                is RelationCompilation.Rejected -> error("Expected a qualified read, received $read")
             }
         }
         assertEquals(INCOMING.associateWith { setOf(RelationLimitation.UNRESOLVED_TARGET) }, actual)

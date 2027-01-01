@@ -250,5 +250,6 @@ private fun HostedQueryFailure.Freshness.specificRecovery(): HostedReadRecovery 
                 VfsPassiveReadUnavailableCause.ReadPreempted -> HostedReadRecovery.RestartRead.Required
                 else -> HostedReadRecovery.ReviewFailure
             }
-        else -> HostedReadRecovery.ReviewFailure
+        VfsPassiveReadAdmissionFailure.Incomparable,
+        VfsPassiveReadAdmissionFailure.ProjectDisposed -> HostedReadRecovery.ReviewFailure
     }

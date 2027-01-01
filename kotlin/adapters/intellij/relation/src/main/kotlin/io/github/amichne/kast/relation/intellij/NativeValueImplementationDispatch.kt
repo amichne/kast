@@ -62,7 +62,15 @@ internal class NativeValueImplementationDispatch(
                         is Refinement.Refined -> role.call
                         is Refinement.Rejected -> return NativeValueArgumentDispatch.Unsupported(formal.failure)
                     }
-                else -> return NativeValueArgumentDispatch.Unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
+                ValueRole.ExpressionResult,
+                is ValueRole.LoopResult,
+                is ValueRole.StringConversionResult,
+                ValueRole.LocalBinding,
+                ValueRole.LocalRead,
+                is ValueRole.Formal,
+                ValueRole.Return,
+                ValueRole.PropertyAssignment ->
+                    return NativeValueArgumentDispatch.Unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
             }
         return forCallable(invocation.callable)
     }
@@ -167,10 +175,9 @@ internal fun IntellijRelationAllowance.nativeValueImplementationEntry(
     projection: IntellijK2RelationProjection,
 ): Refinement<ValueTransfer, ValueFlowUnsupportedCause> {
     val invocation =
-        when (val role = source.role) {
-            is ValueRole.Argument -> role.call
-            is ValueRole.Receiver -> role.call
-            else -> return implementationRejected()
+        when (val operand = source.role.operandCall()) {
+            is ValueOperandCall.Entered -> operand.invocation
+            ValueOperandCall.Absent -> return implementationRejected()
         }
     val frame =
         when (
@@ -249,7 +256,14 @@ private fun IntellijRelationAllowance.implementationFormal(
             }
         }
         is ValueRole.Receiver -> implementationReceiverFormal(source, function, scope, projection)
-        else -> implementationRejected()
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment -> implementationRejected()
     }
 }
 

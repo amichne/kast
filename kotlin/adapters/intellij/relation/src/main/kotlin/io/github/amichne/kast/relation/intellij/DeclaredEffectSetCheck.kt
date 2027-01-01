@@ -88,7 +88,7 @@ private fun CallbackEffectRuleBinding.document(
                                 DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
                             ))
                         .document(origin.document())
-                else -> DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)
+                is QueryDeclaredEffectSetFailureDocument -> DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)
             }
     }
 

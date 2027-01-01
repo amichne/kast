@@ -786,12 +786,7 @@ class SymbolDiscoveryTest {
                 projector = { discoveryRequest, item, file ->
                     beforeProjection()
                     val fake = item as FakeItem
-                    val resultKind =
-                        when (val target = discoveryRequest.target) {
-                            is SymbolDiscoveryTarget.Name -> target.resultKind
-                            is SymbolDiscoveryTarget.All -> target.resultKind
-                            else -> error("native name discovery received ${target::class.simpleName}")
-                        }
+                    val resultKind = discoveryRequest.target.nativeResultKind()
                     projectedNames += fake.candidateName
                     SymbolDiscoveryCandidate.fromBoundary(
                         kind = resultKind,

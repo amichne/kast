@@ -122,7 +122,6 @@ private class IntellijCompilerTypeProof<Failure>(
                 when (val projection = type.projection) {
                     is KaStarTypeProjection -> admitted()
                     is KaTypeArgumentWithVariance -> enqueue(sequenceOf(projection.type), depth + 1)
-                    else -> Refinement.Refined(NativeCompilerTypeProof.UNSUPPORTED_TYPE)
                 }
             is KaClassType -> visitClass(type, depth)
             is KaDynamicType -> admitted()
@@ -145,7 +144,6 @@ private class IntellijCompilerTypeProof<Failure>(
                 when (val projection = projections.next()) {
                     is KaStarTypeProjection -> admitted()
                     is KaTypeArgumentWithVariance -> enqueue(sequenceOf(projection.type), depth + 1)
-                    else -> Refinement.Refined(NativeCompilerTypeProof.UNSUPPORTED_TYPE)
                 }
             if (proof != admitted()) return proof
         }

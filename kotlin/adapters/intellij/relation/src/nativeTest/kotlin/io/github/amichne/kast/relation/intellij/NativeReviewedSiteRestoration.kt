@@ -94,7 +94,15 @@ private fun tupleSiteClaims(transfer: ReviewedValueTransfer, selected: SymbolSel
                     rejection = ValueModelSiteRead.Unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION),
                 )
         }
-        else -> error("Fixture prerequisite: ordinary tuple transfer needs a receiver or argument role")
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment ->
+            error("Fixture prerequisite: ordinary tuple transfer needs a receiver or argument role")
     }
 
 private data class TupleSiteClaims(

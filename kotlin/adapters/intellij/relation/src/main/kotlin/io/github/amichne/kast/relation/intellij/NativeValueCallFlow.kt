@@ -55,10 +55,9 @@ internal class NativeValueCallFlow(
 
     private fun readReviewedCallIfSelected(): Boolean {
         val invocation =
-            when (val role = request.source.role) {
-                is ValueRole.Receiver -> role.call
-                is ValueRole.Argument -> role.call
-                else -> return false
+            when (val operand = request.source.role.operandCall()) {
+                is ValueOperandCall.Entered -> operand.invocation
+                ValueOperandCall.Absent -> return false
             }
         if (invocation.callable.file !is io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity.External)
             return false

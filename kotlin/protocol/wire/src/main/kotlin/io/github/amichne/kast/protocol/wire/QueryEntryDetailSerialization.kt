@@ -181,7 +181,14 @@ private fun ImpactWitnessItemDocument.detailMeaning(): String {
         is ImpactWitnessDocument.NativeRead ->
             "$entry: ${detail.terminal.name} (${detail.transferCount.value} transfers, ${detail.obligationCount.value} obligations)"
         is ImpactWitnessDocument.Finding -> "$entry: ${detail.finding.terminal.meaning()}"
-        else -> entry
+        is ImpactWitnessDocument.PeerBoundaryModel,
+        is ImpactWitnessDocument.SiteAccounting,
+        is ImpactWitnessDocument.ProducerSiteOnly,
+        is ImpactWitnessDocument.Producer,
+        is ImpactWitnessDocument.RepresentationModel,
+        is ImpactWitnessDocument.BoundaryModel,
+        is ImpactWitnessDocument.CompilerTransfer,
+        is ImpactWitnessDocument.ReviewedTransfer -> entry
     }
 }
 

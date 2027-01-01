@@ -134,7 +134,7 @@ private fun resolveSchemaPointer(
                         .takeIf { it == "0" || it.matches(Regex("[1-9][0-9]*")) }
                         ?.toIntOrNull()
                         ?.let(current::getOrNull)
-                else -> null
+                is JsonPrimitive -> null
             } ?: return Refinement.Rejected(PublicSchemaPageFailure.POINTER_NOT_FOUND)
     }
     return Refinement.Refined(selected)

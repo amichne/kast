@@ -88,7 +88,9 @@ internal fun nativeReviewedComponentBinding(
         is Refinement.Refined ->
             when (val target = selected.value) {
                 is NativeComponentTarget.Reviewed -> Refinement.Refined(target.binding)
-                else -> Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+                is NativeComponentTarget.Getter,
+                is NativeComponentTarget.Source,
+                is NativeComponentTarget.Field -> Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
             }
     }
 }

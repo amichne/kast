@@ -82,12 +82,11 @@ private fun ImpactValueSiteReferenceDocument.conservesMappedConditions(
 ): Boolean =
     target.conditions.values.size == conditions.values.size + 1 &&
         conditions.values == target.conditions.values.dropLast(1) &&
-        when (val added = target.conditions.values.last()) {
-            is ImpactValueConditionDocument.ReviewedMappedKeySurvives ->
+        target.conditions.values.last().let { added ->
+            added is ImpactValueConditionDocument.ReviewedMappedKeySurvives &&
                 added.entry == entry &&
-                    added.useRange == target.range &&
-                    added.sourceSite().hasSameValueIdentity(copy(conditions = EmptyImpactConditions))
-            else -> false
+                added.useRange == target.range &&
+                added.sourceSite().hasSameValueIdentity(copy(conditions = EmptyImpactConditions))
         }
 
 private const val MAP_VALUES_TYPE_PARAMETERS = 3L

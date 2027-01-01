@@ -119,7 +119,18 @@ internal class NativePreparationAwaiter(
     private fun continuation(observation: NativePreparationObservation): NativeDeadlineContinuation =
         when (val response = observation.response) {
             is IdeLifecycleResult.Blocked -> sharedDeadline(response, observation.progress)
-            else -> NativeDeadlineContinuation.Terminal
+            is IdeLifecycleResult.Inspected,
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed -> NativeDeadlineContinuation.Terminal
         }
 
     private fun sharedDeadline(
@@ -150,7 +161,17 @@ internal class NativePreparationAwaiter(
         when (val inspected = exchange(WorkspaceLifecycleRequest.Inspect)) {
             is IdeLifecycleResult.Inspected -> admitContinuationProject(inspected, expectedHost, project)
             is IdeLifecycleResult.Blocked -> Refinement.Rejected(WorkspacePreparationOutcome.Blocked(inspected))
-            else ->
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed ->
                 Refinement.Rejected(WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED))
         }
 

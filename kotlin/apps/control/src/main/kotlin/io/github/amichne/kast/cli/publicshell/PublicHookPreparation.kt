@@ -110,7 +110,12 @@ private fun DaemonOperationClientRejection.hookFailure(diagnostic: (String) -> U
                 is DaemonOperationFailure.ManagedWorkspace ->
                     if (reason.conflict == null) HookPreparationFailure.Managed(reason.reason)
                     else HookPreparationFailure.Native(reason)
-                else -> HookPreparationFailure.Native(reason)
+                is DaemonOperationFailure.Host,
+                is DaemonOperationFailure.Input,
+                is DaemonOperationFailure.Preparation,
+                is DaemonOperationFailure.Protocol,
+                is DaemonOperationFailure.Root,
+                is DaemonOperationFailure.Workspace -> HookPreparationFailure.Native(reason)
             }
         is DaemonOperationClientRejection.Startup -> {
             diagnostic(preparationJson.encodeToString(HookStartupRejectionDiagnostic(diagnosticCode(), recovery())))

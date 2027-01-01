@@ -112,7 +112,18 @@ internal class IdeLifecycleReadiness(
                         demand = ModelInputDemand.LastImport
                         ReadinessStep.Recheck
                     }
-                    else -> ReadinessStep.Finished(result)
+                    is IdeLifecycleResult.Inspected,
+                    is IdeLifecycleResult.HostSettling,
+                    is IdeLifecycleResult.HostSettled,
+                    is IdeLifecycleResult.HostResumed,
+                    is IdeLifecycleResult.HostStopRequested,
+                    is IdeLifecycleResult.Pending,
+                    is IdeLifecycleResult.Opened,
+                    is IdeLifecycleResult.Presented,
+                    is IdeLifecycleResult.Configured,
+                    is IdeLifecycleResult.Released,
+                    is IdeLifecycleResult.Closed,
+                    is IdeLifecycleResult.Blocked -> ReadinessStep.Finished(result)
                 }
             }
             is WorkspacePreparationAction.Blocked -> ReadinessStep.Finished(blocked(action.reason))

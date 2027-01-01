@@ -87,7 +87,8 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
         when (val compilation = runBlocking { fixture.read(RelationMeaning.References) }) {
             is RelationCompilation.Qualified ->
                 assertEquals(setOf(RelationLimitation.UNRESOLVED_TARGET), compilation.coverage.limitations)
-            else -> fail("Expected a qualified read, received $compilation")
+            is RelationCompilation.Complete,
+            is RelationCompilation.Rejected -> fail("Expected a qualified read, received $compilation")
         }
     }
 
