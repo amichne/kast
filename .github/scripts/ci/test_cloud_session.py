@@ -329,6 +329,7 @@ class CloudSessionSetupTest(unittest.TestCase):
             self.checkout / "config/cloud-session/kast-cloud-tools": "tools",
             self.home / ".local/bin/kast": "kast",
             self.bin / "mise": "mise",
+            self.bin / "claude": "claude",
         }
         for path, name in stubs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -357,7 +358,7 @@ class CloudSessionSetupTest(unittest.TestCase):
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed", result.stdout)
-        self.assertRegex(result.stdout, r"stop=passed seconds=\d+\n$")
+        self.assertRegex(result.stdout, r"stop=passed agent=passed seconds=\d+\n$")
         self.assertEqual(
             self.calls.read_text().splitlines(),
             [
@@ -368,6 +369,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "kast upgrade --channel preview",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",
+                "kast agent install claude",
             ],
         )
         subprocess.run([self.link, "status"], check=True)
@@ -386,13 +388,14 @@ class CloudSessionSetupTest(unittest.TestCase):
             ("kast upgrade", "upgrade"),
             ("kast workspace", "index"),
             ("kast stop", "stop"),
+            ("kast agent", "agent"),
             ("tools install", "tools"),
         ):
             with self.subTest(step=name):
                 result = self.run_setup(call)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(f"{name}=failed", result.stdout)
-                self.assertEqual(result.stdout.count("=passed"), 5)
+                self.assertEqual(result.stdout.count("=passed"), 6)
                 self.assertIn(f"kast stop --workspace {self.checkout}", self.calls.read_text())
 
 

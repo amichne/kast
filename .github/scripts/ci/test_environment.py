@@ -153,6 +153,27 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("seed restore", self.calls.read_text().splitlines())
         self.assertNotIn("--baseline", self.calls.read_text())
 
+    def test_a_setup_with_claude_installs_the_plugin_that_starts_kast_with_each_session(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
+        calls = 'echo "kast $1 $2 ${3:-}" >> "$HOME/calls"'
+        for path, claude, kast, code, summary in (
+            ("config/cloud-session/setup", False, calls, 0, "stop=passed agent=skipped"),
+            ("config/cloud-session/setup", True, calls, 0, "stop=passed agent=passed"),
+            ("config/cloud-session/setup", True, f"{calls}; [[ $1 != agent ]]", 1, "stop=passed agent=failed"),
+            (".agents/setup", True, calls, 0, "stop=passed agent=skipped"),
+        ):
+            with self.subTest(path=path, summary=summary):
+                self.calls.write_text("")
+                if claude:
+                    self.command(self.home / "bin/claude", "exit 0")
+                self.command(self.links / "kast", kast)
+                result = self.invoke(path)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertIn(summary, result.stdout)
+                installed = "kast agent install claude" in self.calls.read_text().splitlines()[-1:]
+                self.assertEqual(installed, "agent=skipped" not in summary)
+
     def test_an_unfinished_preparation_continues_only_in_auto(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
         (self.home / ".config/kast/environment.sh").touch()
