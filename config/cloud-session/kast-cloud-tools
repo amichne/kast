@@ -205,8 +205,6 @@ PY
 }
 
 prepare() {
-  # shellcheck disable=SC1090
-  source "$profile"
   local workers heap
   case ${DEV_PROFILE:-standard} in
     thin) workers=1 heap=2g ;;
@@ -215,17 +213,27 @@ prepare() {
     *) fail "INVALID_DEV_PROFILE: $DEV_PROFILE" 2 ;;
   esac
   # Bound normal builds as well as preparation, without changing repository defaults.
-  # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
+  # The limit needs no installed tool, so write it first: a session also starts after a failed
+  # installation, and the repository default of 8 GB for each JVM exceeds a 16 GiB machine.
   local properties=$HOME/.gradle/gradle.properties
   check_gradle_link
   mkdir -p "$HOME/.gradle"
   touch "$properties"
-  sed -i '/^# Kast development profile$/,/^# End Kast development profile$/d' "$properties"
+  sed -i -e '/^# Kast development profile$/,/^# End Kast development profile$/d' \
+    -e '/^# Kast memory limit$/,/^# End Kast memory limit$/d' "$properties"
+  cat >> "$properties" <<LIMIT
+# Kast memory limit
+org.gradle.workers.max=$workers
+org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+# End Kast memory limit
+LIMIT
+  [[ -r $profile ]] || fail "TOOLS_PROFILE_MISSING: $profile does not exist; run kast-cloud-tools install first"
+  # shellcheck disable=SC1090
+  source "$profile"
+  # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
   cat >> "$properties" <<PROFILE
 # Kast development profile
 org.gradle.java.home=$JAVA_HOME
-org.gradle.workers.max=$workers
-org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
 # End Kast development profile
 PROFILE
   python3 packaging/internal/verification/prepare-python-test-environment.py

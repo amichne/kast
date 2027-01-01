@@ -35,6 +35,12 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools, and the [seed](../
 - Besides the package registries, the network policy must allow `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `dl.google.com`, `tuf-repo-cdn.sigstore.dev`, `deb.debian.org`, `ghcr.io` and `pkg-containers.githubusercontent.com`.
 - A container rebuild can replace the home. Save work first. Keep sibling worktrees under `/workspaces` in Codespaces.
 
+## Memory
+
+- All commands of a Claude session share one limit, below the machine's memory: 13.4 GiB on the 16 GiB machine. `free` shows the machine. Read the limit in `memory.limit_in_bytes` of the memory control group that `/proc/self/cgroup` names.
+- Setup writes the Gradle limit of the profile between `# Kast memory limit` lines in `~/.gradle/gradle.properties`. Without those lines, each Gradle daemon takes the repository default of 8 GB. Run setup again before a build.
+- An idle Gradle daemon keeps the memory of its largest build. Run `./gradlew --stop` before work that needs the memory, such as many Host queries at once.
+
 ## Trust boundaries
 
 - The dev container is privileged for nested Docker. Use it only with trusted code on an isolated host.
