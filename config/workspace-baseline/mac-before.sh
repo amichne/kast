@@ -9,6 +9,7 @@ produced=/Users/Shared/kast-producer/$(basename "$source")
 restored=/Users/Shared/kast-consumer/$(basename "$source")
 releases=/Library/Java/JavaVirtualMachines
 offline=
+follower=
 hidden=
 older=
 
@@ -63,31 +64,53 @@ run() {
   )
 }
 
-# disconnect blocks each new connection. Only the addresses to which the runner service is connected now stay open, or
-# GitHub would lose the job. No Gradle daemon runs before this, so none keeps an older connection.
+# peers prints each address to which the runner service is connected or tries to connect.
+peers() {
+  sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c hosted -Fn |
+    sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true
+}
+
+# disconnect takes the network from the full machine, because launchd starts the Kast Host, and a limit on one command
+# would not reach it. Only the runner service keeps its network, or GitHub loses the job. No Gradle daemon runs before
+# this, so none keeps an older connection.
 disconnect() {
-  local peers
-  peers=$(sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED -c Runner -c provisio -Fn |
-    sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true)
-  [[ -n $peers ]] || { echo "RUNNER_UNKNOWN: no connection of the runner service is open" >&2; exit 1; }
+  local open
+  open=$(peers)
+  [[ -n $open ]] || { echo "RUNNER_UNKNOWN: no connection of the runner service is open" >&2; exit 1; }
   offline=yes
-  # Name lookups stay open, because they carry no artifact and the runner service needs them.
+  # Name lookups (53) and the address of the machine (67) stay open. They carry no artifact, and the runner service needs
+  # them. A blocked TCP connection gets no answer. It then waits, and follow_runner can see its address.
   printf '%s\n' \
-    "table <runner> { $peers }" \
+    "table <runner> persist { $open }" \
     'set skip on lo0' \
-    'block return out quick proto tcp from any to ! <runner>' \
-    'block return out quick proto udp from any to ! <runner> port != 53' |
+    'pass out quick proto udp from any to any port { 53, 67 }' \
+    'block return out quick proto udp from any to ! <runner>' \
+    'block drop out quick proto tcp from any to ! <runner>' |
     sudo pfctl -q -f -
   # pfctl fails when the filter is already on. The caller proves the block with a request.
   sudo pfctl -q -e || true
+  # A job step ends only when no program holds its output.
+  follow_runner > /dev/null 2>&1 &
+  follower=$!
   if [[ -n ${DIAG:-} ]]; then
     mkdir -p "$DIAG"; { ipconfig getpacket en0; ps -Ao user=,pid=,comm= | grep -i "runner\|provis\|hosted" ; } > "$DIAG/start.txt" 2>&1 || true
     observe $$ > /dev/null 2>&1 &
   fi
 }
 
+# follow_runner opens each new address of the runner service. In a long job the service connects to others.
+follow_runner() {
+  local open
+  while sleep 5; do
+    open=$(peers)
+    # shellcheck disable=SC2086 # Each address is one argument.
+    [[ -z $open ]] || sudo pfctl -q -t runner -T add $open || true
+  done
+}
+
 # EXPERIMENT. Write the state of the machine, and give it back its network before GitHub gives up.
 observe() {
+  set +e +o pipefail
   local began=$SECONDS out=$DIAG/observe.log
   while sleep 10; do
     {
@@ -117,6 +140,7 @@ restore_machine() {
     grep -hE "Exception|timed out|Back off|renew" /Users/runner/actions-runner/*/_diag/*.log /Users/runner/actions-runner/_diag/*.log /Users/runner/runners/*/_diag/*.log 2>/dev/null |
       cut -c1-220 | tail -n 300 > "$DIAG/runner.txt" || true
   fi
+  [[ -z $follower ]] || kill "$follower" 2>/dev/null || true
   [[ -z $offline ]] || sudo pfctl -q -d
   [[ -z $hidden ]] || sudo mv "$releases.hidden" "$releases"
 }

@@ -13,8 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {filter: mac-old, limit: 1500}
-          - {filter: mac, limit: 2700}
+          - {filter: mac-before, limit: 360}
+          - {filter: mac, limit: 3300}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -43,11 +43,3 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: "diag-${{ matrix.filter }}", path: "${{ runner.temp }}/diag", retention-days: 7}
-  current:
-    name: Kast 1.2.0
-    permissions: {contents: read, packages: write, id-token: write, attestations: write}
-    uses: ./.github/workflows/workspace-baseline.yml
-    with:
-      kast: 1.2.0
-      public: true
-      homes: '["/Users/Shared/kast"]'

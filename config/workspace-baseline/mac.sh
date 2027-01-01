@@ -110,6 +110,7 @@ follow_runner() {
 
 # EXPERIMENT. Write the state of the machine, and give it back its network before GitHub gives up.
 observe() {
+  set +e +o pipefail
   local began=$SECONDS out=$DIAG/observe.log
   while sleep 10; do
     {
