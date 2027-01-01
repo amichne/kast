@@ -1,0 +1,150 @@
+# The texts that the arms differ in. The shipped arm takes its skill and its session text from the installed plugin.
+
+[session]
+lead = '''Kast defers workspace preparation to the first semantic query. Session hooks do not grant trust.
+
+'''
+trimmed = '''Kast answers Kotlin and Java questions in this Gradle project from the compiler. Run `kast find NAME...` instead of grep or rg for class, function, or property names, including inside a bug fix. First load the `kast` skill for uses, callers or overrides, a diff review, a change that reaches other files, lambdas, or each declaration with a property. Use grep or rg for strings, comments, docs, and build files.'''
+names-skills = '''Kast answers Kotlin and Java questions in this Gradle project from the compiler. Use it instead of grep or rg, including inside a bug fix. Load the skill for the task before the first search: `kast-navigate` for uses, callers and overrides; `kast-inventory` for every declaration or library call with a property; `kast-change` before a change that reaches other files; `kast-review` for a diff; `kast-callbacks` for lambdas and values. For one name, run `kast find NAME...`. Use grep or rg for strings, comments, docs, and build files.'''
+
+[task.navigate]
+description = 'Find where a Kotlin or Java declaration is used, called, overridden or implemented, from compiler facts. Use to trace callers, usages, implementations, overrides or call paths of a class, function or property, or to prove that nothing uses it.'
+row = '''Uses, callers, callees, implementations or overrides of a known declaration'''
+guide = '''
+# Navigate Kotlin and Java declarations
+
+1. Get the declaration. `kast find NAME --fields ref` prints each same-named declaration with its file, lines and ref.
+   If you know the file and line, skip this step: `kast uses --name NAME --file PATH --line LINE`.
+2. Copy the ref of the declaration that the question means, then choose the verb:
+
+| Question | Command |
+| --- | --- |
+| Which lines use it? | `kast uses --ref "$ref"` |
+| Which declarations call it? | `kast callers --ref "$ref"` |
+| Which calls can run it or an override? | `kast uses --ref "$ref" --dispatch` |
+| What implements or overrides it? | `kast implementations --ref "$ref"` |
+| What does it override? | `kast implementations --ref "$ref" --supers` |
+| What does it call? | `kast callees --ref "$ref"` |
+| What reaches it within N hops? | `kast walk --ref "$ref" --relation callers --depth N` |
+
+Add `--relation-in DIR` to limit the uses. The output is text; `--json` is for scripts.
+`uses` lists callable references such as `::name` apart from calls. Count both.
+
+## Trust the answer
+
+A complete answer is the whole list in its scope, also when it is empty. Do not repeat it with a text search.
+Exit 10 means a partial answer: "at least these". Read the named gaps, and report the answer as partial.
+If Kast refuses an incomplete answer, `--accepted-completeness=partial` gives the confirmed rows.
+For a string, a comment or a build file, use a text search instead.
+
+If a command is rejected, do not repeat it. Read `recipes.md`, section Failures.
+'''
+
+[task.inventory]
+description = 'List every Kotlin or Java declaration or call that has a property. Use for all functions that return a type, have an annotation or a modifier, all calls of a JDK or library function, functions that no test calls, or a rule on forbidden calls.'
+row = '''Each declaration or library call that has a property; functions without a test; rules'''
+guide = '''
+# List every declaration or call that matches a property
+
+Text search cannot answer these questions: a return type can be inferred, a name can have overloads, and a library name can
+belong to several classes. Start with the command.
+
+| Question | Command |
+| --- | --- |
+| Which functions return a type? | `kast recipe collect --all --kind function --in DIR --return-type CLASS` |
+| Which declarations have an annotation or a modifier? | `recipes.md`, section Find declarations by annotation, modifier or type |
+| Where does the project call a JDK or library function? | `kast recipe collect --library PACKAGE --name NAME`, then `kast uses --ref "$ref"` |
+| Which functions does no test call? | `recipes.md`, section Find public functions without direct test calls |
+| Which declarations use both A and B, or A and not B? | `recipes.md`, section Build a working set |
+| Do the calls agree with a rule and its baseline? | `kast rule check RULE_FILE --baseline BASELINE_FILE` |
+
+Search `recipes.md` for the section heading and read only that section.
+
+## Trust the answer
+
+A complete answer is the whole list in its scope, also when it is empty. Do not repeat it with a text search.
+Exit 10 means a partial answer: `completeness.gaps` and `failures` name what is open. Read only those places in source.
+If a command is rejected, do not repeat it. Read `recipes.md`, section Failures.
+'''
+
+[task.change]
+description = 'Plan or make a Kotlin or Java change that reaches other files. Use before you change a signature, rename, add a parameter or a sealed case, change a domain type or nullability, or migrate calls, to get every site that must change.'
+row = '''Change a signature, a domain type or many calls'''
+guide = '''
+# Change a declaration or a domain type
+
+Find the whole set of sites before the first edit, because a compiler error shows only the sites that stop compiling.
+
+1. Get the ref: `kast find NAME --fields ref`. For a domain type, do the next steps for the type and for each member that changes.
+2. List the sites that the change can break:
+
+| Change | Command |
+| --- | --- |
+| Signature, name, return type or nullability | `kast uses --ref "$ref"`; include the callable references that it lists apart |
+| A member that others override | `kast implementations --ref "$ref"`, then `kast uses --ref "$ref" --dispatch` |
+| A case of a sealed type or an interface | `kast implementations --ref "$ref"`, and `kast uses` of the parent type for each `when` |
+| A constructor or a wrapped value | `kast uses --ref "$ref"` of the class, which lists each construction |
+| One call form to another for a top-level function | `kast edit plan-call-replacement --request FILE`; `public-cli.md`, section Preview a call replacement |
+
+3. Make the change at each listed site.
+4. Check the directories that changed: `kast check DIR --max-diagnostics 50`. Then run `kast affected --base REVISION`, which lists
+   the uses that your diff does not edit. Inspect each one. Then run the tests.
+
+A complete list is the whole set of sites. Exit 10 means "at least these": read the named gaps before you call the change finished.
+A change of behavior compiles everywhere, so read each use in step 2 also when no error appears.
+If a command is rejected, do not repeat it. Read `recipes.md`, section Failures.
+'''
+
+[task.review]
+description = 'Review a Kotlin or Java diff, commit or pull request for uses that it breaks and does not edit. Use when you check if a change is safe, complete or missed a caller.'
+row = '''Review a diff, a commit or a pull request'''
+guide = '''
+# Review a change for broken uses
+
+1. Run `kast affected --base REVISION` with the revision before the change, such as `HEAD~1` or `origin/main`.
+   It lists, for each declaration that the diff changes, the uses that the diff does not edit.
+2. Open each listed use. Decide if the change breaks it: another result, a new null, a new exception, another order or a lost case.
+   A change of behavior compiles, so a green build does not show these.
+3. Report each use that breaks at its own file and line, and name the changed declaration. Also state how many uses you read.
+
+| Next question | Command |
+| --- | --- |
+| Which overrides does the change skip? | `kast implementations --ref "$ref"` |
+| Which changed functions does no test call? | `recipes.md`, section Review uses outside a diff |
+| Was a declaration removed? | `recipes.md`, section Check removed declarations |
+| Does the changed code compile? | `kast check DIR --max-diagnostics 50` |
+
+Exit 10 means a partial answer: "at least these". Name the gaps in the review.
+If a command is rejected, do not repeat it. Read `recipes.md`, section Failures.
+'''
+
+[task.callbacks]
+description = 'Follow Kotlin lambdas, function references, callbacks, lazy values and results through the code. Use to find who runs a stored lambda, when a callback runs, where a function is passed as a value, or where a returned value goes.'
+row = '''Lambdas, callbacks, function references and value flow'''
+guide = '''
+# Follow lambdas, callbacks and values
+
+The function that contains a lambda is not always the code that runs it. Kast separates the two.
+
+| Question | Command |
+| --- | --- |
+| Who runs the call inside a lambda? | `kast callers --ref "$ref"`, with the ref of the function that the lambda calls |
+| Where is a function passed as `::name`? | `kast uses --ref "$ref"`, which lists callable references apart |
+| Does a function run its lambda before it returns? | `kast callees --ref "$ref"` of the caller; a row with `CALLBACK_IN_PLACE` is a proof |
+| Where does the result of one call go? | `kast impact --ref "$ref"` |
+| What does a declared effect set add? | `kast declared-effects check`, then `kast callers --ref "$ref" --declared-effects=ID` |
+
+Get the ref with `kast find NAME --fields ref`.
+
+## Read the attribution
+
+- `LEXICAL`: the function runs the call in its own body, also through an inline lambda.
+- `CALLBACK_IN_PLACE`: a lambda that runs before its callee returns.
+- `CALLBACK_DEFERRED`: a `by lazy` property runs it on the first read.
+- `CALLBACK_INVOKER`: a declared effect names the member that runs a stored lambda.
+
+`CALLBACK_GRAPH_UNPROVEN` means that nobody proved who runs a stored lambda. The proven callers and the source uses stay valid.
+Do not report the function that registers the lambda as its caller. Read the code that stores the lambda, and say what stays open.
+To write a declared effect set when the user asks, read `public-cli.md`, section Define a rule when asked.
+If a command is rejected, do not repeat it. Read `recipes.md`, section Failures.
+'''

@@ -23,3 +23,29 @@ expires = 2027-01-31
 "two-shards-by-entry" = "SAME"
 "warm-without-shards" = "SAME"
 "without-module-name" = "SAME"
+
+[skill-routing]
+domain = "kotlin/apps/control"
+question = "Which argument forms that agents guess does Kast refuse, and can a split of the skill or a new session text route agents better?"
+compares = ["argument form that Kast documents", "argument form that agents guess"]
+issue = 1935
+subject = ["agent-tools/skills/kast/SKILL.md", "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt", "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt"]
+command = ["replay"]
+environment = ["SPIKE_PROJECT"]
+minutes = 5
+commit = "57da88a27b77be9cea221f632280d32a95df6aae"
+measured = 2027-01-01
+expires = 2027-01-31
+
+[skill-routing.results]
+"collect-fields.documented" = "ACCEPTED"
+"collect-fields.guessed" = "INVALID_VALUE"
+"find-fields.documented" = "ACCEPTED"
+"find-fields.guessed" = "FIELD_UNKNOWN"
+"find-name.documented" = "ACCEPTED"
+"find-name.guessed" = "NAME_INVALID"
+"return-type.documented" = "ACCEPTED"
+"return-type.guessed-nullable" = "INVALID_ARGUMENTS"
+"return-type.guessed-simple" = "PREDICATE_CLASS_ABSENT"
+"uses-all.documented" = "ACCEPTED"
+"uses-all.guessed" = "FLAG_UNKNOWN"
