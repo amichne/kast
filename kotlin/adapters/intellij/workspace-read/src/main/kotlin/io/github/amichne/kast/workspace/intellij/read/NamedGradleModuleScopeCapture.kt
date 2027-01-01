@@ -69,7 +69,7 @@ internal class NamedGradleModuleScopeCapture(
         val unread = projects.unreadDirectories(sourceModels, imported)
         return NamedGradleSourceScope.admit(
             root = index.root,
-            observation = read.observed(unread, absentSubmodules(index.root, projects)),
+            observation = read.observed(unread, absentSubmodules(index.root, projects, imported)),
             ideRoots = read.flatMap(CapturedSelectedGradleModuleRoots::ideRoots),
             diagnostics = observation,
         )
