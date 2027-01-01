@@ -58,7 +58,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -96,7 +96,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -109,7 +109,7 @@ jobs:
       - name: Restore the producer workspace for these build inputs
         id: workspace
         if: steps.published.outputs.skip != 'true' && github.repository == 'amichne/kast' && !github.event.repository.private
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/producer-model.zip
           key: kast-model-v1-${{ matrix.user }}-${{ hashFiles('config/cloud-seed/layers.sh', 'mise.lock', '**/*.gradle*', '**/gradle.properties', 'gradle/**', 'build-logic/**', 'buildSrc/**') }}
@@ -124,7 +124,7 @@ jobs:
 
       - name: Save the first model only
         if: steps.workspace.outputs.cache-primary-key && steps.workspace.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/producer-model.zip
           key: ${{ steps.workspace.outputs.cache-primary-key }}
@@ -172,7 +172,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -198,7 +198,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -226,7 +226,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
