@@ -36,7 +36,12 @@ You need all of these:
 - a build that works without Git history and without submodules
 - the same home directory path on the machine that makes the baseline and on the one that restores it. A Claude cloud session uses `/root`. A GitHub Linux runner uses `/home/runner`.
 
-A baseline holds Gradle, your dependencies, the JDKs that Gradle downloaded, and the index. It doesn’t hold Node.js, an Android SDK or a Kotlin/Native distribution. A build that needs an Android SDK isn’t supported.
+A baseline holds Gradle, your dependencies, the JDKs that Gradle downloaded, and the index. It doesn’t hold these:
+
+- **A JDK that Gradle found elsewhere,** such as one from your Ubuntu packages. Install it on each machine too.
+- **Node.js and Yarn.** Leave Kotlin/JS and Wasm tasks out of `prepare`. Each machine downloads the tools when it runs such a task.
+- **Kotlin/Native.** Leave its tasks out of `prepare`. A project that needs it for the Gradle import, such as one with a `linuxX64()` target, doesn’t pass the check yet.
+- **An Android SDK.** A build that needs one isn’t supported.
 
 ## Describe your build
 
@@ -58,7 +63,7 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 `prepare` and `readiness` are the two fields that the workflow needs.
 
-- **`prepare`** names the Gradle tasks of your usual build. An offline build has only what these tasks download, so add `test` if your machines run tests offline. For Kotlin Multiplatform, name the tasks of a target, such as `compileKotlinJvm`.
+- **`prepare`** names the Gradle tasks of your usual build. An offline build has only what these tasks download, so add `test` if your machines run tests offline. For Kotlin Multiplatform, name the tasks of a target, such as `compileKotlinJvm`. A build with both kinds of modules needs both names.
 - **`readiness`** names one declaration that Kast must find. It proves that the baseline works.
 
 <Accordion title="Optional fields">
@@ -74,7 +79,7 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 ## Publish from GitHub
 
-Add this workflow. Write the Kast version that your team installs in place of `VERSION`, such as `1.1.0`.
+Add this workflow. Write the Kast version that your team installs in place of `VERSION`, such as `1.1.0`. For a preview build, write its full commit, and use `--commit SHA` in place of `--version VERSION` in each install command on this page.
 
 ```yaml .github/workflows/kast-baseline.yml
 name: Kast baseline
@@ -109,6 +114,10 @@ Replace `COMMIT` with the commit of that version. This command prints it:
 git ls-remote https://github.com/amichne/kast refs/tags/vVERSION
 ```
 
+<Warning>
+  GitHub gives the new package the visibility of your repository. In a public repository, the first run publishes the baseline to everyone.
+</Warning>
+
 Commit both files to your default branch. The push starts the first run. If your default branch isn’t `main`, change that name here and in the signature check below.
 
 The workflow makes the baseline in a clean container. A second machine restores it, goes offline, builds, and asks for your `readiness` declaration. Only then does the workflow publish. In a pull request it checks and publishes nothing.
@@ -124,7 +133,7 @@ You don’t need a run for each source change. Start one by hand after you chang
   | `homes` | A JSON list with each home directory that restores the baseline. Each one adds a preparation. If one fails, none is published | `["/root"]` |
   | `directory` | The Gradle root in the repository | The repository root |
   | `packages` | Ubuntu packages that the build needs. Not possible together with a Mac home | None |
-  | `image` | The package for the result. Set it when you set `directory` | `ghcr.io/OWNER/REPOSITORY-kast-baseline` |
+  | `image` | The package for the result. Each Gradle root needs its own, so set it when you set `directory` | `ghcr.io/OWNER/REPOSITORY-kast-baseline` |
 </Accordion>
 
 ## Restore it
@@ -135,13 +144,15 @@ The summary of the run shows a digest. Add it to `kast-baseline.json` and commit
 "baseline": "ghcr.io/OWNER/REPOSITORY-kast-baseline@sha256:DIGEST"
 ```
 
-On the new machine, install the same Kast version and the same Ubuntu packages. Run this in the checkout, before any Gradle command:
+Update Kast on your machines before you commit the digest of a newer Kast. On the new machine, install the same Kast version and the same Ubuntu packages. Run this in the checkout, before any Gradle command:
 
 ```shell
 kast workspace prepare
 ```
 
-Kast prints what it restores. If the baseline is missing or doesn’t fit, Kast prepares the project without it. Add `--baseline required` to stop instead. Damaged files always stop the command.
+Kast prints what it restores. If the baseline is missing or doesn’t fit, Kast prepares the project without it. Add `--baseline required` to stop instead, or `--baseline off` to use none. Damaged or changed files stop the command, unless you turned the baseline off.
+
+If the command stops halfway, run it again. Kast doesn’t change your files.
 
 Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` that Kast prints.
 
@@ -172,7 +183,20 @@ Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` t
         echo "GRADLE_USER_HOME=$(jq -r .gradleHome "$RUNNER_TEMP/prepared.json")" >> "$GITHUB_ENV"
     ```
 
+    A public package needs no `KAST_BASELINE` variable. If another repository owns a private package, give your repository access in the package settings, under **Manage Actions access**.
+
     Run the job directly on the runner. A job with `container:` has a home directory that `homes` doesn’t accept.
+  </Accordion>
+  <Accordion title="In a container">
+    Build an image that has Kast and none of your code. Write the commit of your Kast version in place of `COMMIT`.
+
+    ```shell
+    docker build --tag kast-tools --build-arg KAST_BUILD=VERSION \
+      --file packaging/workspace-tools.Dockerfile https://github.com/amichne/kast.git#COMMIT
+    docker run --interactive --tty kast-tools bash
+    ```
+
+    In the container, clone your repository and run `kast workspace prepare` in it. The home directory is `/root`. Set `KAST_USER` and `KAST_HOME` for another one, and `KAST_PACKAGES` for the Ubuntu packages that your build needs.
   </Accordion>
   <Accordion title="On a Mac">
     Each Mac user has another home directory, so use one shared path. Add `/Users/Shared/kast` to `homes`. Then run this on your Mac:
@@ -185,6 +209,8 @@ Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` t
     ```
 
     Your own home directory doesn’t change, and no step needs an administrator. Only one account of the Mac can use the directory.
+
+    Behind a company proxy, set `HTTPS_PROXY` first. Kast’s downloads use it. The Gradle import doesn’t. A baseline already holds the Gradle files, so the import downloads only what your checkout added.
 
     GitHub’s Macs have 7 GB of memory. A build that is much larger than KotlinPoet can fail there, and then no baseline is published. Leave the Mac out of `homes` for such a build.
   </Accordion>
@@ -205,7 +231,9 @@ A private repository gets no signature. Compare the digest with the summary of t
 
 ## Use a private package
 
-Create a classic GitHub token with only the `read:packages` scope, then set:
+For a public repository, you can make the package public in its settings. Then nobody needs a token.
+
+For a private package, create a classic GitHub token with only the `read:packages` scope, then set:
 
 ```shell
 export KAST_BASELINE_HOST=ghcr.io
@@ -213,11 +241,11 @@ export KAST_BASELINE_USER=YOUR_GITHUB_NAME
 export KAST_BASELINE_TOKEN=YOUR_TOKEN
 ```
 
-Kast sends the token only to that host. A Claude setup script can’t read these variables, so there, run `kast workspace prepare` at the start of the session.
+Kast sends the token only to that host. A Claude setup script can’t read these variables, so there, run `kast workspace prepare` at the start of the session. Everyone who uses that environment can read its variables.
 
 ## Go back or stop
 
-- **Use an older baseline:** revert the commit that changed the digest. A failed run never changes a published baseline.
+- **Use an older baseline:** revert the commit that changed the digest. A failed run never changes a published baseline. The workflow deletes old ones, and keeps each that `kast-baseline.json` names on any branch. `retain` sets how many earlier ones stay.
 - **Clean a machine:** run `kast reset`, read what it deletes, then run `kast reset --yes`. Install Kast again.
 - **Stop:** delete the workflow, `kast-baseline.json` and the package.
 
@@ -242,7 +270,7 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `BUILD_FAILED` while it verifies offline | Read the Gradle error. Add the missing task to `prepare`, or the missing tool to `packages`. |
 | `EVIDENCE_MISSING` with a number of files | Run the workflow again. If it repeats, [open an issue](https://github.com/amichne/kast/issues) with the list. |
 | `MODEL_NOT_USED` | If Kast names files, write them into a build directory. If it says `GENERATED_SOURCES_ABSENT`, add the tasks that create source to `generate`. Otherwise remove `gradleModel`. |
-| `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings. |
+| `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings, or set `image` to a new name. |
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
 | `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |
 | `IDE_DISTRIBUTION`, `INDEX_FORMAT` or `UNSUPPORTED_VERSION` | Install the Kast version that the workflow names. |
