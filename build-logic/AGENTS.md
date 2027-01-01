@@ -91,7 +91,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - Run `mise run gradle topologyImpact -PkastTopologyModules=:workspace:contract` for declared downstream module impact.
 - Run `mise run generated --write verification-graph` for production, test, and fixture consumers. It runs `generateVerificationGraph` and records the report in `config/ci/verification-graph.json`; examine the diff.
 - `verifyVerificationGraph` rejects a snapshot that differs from the current Gradle declarations.
-- Set `kastTopologyEnabled=false` to disable that report. It covers declared production dependencies only. It proves neither source usage nor complete test impact.
+- Set `kastTopologyEnabled=false` to disable `topologyImpact`. It covers declared production dependencies only. It proves neither source usage nor complete test impact.
 
 ## Navigation Hints
 

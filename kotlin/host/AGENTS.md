@@ -67,11 +67,11 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 ## Entry Points
 
 - Gradle project: `:runtime:hosted`.
-- Run `mise exec -- ./gradlew :runtime:hosted:headlessBootstrapPlugin` to package the bundled descriptor archive. This archive supplies no Host classes.
+- Run `mise run gradle :runtime:hosted:headlessBootstrapPlugin` to package the bundled descriptor archive. This archive supplies no Host classes.
 - Read the [native fixture rules](#native-fixtures) before native qualification.
 - Read the [read limits and receipts](../../guidance/host-reads.md) before you change a deadline or a log record.
 - Hosted declared-effect fixtures consume the relation-owned `compileDeclaredEffectFixture` archive. Each case keeps its own archive copy and project state.
-- `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
+- `check` and `scopedCheck` run `dependencyFixtureTest` for archive isolation and the `nativeFixtureShard<N>` tasks. Use `nativeFixtureTest` to select a class with `--tests`.
 - Check [semantic coverage selection](../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) separately before reporting compiler evidence.
 - [HostedQueryPublicationProjectionTest.kt](intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryPublicationProjectionTest.kt) - publication and projection cases.
 - [HostedQueryRetainedPresentationTest.kt](intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryRetainedPresentationTest.kt) - retained output cases.

@@ -55,17 +55,17 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 
 ## Subdirectories
 
-- [src/main/kotlin/io/github/amichne/kast/coordinator/core/](src/main/kotlin/io/github/amichne/kast/coordinator/core/) - coordinator and session types.
+- [src/main/kotlin/io/github/amichne/kast/coordinator/core/](src/main/kotlin/io/github/amichne/kast/coordinator/core/) - the canonical workspace directory.
 - [Public query admission](src/main/kotlin/io/github/amichne/kast/coordinator/query/AGENTS.md) - public admission and canonical mappings with authored rules.
 - [src/main/kotlin/io/github/amichne/kast/coordinator/ide/](src/main/kotlin/io/github/amichne/kast/coordinator/ide/) - Host endpoints and live compatibility.
-- [src/main/kotlin/io/github/amichne/kast/coordinator/protocol/](src/main/kotlin/io/github/amichne/kast/coordinator/protocol/) - the thread catalog store.
+- [src/main/kotlin/io/github/amichne/kast/coordinator/protocol/](src/main/kotlin/io/github/amichne/kast/coordinator/protocol/) - thread binding identities.
 - [src/main/kotlin/io/github/amichne/kast/coordinator/runtime/](src/main/kotlin/io/github/amichne/kast/coordinator/runtime/) - registration, preparation, session, and invocation control.
-- [src/main/kotlin/io/github/amichne/kast/coordinator/provider/](src/main/kotlin/io/github/amichne/kast/coordinator/provider/) - provider requests and projections.
+- [src/main/kotlin/io/github/amichne/kast/coordinator/provider/](src/main/kotlin/io/github/amichne/kast/coordinator/provider/) - admission of the coordinator executable.
 
 ## Entry Points
 
 - Gradle project: `:coordinator`.
-- Run `./gradlew :coordinator:verifyPublicQueryGeneration` after public schema or generator changes.
+- Run `mise run gradle :coordinator:verifyPublicQueryGeneration` after public schema or generator changes.
 - Private service entry points live in `cli`. The public CLI and tool RPC share `KastDirectToolSession` there.
 - After an admission change, run `mise run gradle verifyJsonContracts verifyKastArchitecture` and the focused `PublicToolContractTest` and `PublicToolSchemaTest`. Schema parity proves no compiler behavior.
 - [PublicToolContractTest.kt](src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContractTest.kt) - public admission cases.

@@ -35,8 +35,10 @@ Smaller requests return `OUTPUT_ALLOWANCE_REJECTED` with the supported allowance
 
 Follow the [Engineering Dictum](../../../../../../../../../../../../guidance/engineering-dictum.md).
 The authored schema owns parameter metadata and defaults; generated files are not
-editable authorities. Run `:coordinator:verifyPublicQueryGeneration` after schema
-changes, and focused PublicTool contract/schema tests after admission changes.
+editable authorities. After schema changes, run `mise run generated --write query-projections`, then
+`mise run gradle :coordinator:verifyPublicQueryGeneration`. Run focused PublicTool contract/schema tests after admission changes.
+
+This guide uses Kotlin property names, such as `terminalStep`. The JSON fields are snake_case, such as `terminal_step`.
 
 A public request is intent, not compiler evidence. Admit the sole public query
 grammar in `tools.schema.json` into `AdmittedPublicTool` through its private
@@ -54,13 +56,13 @@ The selector keeps its original result, target, ordinal, kind, digest, section, 
 Reject a result mismatch, a target-kind mismatch, or explicit presentation cursors beside a detail selector before native work.
 Detail reads use the retained-result owner and do not repeat semantic work.
 
-Public contract 18 requires `terminalStep.type` to be `EMIT` or `TRACE`.
+The public contract requires `terminalStep.type` to be `EMIT` or `TRACE`.
 `EMIT.output` accepts the existing output union. `TRACE.output` accepts only `SYMBOLS`.
 `TRACE.expansionScope` belongs directly on the terminal and defaults to workspace expansion when omitted or null.
 Reject `TRACE` inside `steps`, sibling `RUN.output`, and `traceOptions`.
 Omitted or null terminal output selects `NAME` and `LOCATION`.
 Explicit `SYMBOLS` output requires `fields`; `[]` selects identity and kind only.
-Keep retention, execution mode, and execution budget on `RUN`.
+Keep retention and the execution budget on `RUN`.
 Other actions reject `terminalStep`; preserve `READ_RESULT.output`.
 Allow 1000 transformation steps before EMIT, or 999 before the lowered canonical TRACE suffix.
 Preserve canonical row admission in `QueryRowAdmission.kt`; a terminal tag does not prove row compatibility.

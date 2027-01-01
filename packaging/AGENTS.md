@@ -73,7 +73,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - The Go Control installs, upgrades, repairs and removes a product. See [its guide](../control-go/AGENTS.md). No product ships a Python installer.
 - For offline packaging tests, run `mise run suite` from the repository root.
 - For managed and composition cases, run `mise run packaging`.
-- The portable runner selects `test-*.py`. The project command also selects `test_composition_*.py`.
+- `mise run suite` selects `tests/test-*.py`. `mise run packaging` selects the `python_files` patterns in [pyproject.toml](pyproject.toml).
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, and new evidence paths.
 - `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.
   Its result is a local single-target observation, not CI qualification.

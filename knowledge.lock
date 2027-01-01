@@ -340,10 +340,10 @@
       }
     },
     "install-routing": {
-      "lines control-go/internal/frontend/run.go#L191-L194": {
+      "lines control-go/internal/frontend/run.go#L233-L236": {
         "algorithm": "repo-lines-v1",
-        "start": 191,
-        "end": 194,
+        "start": 233,
+        "end": 236,
         "contentHash": "8426750aee8327615a2f5bc3c2fff935feb3605712dda2950a74992988cd3ac6",
         "selectedLineCount": 4,
         "firstSelectedLineHash": "d3eed5ca30ef93e9b281f29179d0ab7dcb557be5d4a71fe475d6fe89ef844a17",
@@ -710,7 +710,7 @@
   "references": {
     "child-routing": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "3a887ca63e1e2197986c7eb507ab18b1fd4dc0383568145d70263ba9c1dc2b4d",
+        "passage": "5be7eb0936450f08c535a21cac0b9ba0c793921a5b7a533687b1945f53340967",
         "statement": "3fb25e030cf8004c3d84f0b81510e6040d26e1be7b26b48e6aca2eb45acd50f8"
       }
     },
@@ -726,7 +726,7 @@
     },
     "directory-policy": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "3a887ca63e1e2197986c7eb507ab18b1fd4dc0383568145d70263ba9c1dc2b4d",
+        "passage": "5be7eb0936450f08c535a21cac0b9ba0c793921a5b7a533687b1945f53340967",
         "statement": "03e17c35d9375309f3b6c80915349f769af23c85895a1ad1ba321c01d6ee0672"
       }
     },

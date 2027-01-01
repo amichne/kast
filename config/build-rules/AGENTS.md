@@ -21,7 +21,7 @@ code_sources:
 - `mise run ci:gate-ratchet` proves that a change makes no check weaker than it is on the base branch. `gates.json` records the first stage that catches each program in `kotlin/reject`. The build must accept `kotlin/accept`.
 - `mise run ci:rule-evals` proves that the build rejects each prohibited change in `evals.json`. It reads the staged files, so stage your change first.
 
-`Source validation` requires both jobs.
+`Source validation` requires both tasks.
 
 ## Gate ratchet
 
