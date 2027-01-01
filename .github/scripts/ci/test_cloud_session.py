@@ -451,5 +451,46 @@ class SeedGradleHomeTest(unittest.TestCase):
         self.assertFalse(self.gradle.exists())
 
 
+class GradleMemoryLimitTest(unittest.TestCase):
+    """A home without installed tools: the state that a failed installation leaves behind."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory(prefix="kast memory ")
+        self.addCleanup(temporary.cleanup)
+        self.home: Path = Path(temporary.name).resolve()
+        self.properties: Path = self.home / ".gradle/gradle.properties"
+
+    def prepare(self, profile: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", TOOLS, "prepare"],
+            env={"HOME": str(self.home), "PATH": os.environ["PATH"], "DEV_PROFILE": profile},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_gradle_is_limited_before_the_step_that_needs_the_tools(self) -> None:
+        for profile, limits in {
+            "thin": ("org.gradle.workers.max=1", "org.gradle.jvmargs=-Xmx2g "),
+            "standard": ("org.gradle.workers.max=2", "org.gradle.jvmargs=-Xmx3g "),
+            "evaluation": ("org.gradle.workers.max=4", "org.gradle.jvmargs=-Xmx6g "),
+        }.items():
+            with self.subTest(profile=profile):
+                result = self.prepare(profile)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("TOOLS_PROFILE_MISSING", result.stderr)
+                written = self.properties.read_text()
+                for limit in limits:
+                    self.assertEqual(written.count(limit), 1, written)
+                self.assertEqual(written.count("org.gradle.jvmargs="), 1, written)
+                self.assertNotIn("org.gradle.java.home", written)
+
+    def test_an_unknown_profile_writes_no_limit(self) -> None:
+        result = self.prepare("huge")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_DEV_PROFILE", result.stderr)
+        self.assertFalse(self.properties.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

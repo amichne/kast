@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseline": "ghcr.io/amichne/kast-kast-baseline@sha256:8b13b7102fc0c6de06c1bd4f535d04df5eeea89923c9c2a36131b342dfd48bf7",
-  "prepare": [":cli:compileKotlin"],
+  "prepare": ["classes", "testClasses"],
   "generate": [":distribution:version:generateManagementVersion"],
   "gradleModel": true,
   "gradleBuildCache": true,

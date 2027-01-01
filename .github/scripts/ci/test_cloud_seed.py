@@ -679,6 +679,16 @@ echo "$n" > "{count}"
         self.assertEqual(self.calls_made().count("apt-get install"), 3)
         self.assertNotIn("curl -LsSf", self.calls_made())
 
+    def test_the_install_names_the_sandbox_of_the_tool_suites(self) -> None:
+        # `./gradlew build` runs experiments/answer-truth, whose sessions need bwrap on Linux.
+        self.command("apt-get", f'echo "apt-get $*" >> "{self.calls}"')
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = [line.split() for line in self.calls.read_text().splitlines() if line.startswith("apt-get install")]
+        self.assertEqual(len(installed), 1, installed)
+        self.assertIn("bubblewrap", installed[0])
+
+
 
 BUILD = "62e357c98d517d185cb41327f8bb140b69fc999c"
 
