@@ -265,11 +265,6 @@ private class RecordingSymbolObservability : KastObservability, KastTraceSpan {
         return operation(this)
     }
 
-    override suspend fun <Value> child(
-        name: KastSpanName,
-        operation: suspend (KastTraceSpan) -> Value,
-    ): Value = inSpan(name, operation)
-
     override fun observe(observation: KastSpanObservation) {
         observations += observation
     }

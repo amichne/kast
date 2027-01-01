@@ -3,7 +3,6 @@ package io.github.amichne.kast.distribution.cli
 import com.github.ajalt.clikt.core.Context
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.InstallationManifest
-import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -190,8 +189,6 @@ internal class OwnedChildSession {
 
     fun cancel(signal: PublicQuerySignal) = owner.cancel(signal)
 
-    fun admitContinuation(): Refinement<Unit, PublicQuerySignal> = owner.admitContinuation()
-
     fun run(
         command: List<String>,
         directory: Path,
@@ -234,15 +231,6 @@ private sealed interface PublicQueryChildState {
 
 private class PublicQueryChildOwner {
     private var state: PublicQueryChildState = PublicQueryChildState.Pending
-
-    @Synchronized
-    fun admitContinuation(): Refinement<Unit, PublicQuerySignal> =
-        when (val current = state) {
-            is PublicQueryChildState.Cancelled -> Refinement.Rejected(current.signal)
-            PublicQueryChildState.Pending,
-            PublicQueryChildState.Reaped,
-            is PublicQueryChildState.Running -> Refinement.Refined(Unit)
-        }
 
     fun run(
         output: OwnedChildOutput,

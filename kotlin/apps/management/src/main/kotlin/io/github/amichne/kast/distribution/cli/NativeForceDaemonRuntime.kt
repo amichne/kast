@@ -169,8 +169,6 @@ internal object NativeForceDaemonRuntime : ForceDaemonRuntime {
         allowance: Duration,
         observe: (ResetProcessObservation) -> Unit,
     ): LifecycleProcessObservation = NativeResetProcessRetirement.retireCapturedObserved(process, allowance, observe)
-
-    private const val SERVICE_ABSENT = 113
 }
 
 private sealed interface NativeResetSnapshot {

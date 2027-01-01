@@ -1,8 +1,6 @@
 package io.github.amichne.kast.query.contract
 
-import io.github.amichne.kast.relation.contract.BoundaryModel
 import io.github.amichne.kast.relation.contract.ConsumerRepresentationEvidence
-import io.github.amichne.kast.relation.contract.RepresentationRule
 import io.github.amichne.kast.relation.contract.ValueSiteRoleClaim
 import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -131,15 +129,6 @@ internal fun QueryImpactReadRejection.storageBytes(g: QueryImpactRetainedGraph):
                 }
             )
     }
-
-/** Full detached checkpoint prefix charge, independent of any terminal claim. */
-fun QueryImpactStep.retainedStorageBytes(): Long = QueryImpactRetainedGraph().step(this)
-
-fun QueryImpactRepresentation.retainedStorageBytes(): Long = QueryImpactRetainedGraph().representation(this)
-
-fun RepresentationRule.retainedStorageBytes(): Long = QueryImpactRetainedGraph().representationModel(this)
-
-fun BoundaryModel.retainedStorageBytes(): Long = QueryImpactRetainedGraph().boundaryModel(this)
 
 private fun QueryImpactExecutionStop.storageBytes(g: QueryImpactRetainedGraph): Long =
     g.node(this) {

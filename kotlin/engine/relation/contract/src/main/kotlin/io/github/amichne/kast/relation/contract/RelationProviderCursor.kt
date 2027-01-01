@@ -106,16 +106,5 @@ private constructor(
                 RelationProviderPrefixDigest.digest(canonical.toByteArray(StandardCharsets.UTF_8)),
             )
         }
-
-        fun restore(
-            provider: RelationProviderKind,
-            nextPosition: RelationProviderPosition,
-            consumedPrefixDigest: RelationProviderPrefixDigest,
-        ): RelationProviderCursor =
-            RelationProviderCursor(
-                provider,
-                nextPosition,
-                consumedPrefixDigest,
-            )
     }
 }

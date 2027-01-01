@@ -450,7 +450,6 @@ kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ReviewedInputCorrespondence.kt	ASSUMES_TYPE	1
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ReviewedStringListInput.kt	DISCARDS_REASON	2
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ReviewedTransferAdmission.kt	DISCARDS_REASON	1
-kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueCallBinding.kt	DISCARDS_REASON	2
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueCallbackCallRoute.kt	DISCARDS_REASON	3
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlowProofSharing.kt	DISCARDS_REASON	2
 kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlowStep.kt	ASSUMES_TYPE	7

@@ -83,22 +83,6 @@ private constructor(
                 )
             )
         }
-
-        /** Restores decoded checkpoint authority only when its deterministic digest is exact. */
-        fun restore(
-            plan: TraversalPlan,
-            checkpoint: TraversalCheckpoint,
-            fingerprint: TraversalContinuationFingerprint,
-        ): Refinement<TraversalContinuation, TraversalContinuationFailure> =
-            when (val issued = issue(plan, checkpoint)) {
-                is Refinement.Rejected -> issued
-                is Refinement.Refined ->
-                    if (issued.value.fingerprint == fingerprint) {
-                        issued
-                    } else {
-                        Refinement.Rejected(TraversalContinuationFailure.INTEGRITY_MISMATCH)
-                    }
-            }
     }
 }
 

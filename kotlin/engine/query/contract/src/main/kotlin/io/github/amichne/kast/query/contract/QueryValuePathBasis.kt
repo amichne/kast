@@ -232,13 +232,6 @@ internal fun QueryImpactLedger.hasForeignBasis(lease: SemanticReadAuthority): Bo
         observations.any { it.hasForeignBasis(lease) } ||
         paths.any { it.hasForeignBasis(lease) }
 
-internal fun BoundaryModel.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
-    source.site.hasForeignBasis(lease) ||
-        when (this) {
-            is BoundaryModel.Continuation -> target.site.hasForeignBasis(lease)
-            is BoundaryModel.Terminal -> false
-        }
-
 internal fun ValueFlowStep.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
     source.hasForeignBasis(lease) ||
         domain.subject.lease != lease ||

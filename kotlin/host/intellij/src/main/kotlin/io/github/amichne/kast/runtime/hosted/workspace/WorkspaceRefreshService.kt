@@ -276,9 +276,6 @@ internal class WorkspaceRefreshService(
     }
 
     @Synchronized
-    fun contains(id: WorkspaceRefreshRequestId): Boolean = entries.containsKey(WorkspaceRefreshWaiter.Explicit(id))
-
-    @Synchronized
     fun deadlineTiming(id: WorkspaceRefreshRequestId): WorkspacePreparationTiming? =
         entries[WorkspaceRefreshWaiter.Explicit(id)]?.deadlineTiming
 
