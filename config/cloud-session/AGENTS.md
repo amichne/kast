@@ -41,7 +41,7 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud ses
 
 - All commands of a Claude session share one limit, below the machine's memory: 13.4 GiB on the 16 GiB machine. `free` shows the machine. Read the limit in `memory.limit_in_bytes` of the memory control group that `/proc/self/cgroup` names.
 - Setup writes the Gradle limit of the profile between `# Kast memory limit` lines in `~/.gradle/gradle.properties`. Without those lines, each Gradle daemon takes the larger default of `gradle.properties`. Run setup again before a build.
-- In a Claude session, `./gradlew` and the Gradle import of Kast use one daemon. Setup writes the Java that Kast names for its import, the locale and the trust store into `~/.gradle/gradle.properties`. A command with `-Dorg.gradle.jvmargs` or `-Dorg.gradle.java.home` starts a second daemon.
+- In a Claude session, `./gradlew` and the Gradle import of Kast use one daemon. Setup writes the locale, the trust store and the link `~/.local/share/kast-tools/gradle-java` into `~/.gradle/gradle.properties`. The link names the Java of the import. That file is an input of the imported model, so change the link and not the file: after a change of its bytes, each new session imports the build again. A command with `-Dorg.gradle.jvmargs` or `-Dorg.gradle.java.home` starts a second daemon.
 - An idle Gradle daemon keeps the memory of its largest build. Run `./gradlew --stop` before work that needs the memory, such as many Host queries at once.
 
 ## Trust boundaries

@@ -506,7 +506,8 @@ class GradleDaemonIdentityTest(unittest.TestCase):
         profile = self.home / ".config/kast/environment.sh"
         profile.parent.mkdir(parents=True)
         profile.write_text("export JAVA_HOME=/opt/java\n")
-        self.imported: Path = self.home / "store/shared/jdks/content"
+        self.link: Path = self.home / ".local/share/kast-tools/gradle-java"
+        self.imported: Path = self.home / ".local/share/kast-workspaces/shared/jdks/content"
         (self.imported / "bin").mkdir(parents=True)
         (self.imported / "bin/java").touch(mode=0o755)
 
@@ -548,7 +549,7 @@ class GradleDaemonIdentityTest(unittest.TestCase):
                     self.only("org.gradle.jvmargs"),
                 )
                 self.assertTrue(self.properties.read_text().startswith(store))
-                self.assertEqual(self.only("org.gradle.java.home"), "/opt/java")
+                self.assertEqual(self.gradle_java(), "/opt/java")
 
     def test_a_gradle_home_without_a_trust_store_names_only_the_locale(self) -> None:
         result = self.run_tools("properties")
@@ -563,14 +564,27 @@ class GradleDaemonIdentityTest(unittest.TestCase):
         self.assertIn("TRUST_STORE_PATH", result.stderr)
         self.assertNotIn("org.gradle.jvmargs", self.properties.read_text())
 
-    def test_gradle_keeps_the_java_of_the_import_while_that_java_exists(self) -> None:
+    def gradle_java(self) -> str:
+        """The properties name one link, and the link names the Java."""
+        self.assertEqual(self.only("org.gradle.java.home"), str(self.link))
+        return os.readlink(self.link)
+
+    def test_the_java_of_the_import_changes_no_byte_of_the_properties(self) -> None:
+        self.assertEqual(self.run_tools("properties").returncode, 0)
+        self.assertEqual(self.gradle_java(), "/opt/java")
+        # The bytes are an input of the imported model. Other bytes make each new session import the build again.
+        before = self.properties.read_bytes()
         result = self.run_tools("java", str(self.imported))
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.only("org.gradle.java.home"), str(self.imported))
-        self.assertTrue(self.only("org.gradle.jvmargs").endswith(self.LOCALE))
+        self.assertEqual(self.gradle_java(), str(self.imported))
+        self.assertEqual(self.properties.read_bytes(), before)
         # The preparation of the tools writes the properties again.
         self.assertEqual(self.run_tools("properties").returncode, 0)
-        self.assertEqual(self.only("org.gradle.java.home"), str(self.imported))
+        self.assertEqual(self.gradle_java(), str(self.imported))
+        self.assertEqual(self.properties.read_bytes(), before)
+
+    def test_gradle_returns_to_the_java_of_the_tools_when_the_java_of_the_import_is_gone(self) -> None:
+        self.assertEqual(self.run_tools("java", str(self.imported)).returncode, 0)
         self.assertNotIn("GRADLE_JAVA_GONE", self.run_tools("resume").stderr)
         # A Gradle home that names a Java that is gone starts no build. The check of a session reports it.
         shutil.rmtree(self.imported)
@@ -579,17 +593,19 @@ class GradleDaemonIdentityTest(unittest.TestCase):
         result = self.run_tools("properties")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("GRADLE_JAVA_GONE", result.stderr)
-        self.assertEqual(self.only("org.gradle.java.home"), "/opt/java")
+        self.assertEqual(self.gradle_java(), "/opt/java")
 
     def test_a_path_without_a_java_changes_nothing(self) -> None:
         self.assertEqual(self.run_tools("properties").returncode, 0)
         before = self.properties.read_text()
+        java = self.gradle_java()
         for arguments in (("java", str(self.home / "absent")), ("java",), ("java", "relative/jdk")):
             with self.subTest(arguments=arguments):
                 result = self.run_tools(*arguments)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertRegex(result.stderr, "GRADLE_JAVA_MISSING|USAGE")
                 self.assertEqual(self.properties.read_text(), before)
+                self.assertEqual(self.gradle_java(), java)
 
 
 if __name__ == "__main__":
