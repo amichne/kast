@@ -6,6 +6,7 @@ import io.github.amichne.kast.distribution.managed.InstalledHostPluginTarget
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeHostCapabilitySet
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -333,13 +334,8 @@ private fun validApplicationContract(contract: ApplicationHostedContract): Boole
             !Regex("[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*\\.v[1-9][0-9]*").matches(contract.runtimeProtocolIdentity)
     )
         return false
-    if (
-        contract.capabilities.isEmpty() ||
-            contract.capabilities.size > HOSTED_APPLICATION_CAPABILITIES.size ||
-            contract.capabilities.distinct() != contract.capabilities
-    )
-        return false
-    return contract.capabilities.all { it in HOSTED_APPLICATION_CAPABILITIES } &&
+    return contract.capabilities.isNotEmpty() &&
+        IdeHostCapabilitySet.parse(contract.capabilities) is Refinement.Refined &&
         listOf(contract.operationRegistryDigest, contract.wireSchemaDigest).all {
             Regex("sha256:[0-9a-f]{64}").matches(it)
         }
@@ -353,16 +349,3 @@ private fun unavailable(reason: ApplicationHostFailure, step: PassiveHostStep = 
 private const val MAXIMUM_APPLICATION_DESCRIPTOR_BYTES = 65_536L
 private const val SOURCE_REVISION_LENGTH = 40
 private const val APPLICATION_ENDPOINT_PROTOCOL = 3
-private val HOSTED_APPLICATION_CAPABILITIES =
-    setOf(
-        "workspace.lifecycle",
-        "query.run",
-        "source.read",
-        "diagnostic.check",
-        "declared-effects.check",
-        "call-replacement.plan",
-        "change.plan",
-        "change.apply",
-        "change.recover",
-        "change.restore",
-    )
