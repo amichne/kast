@@ -16,8 +16,9 @@ packages() {
   local name attempt
   local -a missing=() elevate=()
   [[ $(uname -sm) == 'Linux x86_64' ]] || fail "UNSUPPORTED_PLATFORM: expected Linux x86-64"
+  # The tool suites of experiments/answer-truth confine each session with bubblewrap, and the Gradle build runs them.
   for name in ca-certificates curl git jq procps python3 unzip zip xz-utils build-essential zlib1g-dev \
-              pkg-config shellcheck sudo util-linux tar gzip coreutils; do
+              pkg-config shellcheck sudo util-linux tar gzip coreutils bubblewrap; do
     if [[ $(dpkg-query -W -f='${Status}' "$name" 2>/dev/null || true) != 'install ok installed' ]]; then
       missing+=("$name")
     fi
