@@ -253,7 +253,6 @@
     <ID>NamedArguments:ReviewedSelectionLedgerFixture.kt:ReviewedSelectionLedgerFixture$fromCompiler( owner, ValueArgumentPosition.parse(0).componentValue(), SymbolDiscoveryCandidateName.parse("element").componentValue(), componentRange(41, 42), ValueExecutionOwner.reviewedCallback(binding), )</ID>
     <ID>NamedArguments:ReviewedSelectionLedgerFixture.kt:ReviewedSelectionLedgerFixture$fromCompiler( owner, componentRange(30, 35), ValueRole.Receiver(invocation, ValueReceiverKind.EXTENSION), valuePath = if (whole) ValueAccessPath.Whole else ValueAccessPath.fromSegments(listOf(ValuePathSegment.Element) + components.suffix.segments) .componentValue(), )</ID>
     <ID>NamedArguments:ReviewedSelectionLedgerFixture.kt:ReviewedSelectionLedgerFixture$fromCompiler( owner, componentRange(50, 60), ValueRole.Return, ValueExecutionOwner.reviewedCallback(nonNull), valuePath = components.suffix, )</ID>
-    <ID>UnusedPrivateFunction:QueryPlanCompilerTest.kt:QueryPlanCompilerTest$private fun bindingName: QueryBindingName</ID>
     <ID>UseCheckOrError:QueryPresentationExecutionTest.kt:QueryPresentationExecutionTest$throw IllegalStateException("scripted evaluation failure")</ID>
   </CurrentIssues>
 </SmellBaseline>

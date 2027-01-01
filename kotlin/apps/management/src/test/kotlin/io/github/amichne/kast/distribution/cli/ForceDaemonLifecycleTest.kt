@@ -207,6 +207,5 @@ class ForceDaemonLifecycleTest {
 
     companion object {
         private const val DAEMON_MAIN = "io.github.amichne.kast.cli.KastDaemonMain"
-        private const val GENERATION = "12345678-1234-1234-1234-123456789abc"
     }
 }
