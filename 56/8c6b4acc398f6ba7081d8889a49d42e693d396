@@ -1,0 +1,1 @@
+{"version":4,"files":{"config/detekt/baselines/relation/intellij/baseline-main.xml":{"blob":"b4103c457a628a8387690649e750ac4181e8eabc","ranges":[{"start":1,"end":353,"author":"untracked"}]},"config/detekt/baselines/relation/intellij/baseline-test.xml":{"blob":"2531f1963549a3e0d57c1f879f20ac50a05d4d71","ranges":[{"start":1,"end":214,"author":"untracked"}]}},"sessions":{}}
