@@ -1,6 +1,7 @@
 """Check the bytecode call-site oracle against compiled Kotlin and expectations derived by hand.
 
-`oracle-sample` holds a small Kotlin source tree, its `javap` output and the call sites of each declaration. To compile it
+`fixtures/callsite-oracle` holds a small Kotlin source tree, its `javap` output and the call sites of each declaration.
+To compile it
 again, run `kotlinc src/sample/*.kt -d out` with kotlinc 2.4.21 and JDK 25, then
 `cd out && javap -c -l -p -s $(find sample -name '*.class' | sort) > ../javap.txt`. `expected.json` comes from the source
 text, and `javap` gave only the descriptors and the lines of calls that span lines. A call through a synthetic `access$`
@@ -33,7 +34,7 @@ from callsite_oracle import (
     source_debug_extension,
 )
 
-SAMPLE = Path(__file__).resolve().parent / "oracle-sample"
+SAMPLE = Path(__file__).resolve().parents[2] / "fixtures/callsite-oracle"
 # A plain `kotlinc` build names its module `main`, which suffixes `internal` members.
 MODULE = "main"
 

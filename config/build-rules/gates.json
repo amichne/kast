@@ -172,10 +172,6 @@
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/callArgumentPosition/anonymousFun.kt",
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/callArgumentPosition/defaultArg.kt",
     "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/contextSensitiveResolution/contracts.kt",
-    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/lambdaParameters.kt",
-    "experiments/answer-truth/oracle-sample/src/sample/Formatter.kt",
-    "experiments/answer-truth/oracle-sample/src/sample/Main.kt",
-    "experiments/answer-truth/oracle-sample/src/sample/Shapes.kt",
-    "experiments/answer-truth/oracle-sample/src/sample/Util.kt"
+    "config/kotlin-semantic-coverage/upstream/fixtures/allByPsi/lambdaParameters.kt"
   ]
 }
