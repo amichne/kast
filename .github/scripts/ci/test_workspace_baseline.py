@@ -18,6 +18,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -54,6 +55,16 @@ INPUTS = {
 
 def digest(content: bytes) -> str:
     return "sha256:" + hashlib.sha256(content).hexdigest()
+
+
+def members(*files: tuple[str, bytes]) -> bytes:
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as archive:
+        for name, content in files:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(content)
+            archive.addfile(entry, io.BytesIO(content))
+    return raw.getvalue()
 
 
 def tag(letter: str) -> str:
@@ -463,25 +474,74 @@ class LayoutTest(unittest.TestCase):
             publication.scan(annotated, secret)
         self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
 
+    def test_a_damaged_part_does_not_hide_the_parts_after_it(self) -> None:
+        secret = "kast-planted-1234"
+
+        def layer(name: str, content: bytes) -> bytes:
+            return gzip.compress(members((name, content)))
+
+        def jar(first: int, change: Callable[[bytearray], None], name: str = "b.class") -> bytes:
+            """Two entries. The change damages the first one."""
+            raw = io.BytesIO()
+            with zipfile.ZipFile(raw, "w") as archive:
+                archive.writestr("a.class", b"library", compress_type=first)
+                archive.writestr(name, secret, compress_type=zipfile.ZIP_DEFLATED)
+            content = bytearray(raw.getvalue())
+            change(content)
+            return bytes(content)
+
+        def encrypt(content: bytearray) -> None:
+            content[6] |= 1
+            content[content.index(b"PK\x01\x02") + 8] |= 1
+
+        def spoil(content: bytearray) -> None:
+            content[content.index(b"library")] ^= 1
+
+        def method(content: bytearray) -> None:
+            content[8] = content[content.index(b"PK\x01\x02") + 10] = 9
+
+        packed = gzip.compress(b"x" * 600 + secret.encode() * 40)
+        cases = {
+            "encrypted": jar(zipfile.ZIP_STORED, encrypt),
+            "checksum": jar(zipfile.ZIP_STORED, spoil),
+            "method": jar(zipfile.ZIP_STORED, method),
+            "bzip2": jar(zipfile.ZIP_BZIP2, lambda content: None),
+            "download": jar(zipfile.ZIP_STORED, lambda content: None, name="wrapper/dists/b.class"),
+            "text after gzip": packed + b"junk",
+            "cut gzip": packed[:-4],
+        }
+        for name, content in cases.items():
+            with self.subTest(name=name), self.assertRaises(Rejection) as caught:
+                publication.scan(self.layout(name, NEW, "/root/store", layer("caches/a.jar", content)), secret)
+            self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+        unnamed = jar(zipfile.ZIP_STORED, encrypt).replace(secret.encode(), b"").replace(b"a.class", b"\xff.class")
+        unnamed = bytearray(unnamed)
+        unnamed[7] |= 8
+        unnamed[unnamed.index(b"PK\x01\x02") + 9] |= 8
+        result = publication.scan(self.layout("name", NEW, "/root/store", layer("a.jar", bytes(unnamed))), "other-5678")
+        self.assertEqual(result.unread, 1)
+
     def test_a_damaged_layer_is_not_a_clean_one(self) -> None:
-        layer = gzip.compress(b"x" * 4096)[:-12]
-        with self.assertRaises(Rejection) as caught:
-            publication.scan(self.layout("cut", NEW, "/root/store", layer), "kast-planted-1234")
-        self.assertEqual(caught.exception.failure, Failure.LAYOUT_INVALID)
+        whole = members(("a", b"first"), ("b", b"second"))
+        header = bytearray(whole)
+        header[1024 + 148] ^= 1
+        for name, layer in {
+            "compression": gzip.compress(whole)[:-12],
+            "second member": gzip.compress(whole[:1024]),
+            "second header": gzip.compress(bytes(header)),
+            "without compression": bytes(header),
+        }.items():
+            with self.subTest(name=name), self.assertRaises(Rejection) as caught:
+                publication.scan(self.layout(name, NEW, "/root/store", layer), "kast-planted-1234")
+            self.assertEqual(caught.exception.failure, Failure.LAYOUT_INVALID)
 
     def test_a_zip_file_near_the_end_of_a_layer_does_not_hide_the_layer(self) -> None:
         secret = "kast-planted-1234"
         inner = io.BytesIO()
         with zipfile.ZipFile(inner, "w") as archive:
             archive.writestr("a.class", b"library")
-        raw = io.BytesIO()
-        with tarfile.open(fileobj=raw, mode="w") as archive:
-            for name, content in (("gradle.properties", secret.encode()), ("caches/a.jar", inner.getvalue())):
-                entry = tarfile.TarInfo(name)
-                entry.size = len(content)
-                archive.addfile(entry, io.BytesIO(content))
         # A compressor stores bytes that it cannot compress, so the end record of the ZIP file stays visible.
-        layer = gzip.compress(raw.getvalue(), 0)
+        layer = gzip.compress(members(("gradle.properties", secret.encode()), ("caches/a.jar", inner.getvalue())), 0)
         path = self.layout("stored", NEW, "/root/store", layer)
         self.assertTrue(zipfile.is_zipfile(path / "blobs/sha256" / digest(layer)[7:]))
         with self.assertRaises(Rejection) as caught:
