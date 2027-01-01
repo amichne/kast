@@ -387,20 +387,24 @@ def candidates(classes: dict[str, ClassFile], files: list[str]) -> list[Declarat
     declared = {file: declarations(content) for file, content in lines.items()}
     found: set[Declaration] = set()
 
-    def locate(item: ClassFile, kind: str, name: str, line: int) -> None:
+    def locate(item: ClassFile, kind: str, name: str, line: int) -> bool:
+        located = False
         for file in sources[item.source]:
             if file.startswith(item.module + "/src/"):
                 hits = declared[file].get((kind, name), [])
                 # The first line of code is at the declaration or below it. A class has no such line.
                 nearest = [at for at in hits if at <= line + 1][-1:] if line else hits if len(hits) == 1 else []
                 found.update(Declaration(file, at, name) for at in nearest)
+                located = located or bool(hits)
+        return located
 
     for item in classes.values():
         simple = item.name.rsplit("/", 1)[1].split("$")
         if item.name not in live_classes:
-            if all(part[:1].isupper() for part in simple) and simple[-1] != "Companion":
-                locate(item, "class", simple[-1], 0)
-            continue
+            named = all(part[:1].isupper() for part in simple) and simple[-1] != "Companion"
+            # The class file of a Kotlin file has no declaration, so its functions are the candidates.
+            if not named or locate(item, "class", simple[-1], 0) or len(simple) > 1:
+                continue
         for method in item.methods:
             name = re.sub(r"-[\w-]{7}$", "", method.member.name).split("$")[0]
             if method.member in live or method.access & SYNTHETIC or GENERATED.fullmatch(method.member.name):
@@ -460,29 +464,44 @@ def prove(declaration: Declaration) -> Proof:
 
 
 def close(proofs: Iterable[Proof], accepted: Callable[[str], bool]) -> dict[Declaration, int]:
-    """Each declaration whose uses are all accepted, in itself, or in a declaration of an earlier wave."""
-    found: dict[Declaration, int] = {}
-    spans: dict[str, list[range]] = defaultdict(list)
-    open_proofs, wave = [proof for proof in proofs if proof.complete], 0
-    while True:
-        wave += 1
-        ready = [
-            proof
-            for proof in open_proofs
-            if all(
-                accepted(file)
-                or file == proof.declaration.file
-                and line in proof.span
-                or any(line in span for span in spans[file])
-                for file, line in proof.uses
-            )
-        ]
-        if not ready:
-            return found
-        for proof in ready:
-            found[proof.declaration] = wave
+    """Each declaration whose uses are all accepted or in this same set, with the wave in which it can go.
+
+    The set is the largest one, so a cycle that nothing else enters is in it. Such a cycle has no first member:
+    it goes in one wave, with all that is left below it.
+    """
+    left = [proof for proof in proofs if proof.complete]
+
+    def covered(proof: Proof, spans: dict[str, list[range]]) -> bool:
+        return all(
+            accepted(file)
+            or (file == proof.declaration.file and line in proof.span)
+            or any(line in span for span in spans[file])
+            for file, line in proof.uses
+        )
+
+    def spans_of(group: Iterable[Proof]) -> dict[str, list[range]]:
+        spans: dict[str, list[range]] = defaultdict(list)
+        for proof in group:
             spans[proof.declaration.file].append(proof.span)
-        open_proofs = [proof for proof in open_proofs if proof.declaration not in found]
+        return spans
+
+    while True:
+        spans = spans_of(left)
+        kept = [proof for proof in left if covered(proof, spans)]
+        if len(kept) == len(left):
+            break
+        left = kept
+    found: dict[Declaration, int] = {}
+    gone: list[Proof] = []
+    wave = 0
+    while left:
+        wave += 1
+        spans = spans_of(gone)
+        ready = [proof for proof in left if covered(proof, spans)] or left
+        found.update((proof.declaration, wave) for proof in ready)
+        gone += ready
+        left = [proof for proof in left if proof.declaration not in found]
+    return found
 
 
 def classify(proofs: list[Proof]) -> list[tuple[State, int, Declaration]]:
