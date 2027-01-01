@@ -400,7 +400,7 @@
     "newest-record-only": {
       "symbol experiments/evidence/evidence.py::accept": {
         "algorithm": "sha256",
-        "sha256": "ba54a004a0a8fa2cc2272b01c896d0973a6ea9d6c67190a5fda2a18198c86575"
+        "sha256": "d751c886af3c3054d8be2446f13c8c830dbf566477a7783e57a9cc3e83543a52"
       },
       "symbol experiments/evidence/evidence.py::read_experiment": {
         "algorithm": "sha256",

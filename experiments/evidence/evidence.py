@@ -22,7 +22,9 @@ import io
 import json
 import math
 import re
+import shutil
 import sys
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum, unique
@@ -356,6 +358,8 @@ def _paired_share(rows: Sequence[Row], measure: PairedShare) -> PairedShareResul
 
 def _paired_ratio(rows: Sequence[Row], measure: PairedRatio) -> PairedRatioResult:
     values = [(float(row[measure.treatment]), float(row[measure.baseline])) for row in rows]
+    if not all(math.isfinite(value) and value > 0 for pair in values for value in pair):
+        raise EvidenceError(f"NOT_A_RATIO: {measure.treatment} and {measure.baseline} must be more than zero in each row")
     ratios = [mine / base for mine, base in values]
     interval = exact.median_interval(ratios)
     match interval:
@@ -569,10 +573,8 @@ def accept(root: Path, id_: str, observations: Path, run: Run, plan: str, reposi
     path = root / id_ / "experiment.json"
     if not path.is_file():
         raise EvidenceError(f"UNKNOWN_EXPERIMENT: {id_}; write its experiment.json first")
-    before = path.read_text(encoding="utf-8")
     rows = observations.read_text(encoding="utf-8")
-    kept = (root / id_ / "observations.tsv").read_text(encoding="utf-8")
-    document = dict(as_object(decode(before, id_), id_))
+    document = dict(as_object(decode(path.read_text(encoding="utf-8"), id_), id_))
     old = as_object(field(document, "run", id_), id_)
     if run.date < text(old, "date", id_):
         raise EvidenceError(f"OLDER_RUN: the kept record is from {text(old, 'date', id_)}")
@@ -582,14 +584,15 @@ def accept(root: Path, id_: str, observations: Path, run: Run, plan: str, reposi
         name: hashlib.sha256((repository / name).read_bytes()).hexdigest() for name in as_object(field(document, "inputs", id_), id_)
     }
     was = values({id_: read_experiment(root / id_)})
-    path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (root / id_ / "observations.tsv").write_text(rows, encoding="utf-8")
-    try:
-        now = values({id_: read_experiment(root / id_)})
-    except (ContractError, EvidenceError, ValueError):
-        path.write_text(before, encoding="utf-8")
-        (root / id_ / "observations.tsv").write_text(kept, encoding="utf-8")
-        raise
+    # Compute the new record in a copy. A failure of any kind then leaves the kept one as it is.
+    with tempfile.TemporaryDirectory() as directory:
+        staged = Path(directory) / id_
+        staged.mkdir()
+        (staged / path.name).write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (staged / "observations.tsv").write_text(rows, encoding="utf-8")
+        now = values({id_: read_experiment(staged)})
+        for name in RECORD_FILES:
+            shutil.copyfile(staged / name, root / id_ / name)
     for key in sorted(was.keys() | now.keys()):
         if was.get(key) != now.get(key):
             print(f"{key}: {was.get(key, 'absent')} -> {now.get(key, 'absent')}")

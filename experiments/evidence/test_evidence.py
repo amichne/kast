@@ -149,6 +149,18 @@ class EvidenceTest(unittest.TestCase):
             evidence.accept(self.copy.root, ID, bad, Run("2027-01-05", "1", "a" * 40, "b" * 40), "c" * 40, self.copy.repository)
         self.assertEqual(kept, (self.copy.root / ID / "observations.tsv").read_text())
 
+    def test_a_record_that_cannot_be_computed_leaves_the_kept_one(self) -> None:
+        directory = self.copy.root / ID
+        kept = {path.name: path.read_text() for path in directory.iterdir()}
+        header, first, *rest = kept["observations.tsv"].splitlines()
+        cells = first.split("\t")
+        cells[header.split("\t").index("source_usd")] = "0"
+        bad = self.copy.repository / "bad.tsv"
+        bad.write_text("\n".join([header, "\t".join(cells), *rest]) + "\n")
+        with self.assertRaisesRegex(EvidenceError, "NOT_A_RATIO"):
+            evidence.accept(self.copy.root, ID, bad, Run("2027-01-05", "1", "a" * 40, "b" * 40), "c" * 40, self.copy.repository)
+        self.assertEqual(kept, {path.name: path.read_text() for path in directory.iterdir()})
+
 
 if __name__ == "__main__":
     unittest.main()
