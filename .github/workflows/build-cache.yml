@@ -17,9 +17,9 @@ jobs:
           bash source/install.sh --version 1.1.0 >/dev/null
           export PATH=$HOME/.local/bin:$PATH
           export KAST_BASELINE=ghcr.io/amichne/kast-kast-baseline@sha256:3a044ab8073eb54f4a1edaceb271340eaa7ca79a587fb437d9aba76aed300103
-          export GRADLE_USER_HOME=$HOME/.local/share/kast-workspaces/shared/gradle
           cd source
           kast workspace prepare --baseline required 2>&1 | tail -40
+          export GRADLE_USER_HOME=$HOME/.local/share/kast-workspaces/shared/gradle
           export JAVA_HOME=$(jq -er .product.runtimeRoot ~/.local/share/kast/management.json)/host/jbr
           C=$GRADLE_USER_HOME/caches/build-cache-1
           size() { echo "MEASURE cache $1 entries=$(find $C -type f | wc -l) kib=$(du -sk $C | cut -f1)"; find $C -type f -size +1000k -printf '%s\n' | sort -rn | head -5 | tr '\n' ' '; echo; }
