@@ -68,12 +68,13 @@ It writes `kast-baseline.json`. Complete it by hand:
 - **`prepare`** names the Gradle tasks of your usual build. An offline build has only what these tasks download, so add `test` if your machines run tests offline. For Kotlin Multiplatform, name the tasks of a target, such as `compileKotlinJvm`. A build with both kinds of modules needs both names.
 - **`readiness`** names one declaration that Kast must find. It proves that the baseline works.
 
+**To save more time, add `"gradleModel": true`.** The baseline then also keeps the result of the Gradle import, so a checkout with the same files doesn’t run the import. That result holds repository addresses, paths and compiler arguments. Check who can read the package first.
+
 <Accordion title="Optional fields">
   | Field | What it does | Without it |
   | --- | --- | --- |
   | `baseline` | Names the baseline that each checkout restores | Nothing is restored |
   | `generate` | Names the tasks that create source files. Each checkout runs them, because a baseline holds no generated source | Nothing runs |
-  | `gradleModel` | Also keeps the result of the Gradle import. A checkout with the same files then skips the import. The model holds repository addresses, paths and compiler arguments, so check who can read the package | The import runs |
   | `hostHeapMib` | Sets the memory for the index, in MiB | The Kast default |
   | `trust` | `digest-pin` accepts only an exact digest. `registry` also accepts a tag | `digest-pin` |
   | `retain` | Sets how many old baselines stay | 5 |
@@ -125,6 +126,19 @@ Commit both files to your default branch. The push starts the first run. If your
 The workflow makes the baseline in a clean container. A second machine restores it, goes offline, builds, and asks for your `readiness` declaration. Only then does the workflow publish. In a pull request it checks and publishes nothing.
 
 You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate` or `readiness`.
+
+<Accordion title="Try it in a pull request first">
+  Without this, the first proof comes after you merge. Add a second trigger below `on:`:
+
+  ```yaml
+  pull_request:
+    paths:
+      - .github/workflows/kast-baseline.yml
+      - kast-baseline.json
+  ```
+
+  The run makes the baseline and checks it on a second machine. It publishes nothing.
+</Accordion>
 
 <Accordion title="Workflow inputs">
   The workflow takes five inputs, and only `kast` is necessary.
@@ -247,8 +261,9 @@ Kast sends the token only to that host. A Claude setup script can’t read these
 
 ## Go back or stop
 
-- **Use an older baseline:** revert the commit that changed the digest. A failed run never changes a published baseline. The workflow deletes old ones, and keeps each that `kast-baseline.json` names on any branch. `retain` sets how many earlier ones stay.
-- **Clean a machine:** run `kast reset`, read what it deletes, then run `kast reset --yes`. Install Kast again.
+- **Use an older baseline:** revert the commit that changed the digest. Each new machine then restores the older one. A failed run never changes a published baseline. The workflow deletes old ones, and keeps each that `kast-baseline.json` names on any branch. `retain` sets how many earlier ones stay.
+- **Change the baseline of a machine that already has one:** the machine keeps its first baseline, and its answers stay complete. To change it, clean the machine, then restore again.
+- **Clean a machine:** run `kast reset` and read what it deletes, which includes the Kast data of your other projects. Then run `kast reset --yes` and install Kast again.
 - **Stop:** delete the workflow, `kast-baseline.json` and the package.
 
 ## Use another CI service
@@ -276,7 +291,8 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
 | `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |
 | `IDE_DISTRIBUTION`, `INDEX_FORMAT` or `UNSUPPORTED_VERSION` | Install the Kast version that the workflow names. |
-| `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast ran here first. Restore on a clean machine. |
+| `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast ran here first, or this machine already has a baseline. [Clean it](#go-back-or-stop) if you need the new one. |
 | `UNPINNED` | Add `@sha256:DIGEST` to the reference. |
 | `ACCESS_DENIED` | [Give Kast a token](#use-a-private-package). |
+| `UNREACHABLE` | The registry didn’t answer. Kast continues without the baseline. With `--baseline required` it stops: check the network, then run the command again. |
 | `NOT_FOUND` | Use the digest of a newer run. |
