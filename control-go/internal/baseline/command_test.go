@@ -424,6 +424,36 @@ func TestAWorkspaceWithoutTheRestoredIndexIsNamed(t *testing.T) {
 	}
 }
 
+func TestAPreparationNamesTheJavaOfTheGradleImport(t *testing.T) {
+	f := newFixture(t)
+	var ran []string
+	ready(f, &ran)
+	f.product.workspace.JavaHome = "/store/runtimes/build/jbr"
+	kast := f.effects.Kast
+	// The first Host publishes the shared copy of its Java, and its Gradle import runs on that copy.
+	f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+		if arguments[0] == "workspace" {
+			f.product.workspace.JavaHome = "/store/shared/jdks/content"
+		}
+		return kast(ctx, variables, out, arguments...)
+	}
+	var out bytes.Buffer
+	f.out, f.json = &out, true
+	if err := f.showPreparation(t.Context(), options{mode: "required", from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	var result wire.BaselinePreparation
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.JavaHome != "/store/shared/jdks/content" || result.GradleHome != f.product.workspace.GradleHome {
+		t.Errorf("the document names Java %q and Gradle home %q", result.JavaHome, result.GradleHome)
+	}
+	if !strings.Contains(out.String(), `"javaHome": "/store/shared/jdks/content"`) {
+		t.Errorf("the document is %s", out.String())
+	}
+}
+
 func TestARefusalHasADocumentWithEveryReason(t *testing.T) {
 	f := newFixture(t)
 	f.product.rejections[wire.BaselineComponentKindWorkspaceIndex] =

@@ -93,7 +93,10 @@ data class BaselineWorkspace(
     val storeRoot: String,
     val gradleHome: String,
     val gradleVersion: String,
-    /** The installed Java that runs a Gradle build of the producer. */
+    /**
+     * The installed Java that runs a Gradle build of Kast. It is the home that the Gradle import of the Host uses, once
+     * this machine has that copy, so that one Gradle daemon serves both.
+     */
     val javaHome: String,
     /** Every fact that a restored baseline depends on, as one text. A receipt applies while this text is equal. */
     val machine: String,
@@ -283,13 +286,17 @@ enum class BaselineIndexUse {
     NOT_RESTORED,
 }
 
-/** The result of `kast workspace prepare --json`. [gradleHome] is where a Gradle build finds the restored files. */
+/**
+ * The result of `kast workspace prepare --json`. [gradleHome] is where a Gradle build finds the restored files.
+ * [javaHome] is the Java of the Gradle import of Kast. A build with that home and the same JVM options uses its daemon.
+ */
 @Serializable
 data class BaselinePreparation(
     val schemaVersion: Int,
     val plan: BaselinePlan,
     val index: BaselineIndexUse,
     val gradleHome: String,
+    val javaHome: String,
 )
 
 /** The files of one provider class that the scans of a workspace saw and queued for indexing. */
