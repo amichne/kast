@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import hashlib
 import http.client
 import json
@@ -61,6 +62,8 @@ MAC_HOME = re.compile(r"/Users/Shared/[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 NAME = re.compile(r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*")
 DIRECTORY = re.compile(r"\.|[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*")
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]+")
+# Gradle compresses each entry of its build cache, which would hide a secret in the output of a task.
+TASK_OUTPUT = re.compile(r"caches/build-cache-1/[0-9a-f]{32}")
 
 
 class Failure(StrEnum):
@@ -406,7 +409,12 @@ def contents(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
     with tarfile.open(path, "r|gz") as archive:
         for member in archive:
             file = archive.extractfile(member) if member.isfile() else None
-            if file is not None:
+            if file is None:
+                continue
+            if TASK_OUTPUT.fullmatch(member.name):
+                with gzip.open(file) as output:
+                    yield member.name, cast(IO[bytes], output)
+            else:
                 yield member.name, file
 
 

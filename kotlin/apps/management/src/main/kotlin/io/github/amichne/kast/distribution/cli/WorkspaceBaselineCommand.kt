@@ -185,6 +185,7 @@ private fun BaselineInstallation.settings(policy: BaselinePolicy) =
             readiness = readiness,
             hostHeapMib = if (heapIsSet) 0 else hostHeapMib,
             gradleModel = gradleModel,
+            gradleBuildCache = gradleBuildCache,
         )
     }
 

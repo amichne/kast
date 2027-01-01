@@ -27,6 +27,7 @@ const (
 	Transforms
 	GeneratedJars
 	Jdks
+	BuildCache
 )
 
 // Selection is one component at one Gradle version. Only Select makes a usable one.
@@ -52,6 +53,8 @@ func Select(component Component, gradleVersion string) (Selection, error) {
 		return Selection{component, "caches/" + gradleVersion + "/generated-gradle-jars", gradleVersion}, nil
 	case Jdks:
 		return Selection{component, "jdks", gradleVersion}, nil
+	case BuildCache:
+		return Selection{component, "caches/build-cache-1", gradleVersion}, nil
 	default:
 		return Selection{}, reject(SelectionInvalid, "", "component %d does not exist", component)
 	}
@@ -126,6 +129,10 @@ var omissions = []struct {
 // distributionName is the directory of one released Gradle distribution. The wrapper derives it from the download's name.
 var distributionName = regexp.MustCompile(`^gradle-(.+)-(?:bin|all)$`)
 
+// cacheKey is the name of one entry of the build cache: the digest of the inputs of its task. Beside the entries, Gradle
+// keeps a lock, the time of its last cleanup, and files that it did not finish.
+var cacheKey = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
 // foreign gives the reason why a name directly beneath the root is not part of the component, or nothing. A cache also
 // holds what later Gradle releases, other builds and people put there.
 func (s Selection) foreign(name string) string {
@@ -138,6 +145,10 @@ func (s Selection) foreign(name string) string {
 	case Distribution:
 		if match := distributionName.FindStringSubmatch(first); match == nil || match[1] != s.version {
 			return "it is not the Gradle distribution of the wrapper"
+		}
+	case BuildCache:
+		if !cacheKey.MatchString(s.relative(name)) {
+			return "it is not an entry of the build cache"
 		}
 	case Transforms, GeneratedJars, Jdks:
 	}

@@ -1,14 +1,18 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.cli.BaselineFixture.MANIFEST
+import io.github.amichne.kast.distribution.cli.BaselineFixture.STORAGE
+import io.github.amichne.kast.distribution.cli.BaselineFixture.STORE
+import io.github.amichne.kast.distribution.cli.BaselineFixture.TARGET
+import io.github.amichne.kast.distribution.cli.BaselineFixture.URL
+import io.github.amichne.kast.distribution.cli.BaselineFixture.WITH_BUILD_CACHE
 import io.github.amichne.kast.distribution.contract.GradleLibraryFile
 import io.github.amichne.kast.distribution.contract.GradleLibraryStamps
-import io.github.amichne.kast.distribution.contract.baseline.BaselineBlob
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBuildInputs
 import io.github.amichne.kast.distribution.contract.baseline.BaselineComponentKind
 import io.github.amichne.kast.distribution.contract.baseline.BaselineMismatch
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import io.github.amichne.kast.distribution.contract.baseline.BaselineRejection
-import io.github.amichne.kast.distribution.contract.baseline.BaselineSource
 import io.github.amichne.kast.distribution.contract.baseline.BaselineTrust
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
@@ -67,7 +71,7 @@ class WorkspaceBaselineTest {
     fun `another platform rejects every component`() {
         val rejected =
             rejected(target(index = TARGET.copy(storage = STORAGE.copy(platform = ContainerPlatform.MACOS_ARM64))))
-        assertEquals(BaselineComponentKind.entries.toSet(), rejected.keys)
+        assertEquals(MANIFEST.blobs.map { it.kind }.toSet(), rejected.keys)
         assertTrue(rejected.values.all { BaselineMismatch.PLATFORM in it })
     }
 
@@ -171,70 +175,17 @@ class WorkspaceBaselineTest {
     }
 
     @Test
-    fun `a published manifest of version 1 is valid and holds nothing of version 2`() {
-        val published = checkNotNull(javaClass.getResource("/management/workspace-baseline-v1.json")).readText()
-        assertEquals(null, defect(published))
-        val first = managementJson.decodeFromString<WorkspaceBaselineManifest>(published)
-        val jdks = MANIFEST.blobs.single { it.kind == BaselineComponentKind.GRADLE_JDKS }
-        val mixed =
-            listOf(
-                first.copy(blobs = first.blobs + jdks),
-                first.copy(producer = MANIFEST.producer),
-                first.copy(schemaVersion = WorkspaceBaselineManifest.VERSION),
-            )
-        for (manifest in mixed) {
-            assertEquals(BaselineDefect.MANIFEST_INVALID, defect(managementJson.encodeToString(manifest)))
-        }
-    }
-
-    /** An older Kast cannot compare the checkout, so it must not read such a baseline. */
-    @Test
-    fun `only a baseline with a Gradle model has version 3`() {
-        val document = managementJson.encodeToString(MANIFEST)
-        assertTrue("\"schemaVersion\":2" in document && "gradleModel" !in document, document)
-        val model = MANIFEST.copy(gradleModel = true)
-        assertEquals(BaselineDefect.MANIFEST_INVALID, defect(managementJson.encodeToString(model)))
-        val third = model.copy(schemaVersion = WorkspaceBaselineManifest.version(gradleModel = true))
-        assertTrue("\"schemaVersion\":3" in managementJson.encodeToString(third))
-        assertEquals(null, defect(managementJson.encodeToString(third)))
+    fun `nothing needs the build cache`() {
+        val cache = Path.of("$STORE/shared/gradle/caches/build-cache-1")
         assertEquals(
-            BaselineDefect.MANIFEST_INVALID,
-            defect(managementJson.encodeToString(third.copy(gradleModel = false))),
+            mapOf(BaselineComponentKind.GRADLE_BUILD_CACHE to setOf(BaselineMismatch.TARGET_OCCUPIED)),
+            rejected(target(occupied = setOf(cache)), WITH_BUILD_CACHE),
         )
-    }
-
-    @Test
-    fun `a later version is unsupported and each damaged fact is invalid`() {
-        val document = managementJson.encodeToString(MANIFEST)
         assertEquals(
-            BaselineDefect.UNSUPPORTED_VERSION,
-            defect(document.replace("\"schemaVersion\":2", "\"schemaVersion\":4,\"later\":true")),
+            setOf(BaselineMismatch.GRADLE_VERSION),
+            rejected(target(gradle = GradleWrapper.Undeclared), WITH_BUILD_CACHE)
+                .getValue(BaselineComponentKind.GRADLE_BUILD_CACHE),
         )
-        val damaged =
-            mapOf(
-                "not JSON" to "{",
-                "another kind" to document.replace("KAST_WORKSPACE_BASELINE", "OTHER"),
-                "an unknown field" to document.replaceFirst("{", "{\"later\":true,"),
-                "an unknown component" to document.replace("GRADLE_MODULES", "GRADLE_SECRETS"),
-                "a relative store" to document.replace("\"storeRoot\":\"/root", "\"storeRoot\":\"root"),
-                "a parent in the store" to document.replace("\"storeRoot\":\"/root", "\"storeRoot\":\"/root/.."),
-                "a version that the URL denies" to document.replace("\"version\":\"9.9.4\"", "\"version\":\"9.9.3\""),
-                "no component" to managementJson.encodeToString(MANIFEST.copy(blobs = emptyList())),
-                "a repeated component" to
-                    managementJson.encodeToString(MANIFEST.copy(blobs = MANIFEST.blobs + MANIFEST.blobs.first())),
-                "a short digest" to changedBlob { it.copy(digest = "sha256:ab") },
-                "a negative size" to changedBlob { it.copy(bytes = -1) },
-                "a line break in the source" to
-                    managementJson.encodeToString(
-                        MANIFEST.copy(source = MANIFEST.source.copy(repository = "https://x\nDecision: reuse"))
-                    ),
-                "an escape code in the platform build" to
-                    managementJson.encodeToString(
-                        MANIFEST.copy(storage = MANIFEST.storage.copy(platformBuild = "263\u001b[2K"))
-                    ),
-                "no entries" to changedBlob { it.copy(entries = 0) },
-            )
-        for ((name, text) in damaged) assertEquals(BaselineDefect.MANIFEST_INVALID, defect(text), name)
     }
 
     @Test
@@ -288,17 +239,6 @@ class WorkspaceBaselineTest {
         assertThrows<IOException> { read(LARGE - 1L) }
     }
 
-    private fun changedBlob(change: (BaselineBlob) -> BaselineBlob): String =
-        managementJson.encodeToString(
-            MANIFEST.copy(blobs = listOf(change(MANIFEST.blobs.first())) + MANIFEST.blobs.drop(1))
-        )
-
-    private fun defect(document: String): BaselineDefect? =
-        when (val admitted = admitBaseline(document)) {
-            is Refinement.Rejected -> admitted.failure
-            is Refinement.Refined -> null
-        }
-
     private fun baseline(manifest: WorkspaceBaselineManifest = MANIFEST): AdmittedBaseline =
         when (val admitted = admitBaseline(managementJson.encodeToString(manifest))) {
             is Refinement.Refined -> admitted.value
@@ -330,30 +270,5 @@ class WorkspaceBaselineTest {
 
     private companion object {
         const val LARGE = 100_000
-        const val STORE = "/root/.local/share/kast-workspaces"
-        const val URL = "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip"
-        val STORAGE = IndexStorage(ContainerPlatform.LINUX_X64, "263.8311.190", "a".repeat(64))
-        val TARGET = IndexTarget(STORAGE, Path.of(STORE), Path.of("$STORE/shared/gradle"))
-        val MANIFEST =
-            WorkspaceBaselineManifest(
-                producer = BaselineProducer("1.2.3", "e".repeat(40), javaVersion = "25.0.5"),
-                source = BaselineSource("https://github.com/example/project", "f".repeat(40)),
-                storage = STORAGE,
-                indexFormat = WorkspaceBaselineManifest.INDEX_FORMAT,
-                paths = BaselinePaths(STORE, "$STORE/shared/gradle"),
-                gradle = BaselineGradle("9.9.4", URL),
-                buildInputs = "c".repeat(64),
-                blobs =
-                    BaselineComponentKind.entries.map { kind ->
-                        BaselineBlob(
-                            kind = kind,
-                            digest = "sha256:${"1".repeat(64)}",
-                            bytes = 10,
-                            expandedBytes = 20,
-                            entries = 3,
-                            content = "2".repeat(64),
-                        )
-                    },
-            )
     }
 }
