@@ -65,8 +65,8 @@ run() {
 }
 
 # peers prints each address to which a program of GitHub is connected or tries to connect: the runner (Runner.Listener and
-# Runner.Worker), and the agent of the hosted machine (hosted-compute-agent and provjobd). Without the agent, GitHub lost
-# the Mac in five of five checks of a large Kast baseline.
+# Runner.Worker), and the agent of the hosted machine (hosted-compute-agent and provjobd). Without the agent, GitHub loses
+# the Mac after about seven minutes.
 peers() {
   sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c hosted-compute -c provjobd -Fn |
     sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true
