@@ -161,6 +161,14 @@ class EvidenceTest(unittest.TestCase):
             evidence.accept(self.copy.root, ID, bad, Run("2027-01-05", "1", "a" * 40, "b" * 40), "c" * 40, self.copy.repository)
         self.assertEqual(kept, {path.name: path.read_text() for path in directory.iterdir()})
 
+    def test_a_run_with_only_complete_lists_is_accepted(self) -> None:
+        rows = self.copy.root / "lists-accuracy/observations.tsv"
+        new = self.copy.repository / "new.tsv"
+        new.write_text(rows.read_text().replace("NOT_COMPLETE", "EXACT"))
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            evidence.accept(self.copy.root, "lists-accuracy", new, Run("2027-01-05", "1", "a" * 40, "b" * 40), "none", self.copy.repository)
+        self.assertIn("lists-accuracy.not-complete.hits: 695 -> 0", printed.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -54,12 +54,7 @@
           "NOT_COMPLETE_WRONG_ROW"
         ]
       },
-      "among": {
-        "grade": [
-          "NOT_COMPLETE",
-          "NOT_COMPLETE_WRONG_ROW"
-        ]
-      }
+      "among": {}
     }
   }
 }
