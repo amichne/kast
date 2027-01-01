@@ -30,7 +30,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+import zlib
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -62,8 +63,23 @@ MAC_HOME = re.compile(r"/Users/Shared/[A-Za-z0-9][A-Za-z0-9_-]{0,31}")
 NAME = re.compile(r"[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:\.|_|__|-+)[a-z0-9]+)*)*")
 DIRECTORY = re.compile(r"\.|[A-Za-z0-9_][A-Za-z0-9._-]*(?:/[A-Za-z0-9_][A-Za-z0-9._-]*)*")
 PACKAGE = re.compile(r"[a-z0-9][a-z0-9+.-]+")
-# Gradle compresses each entry of its build cache, which would hide a secret in the output of a task.
-TASK_OUTPUT = re.compile(r"caches/build-cache-1/[0-9a-f]{32}")
+# A class in a JAR in a task output is five deep, because a compressed tar is two levels: layer, output, JAR.
+PACKED = 6
+SPOOLED = 64 << 20
+DOWNLOADS = ("caches/modules-2/files-2.1/", "wrapper/dists/")
+# The ZIP methods of a JAR. The modules for the others raise an OSError for damaged bytes, as a full disk does.
+JAR_METHODS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+# What the archive modules raise for bytes that only look like an archive, or that need a password.
+UNREADABLE = (
+    zipfile.BadZipFile,
+    tarfile.TarError,
+    EOFError,
+    zlib.error,
+    gzip.BadGzipFile,
+    NotImplementedError,
+    RuntimeError,
+    UnicodeDecodeError,
+)
 
 
 class Failure(StrEnum):
@@ -391,56 +407,175 @@ def merge(sources: Sequence[Path], target: Path, revision: str, layouts: Sequenc
     return digest
 
 
-def contents(path: Path) -> Iterator[tuple[str, IO[bytes]]]:
-    """Each file in one blob. A blob that is no archive is a document, and is read as it is."""
-    # The first bytes decide. A tar can hold a ZIP file near its end, and zipfile.is_zipfile then takes it for one.
-    with path.open("rb") as probe:
-        start = probe.read(4)
-    if start == b"PK\x03\x04":
-        with zipfile.ZipFile(path) as archive:
-            for entry in archive.infolist():
-                with archive.open(entry) as file:
-                    yield entry.filename, file
-        return
-    if start[:2] != b"\x1f\x8b":
-        with path.open("rb") as file:
-            yield path.name, file
-        return
-    with tarfile.open(path, "r|gz") as archive:
-        for member in archive:
-            file = archive.extractfile(member) if member.isfile() else None
-            if file is None:
-                continue
-            if TASK_OUTPUT.fullmatch(member.name):
-                with gzip.open(file) as output:
-                    yield member.name, cast(IO[bytes], output)
-            else:
-                yield member.name, file
+class Form(StrEnum):
+    """How a file packs others."""
+
+    PLAIN = "plain"
+    ZIP = "zip"
+    TAR = "tar"
+    COMPRESSED = "compressed"
 
 
-def holds(file: IO[bytes], secret: bytes) -> bool:
-    tail = b""
-    while piece := file.read(1 << 20):
-        if secret in tail + piece:
-            return True
-        tail = piece[-len(secret) :]
-    return False
+def form(head: bytes) -> Form:
+    """The first bytes decide. A tar can hold a ZIP file near its end, and zipfile.is_zipfile then takes it for one."""
+    if head[:4] == b"PK\x03\x04":
+        return Form.ZIP
+    if head[:2] == b"\x1f\x8b":
+        return Form.COMPRESSED
+    return Form.TAR if head[257:262] == b"ustar" else Form.PLAIN
 
 
-def scan(directory: Path, secret: str) -> int:
-    """Look for the planted secret in the name and bytes of each file. Return the number of files."""
+class Place(StrEnum):
+    """Where the scan is. A damaged layer is an error. A build can write a file that only looks like an archive."""
+
+    LAYER = "layer"
+    MEMBER = "member"
+    PACKED = "packed"
+
+
+def inside(place: Place, kind: Form) -> Place:
+    """A layer stays a layer when it is unpacked from its compression. A name in a member is no path of the machine."""
+    match place:
+        case Place.LAYER:
+            return Place.LAYER if kind is Form.COMPRESSED else Place.MEMBER
+        case Place.MEMBER | Place.PACKED:
+            return Place.PACKED
+
+
+class Unpacked:
+    """Gives all bytes before the damage in a gzip file, and raises only after them."""
+
+    def __init__(self, source: gzip.GzipFile) -> None:
+        self._source = source
+
+    def read(self, size: int) -> bytes:
+        found = b""
+        while len(found) < size:
+            try:
+                piece = self._source.read1(size - len(found))
+            except UNREADABLE:
+                if not found:
+                    raise
+                # The next read meets the same damage.
+                return found
+            if not piece:
+                break
+            found += piece
+        return found
+
+
+def traces(secret: str) -> tuple[bytes, ...]:
+    """The bytes that show the secret, also within a longer text that Base64 encodes, such as USER:SECRET."""
+    found = [secret.encode()]
+    for before in range(3):
+        for encode in (base64.standard_b64encode, base64.urlsafe_b64encode):
+            encoded = encode(b"\0" * before + secret.encode())
+            # The first and the last characters also depend on the bytes around the secret.
+            found.append(encoded[-(-before * 8 // 6) : (before + len(secret)) * 8 // 6])
+    return tuple(dict.fromkeys(found))
+
+
+class Source(Protocol):
+    def read(self, size: int, /) -> bytes: ...
+
+
+class Scan:
+    """Looks for a secret in the name and the bytes of each file, and in the files that it packs."""
+
+    def __init__(self, secret: str) -> None:
+        self._traces = traces(secret)
+        self._longest = max(map(len, self._traces))
+        self.files = 0
+        self.unread = 0
+        """Archives, and entries of one, that did not open to their end. The raw bytes of the archive were read."""
+        self.found: list[str] = []
+
+    def named(self, name: str, *also: str) -> None:
+        if any(trace in text.encode(errors="surrogateescape") for text in (name, *also) for trace in self._traces):
+            self.found.append(name)
+
+    def file(self, name: str, source: Source, depth: int = 0, place: Place = Place.LAYER) -> None:
+        self.files += 1
+        self.named(name)
+        head = source.read(512)
+        kind = form(head)
+        # A download has no file that the build of this run wrote.
+        download = place is Place.MEMBER and name.startswith(DOWNLOADS)
+        if kind is Form.PLAIN or depth == PACKED or download:
+            self._bytes(name, head, source, None)
+            return
+        with tempfile.SpooledTemporaryFile(max_size=SPOOLED) as spooled:
+            copy = cast(IO[bytes], spooled)
+            self._bytes(name, head, source, copy)
+            _ = copy.seek(0)
+            try:
+                self._packed(name, kind, copy, depth + 1, inside(place, kind))
+            except UNREADABLE as problem:
+                if place is Place.LAYER:
+                    raise Rejection(Failure.LAYOUT_INVALID, f"{name} is a damaged archive: {problem}") from None
+                self.unread += 1
+
+    def _packed(self, name: str, kind: Form, file: IO[bytes], depth: int, place: Place) -> None:
+        match kind:
+            case Form.PLAIN:
+                pass
+            case Form.ZIP:
+                with zipfile.ZipFile(file) as archive:
+                    for entry in archive.infolist():
+                        self._entry(archive, entry, depth, place)
+            case Form.TAR:
+                with tarfile.open(fileobj=file, mode="r|") as archive:
+                    for member in archive:
+                        inner = archive.extractfile(member) if member.isfile() else None
+                        if inner is None:
+                            self.named(member.name, member.linkname)
+                        else:
+                            self.file(member.name, inner, depth, place)
+                    # tarfile also stops without an error at a damaged header and at the end of a cut file.
+                    _ = file.seek(archive.offset)
+                    if file.read(1024) != bytes(1024):
+                        raise tarfile.ReadError("the archive does not reach its end blocks")
+            case Form.COMPRESSED:
+                with gzip.open(file) as unpacked:
+                    self.file(name, Unpacked(unpacked), depth, place)
+
+    def _entry(self, archive: zipfile.ZipFile, entry: zipfile.ZipInfo, depth: int, place: Place) -> None:
+        """One entry that does not open must not hide the entries after it."""
+        self.named(entry.filename)
+        if entry.compress_type not in JAR_METHODS:
+            self.unread += 1
+            return
+        try:
+            with archive.open(entry) as inner:
+                self.file(entry.filename, inner, depth, place)
+        except UNREADABLE:
+            self.unread += 1
+
+    def _bytes(self, name: str, head: bytes, source: Source, copy: IO[bytes] | None) -> None:
+        tail, piece, found = b"", head, False
+        while piece:
+            if copy is not None:
+                _ = copy.write(piece)
+            if not found and any(trace in tail + piece for trace in self._traces):
+                # Record it now, because the next read can meet damage.
+                found = True
+                self.found.append(name)
+            tail = (tail + piece)[-self._longest :]
+            piece = source.read(1 << 20)
+
+
+def scan(directory: Path, secret: str) -> Scan:
     closed(directory)
-    wanted = secret.encode()
-    count = 0
-    found: list[str] = []
-    for path in sorted((directory / "blobs/sha256").iterdir()):
-        for name, file in contents(path):
-            count += 1
-            if secret in name or holds(file, wanted):
-                found.append(name)
-    if found:
+    result = Scan(secret)
+    documents = [directory / "index.json", directory / "oci-layout"]
+    for path in (*documents, *sorted((directory / "blobs/sha256").iterdir())):
+        with path.open("rb") as file:
+            result.file(path.name, file)
+    if result.found:
+        # A file can hold it in its name and in its bytes.
+        found = list(dict.fromkeys(result.found))
         raise Rejection(Failure.SECRET_FOUND, f"{len(found)} files hold the planted secret: {', '.join(found[:20])}")
-    return count
+    return result
 
 
 # --- registry and GitHub ----------------------------------------------------------------------------------------------
@@ -960,8 +1095,8 @@ def main() -> int:
             digest = merge(sources, target, revision, selected(environment), environment["GITHUB_REPOSITORY"])
             output({"digest": digest})
         case "scan":
-            count = scan(cast(Path, options.source), cast(str, options.secret))
-            print(f"baseline:scan files={count} planted=0")
+            result = scan(cast(Path, options.source), cast(str, options.secret))
+            print(f"baseline:scan files={result.files} unread={result.unread} planted=0")
         case "policy":
             source = cast(Path, options.source) / POLICY
             if not source.is_file():
