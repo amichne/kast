@@ -11,6 +11,8 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -29,9 +31,13 @@ internal data class BaselineProducer(val kastVersion: String, val kastRevision: 
 @Serializable internal data class BaselinePaths(val storeRoot: String, val gradleHome: String)
 
 /** The wire form of a baseline's config document. [admitBaseline] refines it before any use. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class WorkspaceBaselineManifest(
-    @Required val schemaVersion: Int = VERSION,
+    /** Whether the index holds the Gradle model of the producer's import. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gradleModel: Boolean = false,
+    val blobs: List<BaselineBlob>,
+    @Required val schemaVersion: Int = version(gradleModel, blobs),
     @Required val kind: String = KIND,
     val producer: BaselineProducer,
     val source: BaselineSource,
@@ -40,13 +46,18 @@ internal data class WorkspaceBaselineManifest(
     val paths: BaselinePaths,
     val gradle: BaselineGradle,
     val buildInputs: String,
-    val blobs: List<BaselineBlob>,
 ) {
     companion object {
         const val KIND = "KAST_WORKSPACE_BASELINE"
 
         /** Version 2 adds [BaselineComponentKind.GRADLE_JDKS] and the JDK of the producer. */
         const val VERSION = 2
+
+        /** The index holds a Gradle model. A Kast that cannot compare the checkout with it must not read it. */
+        const val MODEL_VERSION = 3
+
+        /** Version 4 adds [BaselineComponentKind.GRADLE_BUILD_CACHE], with or without a model. */
+        const val BUILD_CACHE_VERSION = 4
         const val OLDEST_VERSION = 1
         const val MAXIMUM_BYTES = 64L shl 10
 
@@ -54,6 +65,14 @@ internal data class WorkspaceBaselineManifest(
          * The index archive that this build writes and reads. A change of its entries or tables needs another value.
          */
         const val INDEX_FORMAT = 1
+
+        /** The lowest version that has each part, so that the oldest possible Kast can read the baseline. */
+        fun version(gradleModel: Boolean, blobs: List<BaselineBlob>): Int =
+            when {
+                blobs.any { it.kind == BaselineComponentKind.GRADLE_BUILD_CACHE } -> BUILD_CACHE_VERSION
+                gradleModel -> MODEL_VERSION
+                else -> VERSION
+            }
     }
 }
 
@@ -79,7 +98,8 @@ internal fun admitBaseline(document: String): Refinement<AdmittedBaseline, Basel
         val version = versionJson.decodeFromString<BaselineVersion>(document)
         when {
             version.kind != WorkspaceBaselineManifest.KIND -> Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
-            version.schemaVersion !in WorkspaceBaselineManifest.OLDEST_VERSION..WorkspaceBaselineManifest.VERSION ->
+            version.schemaVersion !in
+                WorkspaceBaselineManifest.OLDEST_VERSION..WorkspaceBaselineManifest.BUILD_CACHE_VERSION ->
                 Refinement.Rejected(BaselineDefect.UNSUPPORTED_VERSION)
             else -> refineBaseline(managementJson.decodeFromString<WorkspaceBaselineManifest>(document))
         }
@@ -107,10 +127,12 @@ private fun refineBaseline(manifest: WorkspaceBaselineManifest): Refinement<Admi
     else Refinement.Rejected(BaselineDefect.MANIFEST_INVALID)
 }
 
-/** Version 1 has neither of the parts that version 2 adds. */
+/** Version 1 has neither of the parts that version 2 adds. Each later version has the part that it is named for. */
 private fun WorkspaceBaselineManifest.keepsItsVersion(): Boolean {
     val first = schemaVersion == WorkspaceBaselineManifest.OLDEST_VERSION
-    return producer.javaVersion.isBlank() == first &&
+    val needed = WorkspaceBaselineManifest.version(gradleModel, blobs)
+    return (schemaVersion == needed || (first && needed == WorkspaceBaselineManifest.VERSION)) &&
+        producer.javaVersion.isBlank() == first &&
         !(first && blobs.any { it.kind == BaselineComponentKind.GRADLE_JDKS })
 }
 
@@ -197,13 +219,14 @@ internal fun assessBaseline(baseline: AdmittedBaseline, target: BaselineTarget):
     return baseline.manifest.blobs.map { BaselineCandidate(it, requirements(it.kind), decided.getValue(it.kind)) }
 }
 
-/** A transform refers to its module, and an index to every archive that it read. */
+/** A transform refers to its module, and an index to every archive that it read. No archive is in the build cache. */
 private fun requirements(kind: BaselineComponentKind): List<BaselineComponentKind> =
     when (kind) {
         BaselineComponentKind.GRADLE_DISTRIBUTION,
         BaselineComponentKind.GRADLE_MODULES,
         BaselineComponentKind.GRADLE_GENERATED_JARS,
-        BaselineComponentKind.GRADLE_JDKS -> emptyList()
+        BaselineComponentKind.GRADLE_JDKS,
+        BaselineComponentKind.GRADLE_BUILD_CACHE -> emptyList()
         BaselineComponentKind.GRADLE_TRANSFORMS -> listOf(BaselineComponentKind.GRADLE_MODULES)
         BaselineComponentKind.WORKSPACE_INDEX ->
             listOf(
@@ -226,7 +249,8 @@ private fun componentMismatches(
         BaselineComponentKind.GRADLE_DISTRIBUTION ->
             platform + distributionMismatch(baseline.gradle, target.gradle) + occupied(kind, baseline, target)
         BaselineComponentKind.GRADLE_MODULES,
-        BaselineComponentKind.GRADLE_GENERATED_JARS -> platform + version + occupied(kind, baseline, target)
+        BaselineComponentKind.GRADLE_GENERATED_JARS,
+        BaselineComponentKind.GRADLE_BUILD_CACHE -> platform + version + occupied(kind, baseline, target)
         BaselineComponentKind.GRADLE_JDKS -> platform + occupied(kind, baseline, target)
         BaselineComponentKind.GRADLE_TRANSFORMS ->
             platform +
@@ -268,6 +292,7 @@ internal object GradleHomeLayout {
             BaselineComponentKind.GRADLE_GENERATED_JARS -> "caches/${gradle.version}/generated-gradle-jars"
             BaselineComponentKind.GRADLE_JDKS -> "jdks"
             BaselineComponentKind.GRADLE_TRANSFORMS -> "caches/${gradle.version}/transforms"
+            BaselineComponentKind.GRADLE_BUILD_CACHE -> "caches/build-cache-1"
             BaselineComponentKind.WORKSPACE_INDEX -> null
         }
 

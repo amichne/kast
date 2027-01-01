@@ -56,6 +56,21 @@ internal object UnreadSourceFiles {
     fun existing(project: CachedGradleProject, declared: Set<File>): List<Path> =
         declared.map { project.build.path.resolve(it.path) }.filter(Files::isDirectory)
 
+    /**
+     * The submodules in the `.gitmodules` file of [repository] that are not checked out. Git writes `.git` in a
+     * submodule that it checks out. A copy of a repository without its Git data has no such file, so a submodule with
+     * source is present too.
+     */
+    fun absentSubmodules(repository: Path): List<Path> =
+        submodules(repository)
+            .map { repository.resolve(it).normalize() }
+            .filter { !Files.exists(it.resolve(".git")) && below(it).isEmpty() }
+
+    private fun submodules(repository: Path): List<String> {
+        val modules = repository.resolve(".gitmodules")
+        return if (Files.isRegularFile(modules)) submodulePaths(text(modules).orEmpty()) else emptyList()
+    }
+
     /** Null when the text is not available: the file is gone, or it is not UTF-8. */
     fun text(file: Path): String? =
         try {

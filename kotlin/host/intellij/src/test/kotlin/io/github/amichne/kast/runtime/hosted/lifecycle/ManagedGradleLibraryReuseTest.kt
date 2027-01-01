@@ -8,6 +8,7 @@ import com.intellij.openapi.externalSystem.model.project.LibraryLevel
 import com.intellij.openapi.externalSystem.model.project.LibraryPathType
 import com.intellij.openapi.externalSystem.model.project.ModuleData
 import com.intellij.openapi.externalSystem.model.project.ProjectData
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
@@ -95,6 +96,43 @@ class ManagedGradleLibraryReuseTest {
     }
 
     @Test
+    fun `a model names the libraries of Kotlin Native that an import puts into the home directory`() {
+        val native = directory.resolve("home/.konan/klib/common/stdlib")
+        val jar = cache.resolve("modules-2/files-2.1/example/lib/1/hash/lib.jar")
+        // The workspace is one build of the checkout, and no import creates the output of the build beside it.
+        val app = checkout.resolve("app")
+        val outputs = listOf(app, checkout.resolve("shared")).map { it.resolve("build/libs/output.jar") }
+        for (library in outputs + listOf(native, jar)) {
+            val _ = dependency(library)
+        }
+        val model = ImportedLibraryPlaces(cache = cache, checkout = app, top = checkout).model(project)
+        assertEquals(setOf(jar), model.imported)
+        assertEquals(setOf(native, jar), model.external)
+    }
+
+    @Test
+    fun `only a model that fits in all else reaches the comparison that can write`() = runTest {
+        val current = ManagedImportReuse.CURRENT
+        val differs = ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS
+        for (refused in 0..3) {
+            val asked = mutableListOf<Int>()
+            fun comparison(place: Int): suspend () -> ManagedImportReuse = {
+                asked.add(place)
+                if (place == refused) differs else current
+            }
+            val reuse =
+                savedModelReuse(
+                    inputs = comparison(0),
+                    jdk = comparison(1),
+                    sources = comparison(2),
+                    libraries = comparison(3),
+                )
+            assertEquals(differs, reuse)
+            assertEquals((0..refused).toList(), asked)
+        }
+    }
+
+    @Test
     fun `an evicted klib of the Gradle cache requires an import`() {
         val _ = dependency(cache.resolve("modules-2/files-2.1/example/lib-js/1/hash/lib-js.klib"))
         assertEquals(ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE, libraryReuse(project, cache, checkout))
@@ -148,7 +186,7 @@ class ManagedGradleLibraryReuseTest {
     }
 
     private fun libraryReuse(structure: DataNode<ProjectData>, cache: Path, checkout: Path) =
-        importedLibraryReuse(structure, ImportedLibraryPlaces(cache = cache, checkout = checkout))
+        importedLibraryReuse(structure, ImportedLibraryPlaces(cache = cache, checkout = checkout, top = checkout))
 
     private fun dependency(jar: Path, level: LibraryLevel = LibraryLevel.PROJECT): LibraryData {
         val library = LibraryData(gradle, jar.fileName.toString())

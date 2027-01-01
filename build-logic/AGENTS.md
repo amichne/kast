@@ -40,7 +40,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Change Gradle conventions and module policy here. For claim validation use the [ledger workflow](../.agents/marketplaces.md).
+Change Gradle conventions and module policy here. For claim validation use the [ledger workflow](../guidance/guide-maintenance.md).
 
 `generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`.
 The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately.
@@ -91,12 +91,12 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - Run `mise run gradle topologyImpact -PkastTopologyModules=:workspace:contract` for declared downstream module impact.
 - Run `mise run generated --write verification-graph` for production, test, and fixture consumers. It runs `generateVerificationGraph` and records the report in `config/ci/verification-graph.json`; examine the diff.
 - `verifyVerificationGraph` rejects a snapshot that differs from the current Gradle declarations.
-- Set `kastTopologyEnabled=false` to disable that report. Read [the command guide](../docs/topology-impact.md) for evidence limits.
+- Set `kastTopologyEnabled=false` to disable `topologyImpact`. It covers declared production dependencies only. It proves neither source usage nor complete test impact.
 
 ## Navigation Hints
 
 - For dependency failures, start with the module role and the reported architecture policy.
-- For existing structural debt, read `config/README.md` from the repository root. Do not enlarge allowances to pass a gate.
+- For existing structural debt, read [the baseline rules](../config/AGENTS.md#baselines-and-allowances). Do not enlarge allowances to pass a gate.
 - Release assembly belongs to `distribution/release` and `.github/scripts/release`.
 - Read the [root guide](../AGENTS.md) for engineering rules.
 

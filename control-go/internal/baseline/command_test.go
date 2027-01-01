@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -139,6 +140,224 @@ func TestVerifyBuildsOfflineBeforeAnyOtherStep(t *testing.T) {
 	}
 }
 
+// gitCheckout gives the fixture a repository with one commit and the real Git. Its build writes the files of left.
+func gitCheckout(t *testing.T, f *fixture, left ...string) {
+	t.Helper()
+	root := f.product.workspace.Root
+	run := f.effects.Run
+	f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+		if command[0] != "git" {
+			for _, file := range left {
+				plant(t, root, map[string]string{file: "left by the build"})
+			}
+			return run(ctx, directory, variables, out, command...)
+		}
+		git := exec.CommandContext(ctx, "git", command[1:]...)
+		git.Dir, git.Stdout, git.Stderr = directory, out, out
+		err := git.Run()
+		return git.ProcessState.ExitCode(), err
+	}
+	plant(t, root, map[string]string{".gitignore": "build/\n.gradle/\n*.cache\n", "settings.gradle.kts": "",
+		"app/build.gradle.kts": "", policyName: "{}"})
+	for _, arguments := range [][]string{{"init", "--quiet"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com",
+		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + t.TempDir(), "commit", "--quiet", "-m", "first"}} {
+		if _, err := f.git(t.Context(), root, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// commitAll makes root a repository, if it is none, and commits each file there.
+func commitAll(t *testing.T, f *fixture, root string) {
+	t.Helper()
+	for _, arguments := range [][]string{{"init", "--quiet"}, {"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.com",
+		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + t.TempDir(), "commit", "--quiet", "-m", "next"}} {
+		if _, err := f.git(t.Context(), root, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// withSubmodules gives the checkout of the fixture the submodule "lib", which holds the submodule "data". A third one,
+// "docs", is not checked out. No .gitmodules names "vendored", which is a repository that someone added by mistake.
+func withSubmodules(t *testing.T, f *fixture) {
+	t.Helper()
+	gitCheckout(t, f)
+	add := func(root, name, from string) {
+		if _, err := f.git(t.Context(), root, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", from, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, lib, root := t.TempDir(), t.TempDir(), f.product.workspace.Root
+	plant(t, data, map[string]string{"data.yaml": "a: 1"})
+	commitAll(t, f, data)
+	plant(t, lib, map[string]string{"lib.txt": "lib"})
+	commitAll(t, f, lib)
+	add(lib, "data", data)
+	commitAll(t, f, lib)
+	add(root, "lib", lib)
+	add(root, "docs", data)
+	vendored := filepath.Join(root, "vendored")
+	if err := os.Mkdir(vendored, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	plant(t, vendored, map[string]string{"own.txt": "own"})
+	commitAll(t, f, vendored)
+	commitAll(t, f, root)
+	// Without a .gitmodules entry, `git submodule` stops at once. So the rest names each submodule.
+	for _, arguments := range [][]string{
+		{"-c", "protocol.file.allow=always", "submodule", "--quiet", "update", "--init", "--recursive", "lib"},
+		{"submodule", "--quiet", "deinit", "--force", "docs"},
+		{"config", "submodule.lib.ignore", "all"},
+	} {
+		if _, err := f.git(t.Context(), root, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestVerifyGivesTheNewWorktreeTheSubmodulesOfTheCheckout(t *testing.T) {
+	f := newFixture(t)
+	ready(f, &[]string{})
+	withSubmodules(t, f)
+	kast := f.effects.Kast
+	var opened []string
+	f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+		if arguments[0] == "workspace" {
+			root := arguments[len(arguments)-1]
+			opened = append(opened, root)
+			for _, file := range []string{"lib/lib.txt", "lib/data/data.yaml", "vendored/own.txt"} {
+				if _, err := os.Stat(filepath.Join(root, file)); err != nil {
+					t.Error(err)
+				}
+			}
+			if changed, err := f.git(ctx, root, "status", "--porcelain", "--ignore-submodules=none"); err != nil || changed != "" {
+				t.Errorf("%s has the changes %q (%v)", root, changed, err)
+			}
+			if entries, err := os.ReadDir(filepath.Join(root, "docs")); err != nil || len(entries) != 0 {
+				t.Errorf("docs in %s holds %v (%v)", root, entries, err)
+			}
+		}
+		return kast(ctx, variables, out, arguments...)
+	}
+	if err := f.verify(t.Context(), options{from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	if len(opened) != 2 {
+		t.Errorf("verify opened %q", opened)
+	}
+}
+
+func TestProduceRefusesAChangedSubmoduleThatGitIgnores(t *testing.T) {
+	f := newFixture(t)
+	ready(f, &[]string{})
+	withSubmodules(t, f)
+	root := f.product.workspace.Root
+	if _, err := f.git(t.Context(), root, "remote", "add", "origin", "https://example.com/project"); err != nil {
+		t.Fatal(err)
+	}
+	plant(t, root, map[string]string{"lib/build/left.txt": "left by a build"})
+	if _, err := f.sourceOf(t.Context(), root); err != nil {
+		t.Errorf("an untracked file and an absent submodule stop the baseline: %v", err)
+	}
+	plant(t, root, map[string]string{"lib/data/data.yaml": "a: 2"})
+	var rejected *Rejection
+	if _, err := f.sourceOf(t.Context(), root); !errors.As(err, &rejected) || rejected.Failure != SourceUnfit ||
+		!strings.Contains(rejected.Detail, "lib") {
+		t.Errorf("the error is %v, want %s with the submodule", err, SourceUnfit)
+	}
+}
+
+func TestVerifyNamesTheLeftoversBelowTheTopOfTheCheckout(t *testing.T) {
+	f := newFixture(t)
+	f.product.workspace.Settings.Prepare = []string{"classes"}
+	f.product.workspace.Settings.GradleModel = true
+	f.product.modelReuse = []wire.ManagedImportReuse{wire.ManagedImportReuseArchivedCheckoutDiffers}
+	ready(f, &[]string{})
+	gitCheckout(t, f, "app/left.cache", "other/left.txt")
+	top := f.product.workspace.Root
+	f.product.workspace.Root = filepath.Join(top, "app")
+	f.directory = f.product.workspace.Root
+	err := f.verify(t.Context(), options{from: f.reference})
+	if want := "in " + top + " differ from the commit after the offline build:\n  other/\n  app/left.cache"; err == nil ||
+		!strings.Contains(err.Error(), want) {
+		t.Errorf("the error is %v, want %q", err, want)
+	}
+}
+
+// A user has a clone in which no build ran, so the model must be current there.
+func TestVerifyOpensANewWorktreeBeforeTheCheckoutOfTheBuild(t *testing.T) {
+	f := newFixture(t)
+	var ran []string
+	ready(f, &ran)
+	if err := f.verify(t.Context(), options{from: f.reference}); err != nil {
+		t.Fatal(err)
+	}
+	var opened []string
+	for _, command := range ran {
+		if root, ok := strings.CutPrefix(command, "workspace wait --workspace "); ok {
+			opened = append(opened, root)
+		}
+	}
+	if len(opened) != 2 || opened[0] == f.product.workspace.Root || opened[1] != f.product.workspace.Root {
+		t.Errorf("verify opened %q", opened)
+	}
+}
+
+func TestVerifyNamesWhatTheBuildLeftWhenANewCheckoutImportsAgain(t *testing.T) {
+	const used, differs = wire.ManagedImportReuseCurrent, wire.ManagedImportReuseArchivedCheckoutDiffers
+	output := []string{"build/a.jar", "app/build/b.jar"}
+	for name, test := range map[string]struct {
+		asked     bool
+		decisions []wire.ManagedImportReuse
+		left      []string
+		failure   Failure
+		names     string
+	}{
+		"the model is used":                  {true, []wire.ManagedImportReuse{used}, append(output, "tools/a.cache"), "", ""},
+		"an ignored file":                    {true, []wire.ManagedImportReuse{differs, used}, append(output, "tools/a.cache"), ModelNotUsed, "\n  tools/"},
+		"a file that is not ignored":         {true, []wire.ManagedImportReuse{differs, used}, append(output, "new.txt"), ModelNotUsed, "\n  new.txt"},
+		"a changed file":                     {true, []wire.ManagedImportReuse{differs, used}, []string{"settings.gradle.kts"}, ModelNotUsed, "\n  settings.gradle.kts"},
+		"a source file":                      {true, []wire.ManagedImportReuse{differs}, []string{"app/A.kt"}, ModelNotUsed, "\n  app/A.kt"},
+		"a later decision":                   {true, []wire.ManagedImportReuse{used, wire.ManagedImportReuseDirty}, nil, ModelNotUsed, "DIRTY"},
+		"absent generated sources":           {true, []wire.ManagedImportReuse{wire.ManagedImportReuseGeneratedSourcesAbsent}, nil, ModelNotUsed, "GENERATED"},
+		"a file that the import also writes": {true, []wire.ManagedImportReuse{differs}, []string{"again.cache"}, ModelNotUsed, "\n  again.cache"},
+		"names that never count":             {true, []wire.ManagedImportReuse{differs}, []string{"app/__pycache__/a.pyc"}, ModelNotUsed, "left no path"},
+		"only build output":                  {true, []wire.ManagedImportReuse{differs, used}, append(output, policyName), ModelNotUsed, "left no path"},
+		"a policy without a commit":          {true, []wire.ManagedImportReuse{differs, used}, []string{"app/" + policyName}, ModelNotUsed, "\n  app/"},
+		"another reason":                     {true, []wire.ManagedImportReuse{wire.ManagedImportReuseNoImportedModel}, nil, ModelNotUsed, "NO_IMPORTED_MODEL"},
+		"no decision":                        {true, nil, nil, EvidenceMissing, "no decision"},
+		"a policy without a model":           {false, []wire.ManagedImportReuse{wire.ManagedImportReuseNoImportedModel}, nil, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.product.workspace.Settings.Prepare = []string{"classes"}
+			f.product.workspace.Settings.GradleModel = test.asked
+			f.product.modelReuse = test.decisions
+			ready(f, &[]string{})
+			gitCheckout(t, f, test.left...)
+			kast := f.effects.Kast
+			f.effects.Kast = func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
+				if arguments[0] == "workspace" {
+					// The import also runs the scripts of the build, after the comparison.
+					plant(t, arguments[len(arguments)-1], map[string]string{"again.cache": "left by the import"})
+				}
+				return kast(ctx, variables, out, arguments...)
+			}
+			err := f.verify(t.Context(), options{from: f.reference})
+			var rejected *Rejection
+			if test.failure == "" {
+				if err != nil {
+					t.Error(err)
+				}
+			} else if !errors.As(err, &rejected) || rejected.Failure != test.failure || !strings.Contains(rejected.Detail, test.names) ||
+				strings.Contains(rejected.Detail, "build/") {
+				t.Errorf("the error is %v, want %s with %q", err, test.failure, test.names)
+			}
+		})
+	}
+}
+
 func TestVerifyOpensTheGradleRootOfTheSecondWorktree(t *testing.T) {
 	for nested, top := range map[string]string{"": "", "builds/app/": "../.."} {
 		f := newFixture(t)
@@ -167,7 +386,7 @@ func TestVerifyOpensTheGradleRootOfTheSecondWorktree(t *testing.T) {
 			if rest, ok := strings.CutPrefix(command, "git worktree add --detach "); ok {
 				checkout = strings.TrimSuffix(rest, " HEAD")
 			}
-			if rest, ok := strings.CutPrefix(command, "stop --workspace "); ok {
+			if rest, ok := strings.CutPrefix(command, "stop --workspace "); ok && stopped == "" {
 				stopped = rest
 			}
 		}
@@ -253,6 +472,28 @@ func TestProduceFindsAWrongReadinessFileBeforeTheBuild(t *testing.T) {
 	}
 	if slices.ContainsFunc(ran, func(command string) bool { return !strings.HasPrefix(command, "git ") }) {
 		t.Errorf("ran %q before the refusal", ran)
+	}
+}
+
+// The model names repository addresses, so only the policy of the repository puts it into a baseline.
+func TestProduceExportsTheGradleModelOnlyWhenThePolicyAsks(t *testing.T) {
+	for _, wanted := range []bool{false, true} {
+		f := newFixture(t)
+		f.product.workspace.Settings.GradleModel = wanted
+		var ran []string
+		ready(f, &ran)
+		run := f.effects.Run
+		f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+			if slices.Contains(command, "rev-parse") || slices.Contains(command, "get-url") {
+				fmt.Fprintln(out, "https://example.com/project")
+			}
+			return run(ctx, directory, variables, out, command...)
+		}
+		_ = f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
+		position := slices.IndexFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") })
+		if position < 0 || strings.HasSuffix(ran[position], " --include-project") != wanted {
+			t.Errorf("with the setting %v, produce ran %q", wanted, ran)
+		}
 	}
 }
 

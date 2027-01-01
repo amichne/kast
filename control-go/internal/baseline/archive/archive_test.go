@@ -27,6 +27,9 @@ const (
 	version    = "9.9.4"
 	modules    = "caches/modules-2"
 	transforms = "caches/9.9.4/transforms"
+	buildCache = "caches/build-cache-1"
+	// buildCacheKey is the name of one entry of the build cache.
+	buildCacheKey = "0123456789abcdef0123456789abcdef"
 )
 
 var stamp = time.Date(2026, 12, 31, 4, 30, 47, 123456789, time.UTC)
@@ -79,6 +82,9 @@ func gradleHome(t *testing.T) string {
 		plant(t, home, "jdks/"+name, "", 0o644, stamp)
 	}
 	plant(t, home, "jdks/temurin-21/bin/java", "launcher", 0o755, stamp)
+	for _, name := range []string{buildCacheKey, "build-cache-1.lock", "gc.properties", buildCacheKey + ".failed", "build-1.tmp"} {
+		plant(t, home, buildCache+"/"+name, "outputs", 0o644, stamp)
+	}
 	plant(t, home, "gradle.properties", "token=secret", 0o600, stamp)
 	plant(t, home, "init.d/evil.gradle", "secret", 0o600, stamp)
 	for link, target := range map[string]string{
@@ -164,8 +170,9 @@ func TestARoundTripKeepsTheComponentAndNothingElse(t *testing.T) {
 		Modules:       {"modules-2.lock ", "gc.properties "},
 		GeneratedJars: {"generated-gradle-jars.lock "},
 		Jdks:          {"partial-11", "download.tar.gz ", "temurin-21.reserved.lock "},
+		BuildCache:    {"build-cache-1.lock ", "gc.properties ", buildCacheKey + ".failed ", "build-1.tmp "},
 	}
-	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
+	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks, BuildCache} {
 		selection := selected(t, component)
 		raw, summary := packed(t, home, selection)
 		staging := t.TempDir()
@@ -323,12 +330,12 @@ func TestSelectAcceptsOneSafeVersionPart(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"", ".", "..", "../..", "a/b", "/9", `9\9`, "9\n", "9\x00", strings.Repeat("9", 256)} {
-		for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
+		for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks, BuildCache} {
 			_, err := Select(component, bad)
 			rejected(t, err, SelectionInvalid)
 		}
 	}
-	for _, unknown := range []Component{0, Jdks + 1} {
+	for _, unknown := range []Component{0, BuildCache + 1} {
 		_, err := Select(unknown, version)
 		rejected(t, err, SelectionInvalid)
 	}
@@ -638,7 +645,7 @@ func TestComponentsShareOneStagingDirectory(t *testing.T) {
 		summary   Summary
 	}
 	var parts []part
-	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks} {
+	for _, component := range []Component{Distribution, Modules, Transforms, GeneratedJars, Jdks, BuildCache} {
 		selection := selected(t, component)
 		raw, summary := packed(t, home, selection)
 		parts = append(parts, part{selection, raw, summary})
@@ -819,6 +826,9 @@ func TestExtractRefusesTheUnknownPartsOfAComponent(t *testing.T) {
 		"misplaced marker":  {Jdks, []member{directory("jdks"), directory("jdks/a"), file("jdks/a/provisioned.ok", "")}},
 		"marker of a JDK":   {Jdks, []member{directory("jdks"), directory("jdks/a"), directory("jdks/a/.ready")}},
 		"download of a JDK": {Jdks, []member{directory("jdks"), file("jdks/a.tar.gz", "x")}},
+		"unfinished output": {BuildCache, []member{directory(buildCache), file(buildCache+"/"+buildCacheKey+".failed", "x")}},
+		"file below an output": {BuildCache, []member{directory(buildCache), directory(buildCache + "/" + buildCacheKey),
+			file(buildCache+"/"+buildCacheKey+"/a", "x")}},
 		"link beside a JDK": {Jdks, []member{directory("jdks"), symlink("jdks/a", "b")}},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -69,12 +69,11 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 
 ## Entry Points
 
-- Public installation on a Mac starts at the formula in `amichne/homebrew-tap`. On Linux, it starts at the root `install.sh`. Its public URL names `main`. For 1.x, `install.sh` on `main` must install each published 1.x version with `--version`. See the [release checklist](../docs/release-checklist.md#installer-url).
+- Public installation on a Mac starts at the formula in `amichne/homebrew-tap`. On Linux, it starts at the root `install.sh`. Its public URL names `main`. For 1.x, `install.sh` on `main` must install each published 1.x version with `--version`. See the [release guide](../guidance/release.md#keep-the-main-urls-compatible).
 - The Go Control installs, upgrades, repairs and removes a product. See [its guide](../control-go/AGENTS.md). No product ships a Python installer.
 - For offline packaging tests, run `mise run suite` from the repository root.
 - For managed and composition cases, run `mise run packaging`.
-- The portable runner selects `test-*.py`. The project command also selects `test_composition_*.py`.
-- Use the [workspace settings guide](../docs/public/workspace-settings.mdx) for private workspace state.
+- `mise run suite` selects `tests/test-*.py`. `mise run packaging` selects the `python_files` patterns in [pyproject.toml](pyproject.toml).
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, and new evidence paths.
 - `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.
   Its result is a local single-target observation, not CI qualification.
@@ -101,7 +100,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - Source entrypoints add only their named family paths. Isolated product probes use the delivered flat coordinator modules without a source fallback.
 - Keep source moves in the generator's explicit mapping. Unknown source names must fail rather than select a directory by convention.
 
-- Read the [release checklist](../docs/release-checklist.md) before qualification or public rollout.
+- Read the [release guide](../guidance/release.md) before qualification or public rollout.
 - For a helper change, start with its focused tests.
 - For generated syntax, change the authored schema and generator together, then examine generation parity.
 - Keep semantic rules in their Kotlin owners. Packaging tests do not establish live IDEA or Codex behavior.

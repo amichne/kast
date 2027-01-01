@@ -48,8 +48,14 @@ internal class ImportedInputContents(private val files: () -> Set<String>, priva
         imported = emptyMap()
     }
 
-    fun changed(path: String): Boolean {
+    fun changed(path: String): Boolean = changed(path, read(path))
+
+    /** Whether a new file or directory brought the file at [path]. A new directory can also be without it. */
+    fun appeared(path: String): Boolean {
         val content = read(path)
-        return content == InputContent.Unknown || content != synchronized(this) { imported[path] }
+        return content != InputContent.Absent && changed(path, content)
     }
+
+    private fun changed(path: String, content: InputContent): Boolean =
+        content == InputContent.Unknown || content != synchronized(this) { imported[path] }
 }

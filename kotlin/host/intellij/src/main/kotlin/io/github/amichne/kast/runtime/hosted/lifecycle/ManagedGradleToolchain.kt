@@ -12,6 +12,7 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.ProjectJdkTable
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.PrivateGradleJvmDeclaration
 import io.github.amichne.kast.runtime.hosted.workspace.privateGradleJvmDeclaration

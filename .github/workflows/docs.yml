@@ -34,11 +34,11 @@ jobs:
           python-version-file: .python-version
 
       - name: Install declared tools
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv node
 
-      - name: Verify parser and glossary contracts
+      - name: Verify pages, links, claims and numbers
         run: mise run docs:contracts
 
       - name: Install locked Mintlify CLI

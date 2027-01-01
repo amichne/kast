@@ -11,6 +11,7 @@ internal const val MANAGED_GRADLE_IMPORT_ARGUMENTS =
 
 /**
  * The facts that Kast adds to the imported model of IDEA. Raise it when an import gives other facts for the same build,
- * because an upgrade of Kast otherwise keeps a saved model without them.
+ * because an upgrade of Kast otherwise keeps a saved model without them. Raise it also when an older Kast could use a
+ * model that this one refuses. Revision 3 marks the model of an archive, which revision 2 does not compare.
  */
-internal const val MANAGED_GRADLE_IMPORT_REVISION = 2
+internal const val MANAGED_GRADLE_IMPORT_REVISION = 3

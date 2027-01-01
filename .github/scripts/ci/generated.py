@@ -42,14 +42,12 @@ STAMP = 946684800
 class Artifact(StrEnum):
     INSTALLER = "installer"
     QUERY_PROJECTIONS = "query-projections"
-    GLOSSARY = "glossary"
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
     DECLARED_EFFECT_SCHEMAS = "declared-effect-schemas"
     GO_CONTRACTS = "go-contracts"
     CHECKOUT_SKILL = "checkout-skill"
     RECIPE_REJECTIONS = "recipe-rejections"
-    OVERVIEW_FIGURES = "overview-figures"
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,13 +74,6 @@ class Generator:
     ci: CiCheck
 
 
-DOCS_PYTHON = ("uv", "run", "--locked", "--project", "docs/internal/tooling", "python")
-
-
-def npm_install(prefix: str) -> tuple[str, ...]:
-    return ("npm", "ci", "--ignore-scripts", "--engine-strict", "--prefix", prefix)
-
-
 def generator(artifact: Artifact) -> Generator:
     match artifact:
         case Artifact.INSTALLER:
@@ -94,11 +85,6 @@ def generator(artifact: Artifact) -> Generator:
                 ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json",
                  "kotlin/apps/control/src/main/resources/query-delivery.schema.json"),
                 (), (("python3", "packaging/internal/query/generate-public-query.py"),), Proof())
-        case Artifact.GLOSSARY:
-            return Generator(("docs/glossary.json",), (), (
-                (*DOCS_PYTHON, "docs/internal/tooling/check_glossary.py", "docs/glossary.json",
-                 "--render", "docs/GLOSSARY.md"),
-            ), Proof())
         case Artifact.VERIFICATION_GRAPH:
             projects = parse_projects((ROOT / "gradle/projects.tsv").read_text())
             return Generator(("settings.gradle.kts", "build.gradle.kts", "gradle/projects.tsv", "gradle/libs.versions.toml",
@@ -133,10 +119,6 @@ def generator(artifact: Artifact) -> Generator:
             # The shell function that prints each kast-recipe rejection, from the schema that defines them.
             return Generator(("packaging/internal/recipe/",), (),
                              (("python3", "packaging/internal/recipe/generate_recipe_rejections.py"),), Proof())
-        case Artifact.OVERVIEW_FIGURES:
-            # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
-            return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
-                             (("node", "docs/internal/tooling/figures/render.mjs"),), Proof())
 
 
 def ci_proofs() -> tuple[Artifact, ...]:

@@ -40,7 +40,7 @@ Defines workspace identity and read authority, then admits bounded semantic read
 
 ## Key Files
 
-- [SemanticReadLease.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadLease.kt) - canonical root identity.
+- [SemanticReadLease.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadLease.kt) - canonical root identity, and the lease on one published generation.
 - [SemanticReadAuthority.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt) - published and live read authority.
 - [ImportedSourceRoots.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/ImportedSourceRoots.kt) - the proof that the evidence sources of one read were imported.
 - [HostedQueryExecutor.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutor.kt) - admission, cancellation, deadlines, and final publication.

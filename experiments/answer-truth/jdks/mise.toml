@@ -1,0 +1,4 @@
+# The JDK that builds http4k for the compiler oracle. mise.lock beside this file records its address and checksum.
+# After a change here, run `mise lock --platform linux-x64,linux-arm64,macos-arm64` in this directory.
+[tools]
+java = "temurin-21.0.13.1+2.0.LTS"

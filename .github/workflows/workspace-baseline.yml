@@ -6,7 +6,9 @@
 #       uses: amichne/kast/.github/workflows/workspace-baseline.yml@COMMIT
 #       with: {kast: X.Y.Z}
 #
-# docs/public/baselines.mdx is the guide for a caller. config/workspace-baseline/README.md describes the trust boundary.
+# A public repository also needs `public: true`, because everyone can read its package.
+#
+# docs/public/baselines.mdx is the guide for a caller. config/workspace-baseline/AGENTS.md describes the trust boundary.
 # On the default branch the workflow publishes. For each other event it only produces and verifies.
 name: Workspace baseline
 
@@ -33,6 +35,18 @@ on:
         description: Package for the baseline; default ghcr.io/OWNER/REPOSITORY-kast-baseline
         default: ''
         type: string
+      public:
+        description: Allow a public repository to publish a baseline that everyone can read
+        default: false
+        type: boolean
+      submodules:
+        description: Check out the Git submodules too, also those inside another submodule
+        default: false
+        type: boolean
+    secrets:
+      submodules-token:
+        description: Token that can read this repository and each private submodule. People who can read the package see what these hold.
+        required: false
     outputs:
       reference:
         description: The promoted baseline with its digest. Empty when this run did not publish.
@@ -74,7 +88,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.
@@ -86,6 +100,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASELINE_HOMES: ${{ inputs.homes }}
           BASELINE_IMAGE: ${{ inputs.image }}
+          BASELINE_PUBLIC: ${{ inputs.public }}
         run: mise run baseline:select
 
   # This job runs the build of the repository. It has no permission to write.
@@ -108,10 +123,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source/repository
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          # The checkout deletes the token again, so the build cannot read it.
+          token: ${{ secrets.submodules-token || github.token }}
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.
@@ -157,7 +175,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.
@@ -203,10 +221,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: source/repository
+          submodules: ${{ inputs.submodules && 'recursive' || 'false' }}
+          # The checkout deletes the token again, so the build cannot read it.
+          token: ${{ secrets.submodules-token || github.token }}
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.
@@ -264,7 +285,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.
@@ -315,7 +336,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
           # The cache belongs to the caller, so another workflow could plant a program in it.

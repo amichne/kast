@@ -14,9 +14,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "host-work"))  # The strict JSON readers have one copy.
+sys.path.insert(0, str(HERE.parent / "evidence"))  # The exact statistics have one copy.
 
-from answer import Key, LibraryFunction, NoLibraryCalls, Site, Target, decode_key, library_function
-from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text
+from answer import Key, LibraryFunction, NoLibraryCalls, Site, Target, decode_key, library_function  # noqa: E402
+from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text  # noqa: E402
 
 SUBJECTS = HERE / "subjects"
 SUBJECT_KIND = "kast.first-answer.subject.v1"
@@ -202,6 +203,14 @@ def check_out(subject: Subject, revision: Revision, destination: Path) -> None:
     if revision is Revision.EDIT:
         run([*git, "apply", "--index", str(subject.patch)], destination, "PATCH_FAILED")
         run([*git, "commit", "--quiet", "--no-verify", "--message", "source-only change"], destination, "PATCH_FAILED", IDENTITY)
+
+
+def add_policy(policy: Path, checkout: Path) -> None:
+    """Commit the policy of a baseline, as a project that uses one does."""
+    shutil.copyfile(policy, checkout / "kast-baseline.json")
+    git = ["git", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+    run([*git, "add", "--force", "kast-baseline.json"], checkout, "POLICY_FAILED")
+    run([*git, "commit", "--quiet", "--no-verify", "--message", "baseline policy"], checkout, "POLICY_FAILED", IDENTITY)
 
 
 def source_digest(checkout: Path) -> str:

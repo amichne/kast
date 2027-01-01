@@ -8,6 +8,7 @@ import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
 import com.intellij.openapi.project.Project
+import io.github.amichne.kast.distribution.contract.gradle.UncomparedNames
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.io.IOException
@@ -117,7 +118,8 @@ internal class ImportedBuildLogic(
         for (project in projects) CONVENTIONAL_INPUTS.map(project::resolve).filterTo(walk.found, Files::isRegularFile)
     }
 
-    private fun isOutput(path: Path): Boolean = path in outputs || path.fileName?.toString() in TOOL_DIRECTORIES
+    private fun isOutput(path: Path): Boolean =
+        path in outputs || path.fileName?.toString() in UncomparedNames.TOOL_DIRECTORIES
 
     companion object {
         /** Only the places that need no model: the scripts, the `gradle` directory and the `init.d` scripts. */
@@ -157,7 +159,5 @@ internal class ImportedBuildLogic(
                 outputs = modules.flatMapTo(HashSet()) { it.content(ExternalSystemSourceType.EXCLUDED) },
             )
         }
-
-        private val TOOL_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin")
     }
 }

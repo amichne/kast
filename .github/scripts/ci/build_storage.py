@@ -12,7 +12,7 @@ from pathlib import Path
 
 OUTPUTS = (
     "build", ".gradle", "kotlin/host/intellij/build", "kotlin/apps/management/build",
-    ".github/tools/mintlify/node_modules", "docs/internal/tooling/rendered/node_modules",
+    ".github/tools/mintlify/node_modules", "config/knowledge/.venv",
 )
 
 

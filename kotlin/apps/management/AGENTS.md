@@ -92,8 +92,8 @@ The managed root contains one ordinary `installation` directory. Its stable `bin
 `kast upgrade` obeys the recorded update policy.
 Explicit selectors use `--channel stable|preview`, `--version`, or `--commit`. These selectors are mutually exclusive.
 Exact versions and commits create pins. An unqualified upgrade of a pin rejects with `PINNED_BUILD`.
-`BuildSelection` owns version admission. `BuildCatalog` admits the catalog and the installed build record.
-`ManagementBuilds` lists the builds that `kast versions` prints. The Go Control selects and installs a build.
+`BuildSelection.kt` owns version admission. `BuildCatalog.kt` admits the catalog and the installed build record.
+`ManagementBuilds.kt` lists the builds that `kast versions` prints. The Go Control selects and installs a build.
 
 `ManagedWorkspaceQuery` owns installed-only admission for the CLI. Semantic requests never contact release servers.
 The first explicit semantic request trusts one exact `CanonicalRoot`. Discovery and hooks do not create trust or workspace state.
@@ -124,15 +124,15 @@ Vanished-root reclamation requires an absent root, the exact retired Host genera
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 
 Keep installed bytes, loaded Host identity, update policy, and unresolved replacement state separate in status.
-`PassiveApplicationHost` reads the existing application advertisement and admits its exact process incarnation.
+`PassiveApplicationHost.kt` reads the existing application advertisement and admits its exact process incarnation.
 It starts no Java process and sends no lifecycle request.
 A loaded Host does not establish workspace readiness or compatibility through version equality.
-`PassiveSemanticCoordinator` reads the readiness record and asks its exact generation for status. It starts no coordinator.
+`PassiveSemanticCoordinator.kt` reads the readiness record and asks its exact generation for status. It starts no coordinator.
 `COORDINATOR_NOT_RUNNING` needs an exited recorded process, or neither a record nor a socket. Report every other gap as unknown.
 `NOT_OBSERVED_BY_COORDINATOR` describes evidence that the coordinator does not collect. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
-Read the [release checklist](../../../docs/release-checklist.md) for the release gates.
+Read the [release guide](../../../guidance/release.md) for the release gates.
 
 Run focused `:distribution:cli:test` selectors first, then affected contract, architecture, JSON, and knowledge guards. Native compilation and acceptance are separate evidence boundaries.
 

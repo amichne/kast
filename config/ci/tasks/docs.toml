@@ -5,7 +5,7 @@
 
 ["docs:contracts"]
 extends = "fixed"
-description = "[network] Parser, glossary, and installer-example suites"
+description = "[network] Page, link, claim, number and installer-example checks, with their tests"
 run = "python3 .github/scripts/ci/verify_documentation.py"
 
 ["docs:mintlify-install"]
@@ -15,7 +15,7 @@ run = ".github/tools/mintlify/install.sh"
 
 ["docs:mintlify-runtime"]
 extends = "fixed"
-description = "Verify validator network handling, public table layout and live results in Chrome"
+description = "Verify validator network handling and public table layout in Chrome"
 run = "npm test --prefix .github/tools/mintlify"
 
 ["docs:mintlify-validate"]

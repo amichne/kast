@@ -51,6 +51,7 @@ type product struct {
 	importing             func() wire.BaselineImport
 	imports, wrongImports int
 	importedFor           []string
+	modelReuse            []wire.ManagedImportReuse
 }
 
 func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
@@ -82,7 +83,8 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 		return json.Marshal(answer)
 	case "indexing":
 		scan := wire.BaselineScan{Providers: 1, Scanned: 9}
-		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan})
+		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan,
+			ModelReuse: p.modelReuse, Uncompared: []string{".gradle", "__pycache__", "build"}})
 	default:
 		return nil, errors.New("unexpected request " + arguments[0])
 	}
@@ -163,11 +165,14 @@ func newFixture(t *testing.T) *fixture {
 		requires := []wire.BaselineComponentKind{}
 		switch blob.Kind {
 		case wire.BaselineComponentKindWorkspaceIndex:
-			requires = gradleComponents
+			requires = slices.DeleteFunc(slices.Clone(gradleComponents), func(kind wire.BaselineComponentKind) bool {
+				return kind == wire.BaselineComponentKindGradleBuildCache
+			})
 		case wire.BaselineComponentKindGradleTransforms:
 			requires = []wire.BaselineComponentKind{wire.BaselineComponentKindGradleModules}
 		case wire.BaselineComponentKindGradleDistribution, wire.BaselineComponentKindGradleModules,
-			wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks:
+			wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks,
+			wire.BaselineComponentKindGradleBuildCache:
 		}
 		p.assessment.Candidates = append(p.assessment.Candidates,
 			wire.NewBaselineCandidate(blob, requires, []wire.BaselineRejection{}))
@@ -330,15 +335,7 @@ func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
 	plant(t, archives, map[string]string{"generated-gradle-jars.lock": "lock"})
 	producer := f.product.workspace
 	producer.GradleHome = home
-	index := filepath.Join(private, "index.zip")
-	file, err := os.Create(index)
-	if err == nil {
-		err = errors.Join(zip.NewWriter(file).Close(), file.Close())
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	blobs, layers, err := f.pack(t.Context(), producer, private, index)
+	blobs, layers, err := f.pack(t.Context(), producer, private, emptyIndex(t, private))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,6 +343,40 @@ func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
 		return blob.Kind == wire.BaselineComponentKindGradleGeneratedJars
 	}) {
 		t.Errorf("the baseline has %+v", blobs)
+	}
+}
+
+func emptyIndex(t *testing.T, directory string) string {
+	t.Helper()
+	index := filepath.Join(directory, "index.zip")
+	file, err := os.Create(index)
+	if err == nil {
+		err = errors.Join(zip.NewWriter(file).Close(), file.Close())
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return index
+}
+
+// The entries are compiled classes of the repository, so only its policy puts them into a baseline.
+func TestThePolicyPutsTheBuildCacheIntoTheBaseline(t *testing.T) {
+	for _, wanted := range []bool{false, true} {
+		f := newFixture(t)
+		home, private := t.TempDir(), t.TempDir()
+		plant(t, home, wholeFiles)
+		plant(t, home, map[string]string{"caches/build-cache-1/0123456789abcdef0123456789abcdef": "classes"})
+		producer := f.product.workspace
+		producer.GradleHome, producer.Settings.GradleBuildCache = home, wanted
+		blobs, _, err := f.pack(t.Context(), producer, private, emptyIndex(t, private))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if held := slices.ContainsFunc(blobs, func(blob wire.BaselineBlob) bool {
+			return blob.Kind == wire.BaselineComponentKindGradleBuildCache
+		}); held != wanted {
+			t.Errorf("with the setting %v, the baseline has %+v", wanted, blobs)
+		}
 	}
 }
 

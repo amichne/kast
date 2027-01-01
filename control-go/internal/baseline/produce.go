@@ -48,6 +48,9 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
+	if err := i.nameAbsentSubmodules(ctx, workspace.Root); err != nil {
+		return err
+	}
 	// A wrong path would show only after the build and the complete index.
 	if wanted := workspace.Settings.Readiness; wanted.Name != "" {
 		if found, err := exists(filepath.Join(workspace.Root, wanted.File)); !found || err != nil {
@@ -75,7 +78,11 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	}
 	defer os.RemoveAll(private)
 	index := filepath.Join(private, "index.zip")
-	if err := i.kast(ctx, i.effects.Log, "index", "export", "--workspace", workspace.Root, "--output", index); err != nil {
+	export := []string{"index", "export", "--workspace", workspace.Root, "--output", index}
+	if workspace.Settings.GradleModel {
+		export = append(export, "--include-project")
+	}
+	if err := i.kast(ctx, i.effects.Log, export...); err != nil {
 		return err
 	}
 	// A daemon can still write to the Gradle home. One that does not stop is found by the pack, which reads twice.
@@ -149,6 +156,22 @@ func (i *invocation) ready(ctx context.Context, workspace wire.BaselineWorkspace
 	return nil
 }
 
+// nameAbsentSubmodules logs each submodule that is not checked out. It does not stop, because a build can do without
+// some of them, such as one with documents.
+func (i *invocation) nameAbsentSubmodules(ctx context.Context, root string) error {
+	top, err := i.git(ctx, root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return err
+	}
+	held, err := i.held(ctx, strings.TrimSpace(top), "")
+	for _, one := range held {
+		if !one.present {
+			i.log("the submodule %s is not checked out, so the baseline holds nothing for it", one.path)
+		}
+	}
+	return err
+}
+
 // sourceOf names the commit that a baseline is made from. A changed tracked file would make that claim false.
 func (i *invocation) sourceOf(ctx context.Context, root string) (found wire.BaselineSource, err error) {
 	git := func(arguments ...string) (string, error) {
@@ -164,7 +187,8 @@ func (i *invocation) sourceOf(ctx context.Context, root string) (found wire.Base
 	if err != nil {
 		return found, reject(SourceUnfit, next, "%v", err)
 	}
-	changed, err := git("status", "--porcelain", "--untracked-files=no")
+	// The option overrides each submodule.NAME.ignore setting, which can hide a changed submodule.
+	changed, err := git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=untracked")
 	if err != nil || changed != "" {
 		return found, reject(SourceUnfit, next, "the checkout has changed files: %.300s", changed)
 	}
@@ -198,6 +222,9 @@ func (i *invocation) pack(ctx context.Context, workspace wire.BaselineWorkspace,
 	packed := make([]*wire.BaselineBlob, len(gradleComponents))
 	var transfers []func(context.Context) error
 	for position, kind := range gradleComponents {
+		if kind == wire.BaselineComponentKindGradleBuildCache && !workspace.Settings.GradleBuildCache {
+			continue
+		}
 		selected, err := selection(kind, workspace.GradleVersion)
 		if err != nil {
 			return nil, nil, reject(SourceUnfit, "Add a Gradle wrapper that names a release.", "%v", err)

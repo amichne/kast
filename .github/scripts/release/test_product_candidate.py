@@ -759,7 +759,7 @@ class ProductCandidateTest(unittest.TestCase):
                         "--public-version",
                         version,
                         "--release-notes",
-                        f"docs/releases/{version}.md",
+                        f"distribution/release/notes/{version}.txt",
                     ]
                     self.assertEqual(1, publisher.main(arguments))
             self.assertEqual(4, errors.getvalue().count("INVALID_IDENTITY"))

@@ -39,7 +39,7 @@ README = """# Kast agent marketplace
 Generated from [amichne/kast](https://github.com/amichne/kast) for each stable release.
 Do not edit this repository by hand. `{record}` names the release that produced it.
 
-The [agent setup guide](https://kast.michne.com/agents) gives each agent's commands.
+The [setup guide](https://kast.michne.com/#set-up) gives each agent's commands.
 """
 
 

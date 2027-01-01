@@ -48,6 +48,8 @@ from typing import Any, assert_never
 import answer_truth as truth
 import compiler_oracle as compiler
 from callsite_oracle import JvmMethod
+from compiler_oracle import tsv
+from evidence import require_planned
 
 Record = dict[str, Any]
 MODULE = "core/core"
@@ -720,7 +722,7 @@ def grade_callers(expected: Expected, row: Record) -> Verdict:
                       if kind in ("LEXICAL", "CALLBACK_IN_PLACE")
                       and not names_caller(caller, expected.names_at.get(site, frozenset())))
     if strangers:
-        return Verdict(Grade.WRONG, verdict.missing, strangers, "caller")
+        return Verdict(Grade.WRONG if is_complete(row) else Grade.WRONG_ROW, verdict.missing, strangers, "caller")
     listed = answer.get("source_uses", {})
     if not is_complete(row) and listed.get("type") == "LISTED":
         # `callers` promises to list each source use that has no caller.
@@ -846,6 +848,31 @@ GRADERS: Mapping[Relation, Callable[[Expected, Record], Verdict]] = {
 }
 
 
+def observations(rows: Sequence[Mapping[str, object]]) -> str:
+    """One row for each question. An answer that leaves out calls says so, thus it is not a complete list.
+
+    A name that has a declaration is no question about an absent name, so it has no row.
+    """
+
+    def grade(value: Grade) -> str | None:
+        match value:
+            case Grade.EXACT:
+                return "EXACT"
+            case Grade.WRONG:
+                return "WRONG"
+            case Grade.WRONG_ROW:
+                return "NOT_COMPLETE_WRONG_ROW"
+            case Grade.NOT_COMPLETE | Grade.EXCLUDES_CALLS:
+                return "NOT_COMPLETE"
+            case Grade.DECLARED:
+                return None
+
+    graded = [(row, grade(Grade(row["grade"]))) for row in rows]
+    return tsv(["id", "list", "grade"], [
+        [f"{row['relation']}:{row['id']}", row["relation"], kept] for row, kept in graded if kept is not None
+    ])
+
+
 def command_report(arguments: argparse.Namespace) -> None:
     expected = load_expected(arguments)
     rows = []
@@ -860,6 +887,10 @@ def command_report(arguments: argparse.Namespace) -> None:
             print(f"{relation.value:16} " + "  ".join(f"{g.value}={counts[g.value]}" for g in Grade))
     if arguments.out:
         Path(arguments.out).write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
+    if arguments.observations:
+        planned = [f"{asked.relation.value}:{asked.id}" for relation in Relation for asked in questions(expected, relation)]
+        require_planned([f"{row['relation']}:{row['id']}" for row in rows], planned)
+        arguments.observations.write_text(observations(rows), encoding="utf-8")
 
 
 def main(argv: Sequence[str]) -> None:
@@ -879,6 +910,7 @@ def main(argv: Sequence[str]) -> None:
         else:
             command.add_argument("--answers", required=True)
             command.add_argument("--out")
+            command.add_argument("--observations", type=Path, help="the rows for `mise run evidence accept lists-accuracy`")
     arguments = parser.parse_args(argv)
     arguments.run(arguments)
 

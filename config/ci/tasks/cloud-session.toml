@@ -1,6 +1,7 @@
-# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/README.md.
+# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/AGENTS.md.
 # By default verify HEAD against CLOUD_SEED_IMAGE (latest unless overridden).
 # CLOUD_SESSION_CASE=matching or earlier selects a published commit tag using the Git history.
+# CLOUD_SESSION_CASE=baseline restores the baseline that kast-baseline.json of HEAD pins.
 
 ["cloud-session:verify"]
 extends = "fixed"
@@ -14,17 +15,25 @@ if [[ -n ${DEV_IMAGE:-} ]]; then CLOUD_SEED_USER=ubuntu; fi
 source config/cloud-seed/settings.sh
 revision=$(git rev-parse HEAD)
 image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest$CLOUD_SEED_SUFFIX}
-seed=
+seed= state=seed
 case ${CLOUD_SESSION_CASE:-latest} in
   latest) ;;
+  baseline) state=baseline image= ;;
   matching|earlier)
     # A release can lag HEAD, and only recent commits of main keep a seed. Choose by ancestry, not tag order.
     repository=${CLOUD_SEED_REPOSITORY#*/}
     token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
-    tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \
-      | jq -r --arg suffix "$CLOUD_SEED_SUFFIX" '.tags[] |
+    # The registry gives the oldest tags first, 100 at a time. After the last tag, the list is null.
+    listed='' last=''
+    while true; do
+      page=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" \
+        "https://ghcr.io/v2/$repository/tags/list?n=100&last=$last" | jq -r '.tags // [] | .[]')
+      if [[ -z $page ]]; then break; fi
+      listed+=$page$'\n' last=${page##*$'\n'}
+    done
+    tags=$(jq -rRn --arg suffix "$CLOUD_SEED_SUFFIX" 'inputs |
         if $suffix == "" then . else select(endswith($suffix)) | rtrimstr($suffix) end |
-        select(test("^[0-9a-f]{40}$"))')
+        select(test("^[0-9a-f]{40}$"))' <<< "$listed")
     from=HEAD
     if [[ $CLOUD_SESSION_CASE == earlier ]]; then from=HEAD^; fi
     seed=$(git rev-list --first-parent "$from" | grep -Fx "$tags" | sed -n '1p') \
@@ -51,7 +60,7 @@ if [[ -n ${DEV_IMAGE:-} ]]; then
 fi
 container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/source:ro" \
   --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "DEV_PROFILE=${DEV_PROFILE:-standard}" \
-  --env "DEV_SEED=${DEV_SEED:-required}" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
+  --env "DEV_SEED=${DEV_SEED:-required}" --env "CLOUD_SESSION_STATE=$state" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 # The host checkout can be private to its owner. Clone as container root, then give the
 # disposable copy to the target user. Use today's adapter even for a historical seed.
@@ -74,7 +83,7 @@ docker exec "$container" bash -euo pipefail -c '
     /mnt/kast/.agents/setup
   fi'
 docker network disconnect bridge "$container"
-if [[ ${DEV_SEED:-required} == required ]]; then
+if [[ ${DEV_SEED:-required} == required && $state == seed ]]; then
   restored=$(docker exec "$container" jq -er .sourceRevision "$manifest")
   echo "cloud-session:verify checkout=$revision seed=$restored"
   if [[ -n $seed && $restored != "$seed" ]]; then

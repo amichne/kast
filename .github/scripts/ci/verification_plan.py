@@ -292,18 +292,16 @@ def plan(
     selected = tuple(row for row in rows if row.verification_owner in affected)
     if selected:
         tasks.update(SEMANTIC_TASKS)
-    if any(path.startswith("experiments/natural-tasks/") for path in paths):
-        tasks.update((":naturalTaskTest", ":answerTruthTest", ":siteMigrationTest"))
     if any(path.startswith("experiments/answer-truth/") for path in paths):
-        tasks.update((":answerTruthTest", ":siteMigrationTest"))
-    if any(path.startswith("experiments/site-migration/") for path in paths):
-        tasks.add(":siteMigrationTest")
+        tasks.update((":answerTruthTest", ":evidenceTest"))
+    if any(path.startswith("experiments/evidence/") for path in paths):
+        tasks.update((":answerTruthTest", ":evidenceTest", ":firstAnswerTest"))
     if any(path.startswith("experiments/host-work/") for path in paths):
-        tasks.update((":hostWorkTest", ":firstAnswerTest"))
-    if any(path.startswith(("experiments/first-answer/", "fixtures/prepared-checkout/")) for path in paths):
+        tasks.update((":hostWorkTest", ":evidenceTest", ":firstAnswerTest"))
+    if any(path.startswith("experiments/first-answer/") for path in paths):
+        tasks.update((":evidenceTest", ":firstAnswerTest"))
+    if any(path.startswith("fixtures/prepared-checkout/") for path in paths):
         tasks.add(":firstAnswerTest")
-    if any(path.startswith("experiments/mac-baseline/") for path in paths):
-        tasks.add(":macBaselineTest")
     return Plan(
         1,
         revision,

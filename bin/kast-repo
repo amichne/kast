@@ -19,6 +19,6 @@ sys.dont_write_bytecode = True
 
 if __name__ == "__main__":
     runpy.run_path(
-        str(Path(__file__).resolve().parents[1] / "docs/internal/navigation.py"),
+        str(Path(__file__).resolve().parents[1] / "config/knowledge/navigation.py"),
         run_name="__main__",
     )

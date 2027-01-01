@@ -28,6 +28,12 @@ internal sealed interface AffectedRemovedReason : AffectedReason {
             get() = "REMOVED_TEXT_SEARCH_FAILED:$name"
     }
 
+    /** The relation scope holds a submodule that git cannot search, such as one that is not checked out. */
+    data class SubmodulesUnsearched(val name: String) : AffectedRemovedReason {
+        override val text: String
+            get() = "REMOVED_SUBMODULES_UNSEARCHED:$name"
+    }
+
     /** More files spell the name than one declaration may check, or the command checked as many files as it may. */
     data class CheckLimit(val name: String) : AffectedRemovedReason {
         override val text: String
@@ -74,11 +80,9 @@ internal class AffectedRemovedCheck(
     private val pager: RetainedPager,
     private val files: SitesFiles,
     private val diagnostics: AffectedDiagnostics,
-    private val domain: CliSourceDomain?,
+    private val scope: AffectedRemovedScope,
     private val readers: AffectedReaders,
 ) {
-    private val patterns = removedPatterns(domain)
-
     /** What the reads of one command found: they run before any removal is judged, and each answers once. */
     private class Evidence(
         /** For each name that its own file no longer declares, whether another declaration of it is proven absent. */
@@ -86,9 +90,6 @@ internal class AffectedRemovedCheck(
         /** The diagnostics of each file that the command may check; a file past the limit has none. */
         val checked: Map<String, AffectedDiagnosticRead>,
     )
-
-    /** The files that can hold a use of one removal, and the spellings that name it there. */
-    private class Spelled(val names: Set<String>, val files: Refinement<List<String>, AffectedRemovedReason>)
 
     /** The uses of each of [removals], in their order. */
     fun uses(removals: List<AffectedRemoval>, ranges: List<AffectedRange>): List<AffectedRemovedUses> {
@@ -107,16 +108,16 @@ internal class AffectedRemovedCheck(
         return removals.zip(spelled) { removal, files -> uses(removal, files, evidence, ranges) }
     }
 
-    private fun spelled(removal: AffectedRemoval): Spelled {
+    private fun spelled(removal: AffectedRemoval): AffectedSpelled {
         val declaration = removal.declaration
         val language = AffectedLanguage.of(removal.file) ?: AffectedLanguage.KOTLIN
         val spellings = affectedSpellings(declaration.name, declaration.kind, language)
-        return Spelled(spellings, spellingFiles(declaration.name, spellings))
+        return scope.spelled(git, declaration.name, spellings)
     }
 
     private fun uses(
         removal: AffectedRemoval,
-        spelled: Spelled,
+        spelled: AffectedSpelled,
         evidence: Evidence,
         ranges: List<AffectedRange>,
     ): AffectedRemovedUses {
@@ -126,8 +127,7 @@ internal class AffectedRemovedCheck(
         declaration.traits.sorted().mapTo(reasons) { AffectedRemovedReason.Trait(name, it) }
         if (removal.remaining > 0) reasons += AffectedRemovedReason.StillDeclared(name)
         else evidence.searches[name]?.let(reasons::add)
-        if (patterns == null || domain?.beyondDirectory() == true)
-            reasons += AffectedRemovedReason.DomainUnapplied(name)
+        reasons += scope.unproven(name) + spelled.unsearched
         val candidates =
             when (val listed = spelled.files) {
                 is Refinement.Rejected -> return unlisted(reasons + listed.failure)
@@ -196,25 +196,6 @@ internal class AffectedRemovedCheck(
         return null
     }
 
-    /** The files that spell any of [spellings] as a word; git exits 1 when none does. */
-    private fun spellingFiles(name: String, spellings: Set<String>): Refinement<List<String>, AffectedRemovedReason> {
-        val failed = Refinement.Rejected(AffectedRemovedReason.TextSearchFailed(name))
-        return when (val run = git.run(spellingArguments(spellings, patterns ?: sourcePatterns))) {
-            AffectedGitRun.Unavailable,
-            AffectedGitRun.OverLimit -> failed
-            is AffectedGitRun.Exited ->
-                when (run.status) {
-                    0 ->
-                        when (val names = nulSeparated(run.output)) {
-                            is Refinement.Rejected -> failed
-                            is Refinement.Refined -> Refinement.Refined(names.value)
-                        }
-                    1 -> Refinement.Refined(emptyList())
-                    else -> failed
-                }
-        }
-    }
-
     /** The lines of the errors whose range spells a name, or null when an error lies outside the [text]. */
     private fun brokenLines(text: String, errors: List<AffectedError>, spellings: Set<String>): List<Int>? =
         errors.mapNotNull { error ->
@@ -235,40 +216,6 @@ internal const val AFFECTED_REMOVED_FILES = 64
 
 /** One command checks the diagnostics of at most this many files. */
 internal const val AFFECTED_CHECKED_FILES = 128
-
-/**
- * `git grep` for the source files that [patterns] hold, tracked or untracked but not ignored, that spell any of
- * [spellings] as a word.
- */
-internal fun spellingArguments(spellings: Set<String>, patterns: List<String> = sourcePatterns): List<String> =
-    listOf("-c", "core.quotePath=false", "grep", "-l", "-z", "-w", "-F", "--untracked", "--no-color") +
-        spellings.sorted().flatMap { listOf("-e", it) } +
-        patterns
-
-/**
- * The pathspecs that hold the removed check to the domain's directory, before any file counts toward a limit. git
- * matches `*` across `/`, so the directory, a slash and `*.kt` hold each Kotlin file below the directory. Null where
- * the directory is not a plain relative path, which a pathspec cannot hold exactly.
- */
-internal fun removedPatterns(domain: CliSourceDomain?): List<String>? {
-    val directory = domain?.directory?.trimEnd('/') ?: return sourcePatterns
-    if (directory.isEmpty() || directory == ".") return sourcePatterns
-    if (!plainDirectory(directory)) return null
-    return sourcePatterns.map { if (it == "--") it else "$directory/$it" }
-}
-
-private fun plainDirectory(directory: String): Boolean =
-    directory.none { it in PATHSPEC_SPECIAL } &&
-        directory.first() != ':' &&
-        directory.split('/').all { it.isNotEmpty() && it != "." && it != ".." }
-
-private const val PATHSPEC_SPECIAL = "*?[]\\"
-
-/** Source sets and source policies need the compiler's model of the workspace; the removed check has no such model. */
-private fun CliSourceDomain.beyondDirectory(): Boolean =
-    sourceSets != null ||
-        sourcePolicy == CliSourcePolicy.PRODUCTION_ONLY ||
-        generatedSources == CliGeneratedSources.EXCLUDE
 
 /** `query --name NAME --name-match exact --fields name,location --retain` with the page budget. */
 internal fun searchAction(name: String): CliAction =

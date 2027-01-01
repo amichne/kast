@@ -115,6 +115,21 @@ mintlify() {
   ln -sfn "$target/node_modules/.bin/mint" "$links/mint"
 }
 
+# A Claude session reaches the npm registry and not mise.run. The registry holds the same program as the release.
+task_runner() {
+  local version=2026.12.20 work
+  local sum=2f689f52a8bb9a76d47de5f706d45440edfe661bece013d798d1a71c4519c34164d760ce1ec7d0545eced5ee6c876777e168db5aae919c2028bcf24ccc0450a8
+  work=$(mktemp -d)
+  curl -fsSL --retry 3 -o "$work/mise.tgz" \
+    "https://registry.npmjs.org/@jdxcode/mise-linux-x64/-/mise-linux-x64-$version.tgz" \
+    || fail "MISE_UNAVAILABLE: the npm registry did not serve mise $version"
+  sha512sum --check --quiet --status <<< "$sum  $work/mise.tgz" \
+    || fail "MISE_REJECTED: the archive of mise $version does not have the pinned digest"
+  tar -xzf "$work/mise.tgz" -C "$work" package/bin/mise
+  install -m 755 "$work/package/bin/mise" "$links/mise"
+  rm -rf "$work"
+}
+
 install_tools() {
   packages
   if [[ -f $profile ]] && "$here/kast-cloud-tools" check; then
@@ -123,9 +138,7 @@ install_tools() {
     return
   fi
   mkdir -p "$links" "$config"
-  if ! command -v mise >/dev/null; then
-    curl -fsSL --retry 3 https://mise.run | MISE_VERSION=2026.12.20 sh
-  fi
+  command -v mise >/dev/null || task_runner
   mise trust -q "$PWD/mise.toml"
   mise install --locked
   JAVA_HOME=$(mise where java)
@@ -191,7 +204,7 @@ subprocess.run(["mint", "--version"], stdout=subprocess.DEVNULL, check=True)
 PY
 }
 
-prepare() {
+properties() {
   # shellcheck disable=SC1090
   source "$profile"
   local workers heap
@@ -215,11 +228,20 @@ org.gradle.workers.max=$workers
 org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
 # End Kast development profile
 PROFILE
+}
+
+prepare() {
+  properties
   python3 packaging/internal/verification/prepare-python-test-environment.py
-  UV_PROJECT_ENVIRONMENT="$PWD/build/documentation/python" \
-    uv sync --locked --project docs/internal/tooling --python "$(command -v python3)"
-  uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
-  npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
+  # A session can prepare an older commit than the one that this script comes from.
+  local project
+  for project in config/knowledge config/kotlin-semantic-coverage/tooling; do
+    if [[ -f $project/uv.lock ]]; then
+      uv sync --locked --project "$project" --python "$(command -v python3)"
+    else
+      echo "kast-cloud-tools: PYTHON_PROJECT_ABSENT: this checkout has no $project; its tools are not prepared"
+    fi
+  done
   local start=$SECONDS
   # The init script visits every project's configurations. Isolated projects requires
   # the configuration cache, so disable both for this one preparation invocation.
@@ -257,6 +279,7 @@ case ${1:-} in
   packages) packages ;;
   install) install_tools ;;
   prepare) prepare ;;
+  properties) properties ;;
   gradle) gradle ;;
   check) verify_tools ;;
   resume)
@@ -264,5 +287,5 @@ case ${1:-} in
     kast --version
     echo "kast-cloud-tools resume seconds=$SECONDS"
     ;;
-  *) fail "USAGE: kast-cloud-tools packages | install | prepare | gradle | resume" 2 ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | gradle | resume" 2 ;;
 esac

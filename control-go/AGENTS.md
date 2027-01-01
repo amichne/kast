@@ -54,7 +54,7 @@ The outgoing build stops its own workspace Hosts through `--internal-install man
 No current build ships a Python engine. The engine inside an installation of 0.53.3 or earlier only finishes an upgrade that it recorded in `recovery/replacement`.
 That path ends with the first release after 1.0.x. The comment on `bridgePath` in [upgrade.go](internal/install/upgrade.go) lists what to remove.
 It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin for `kast agent`, through each agent's own commands.
-`kast find` and `kast recipe` replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
+`kast recipe` and each verb in `recipeVerbs`, such as `kast find`, replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
 The script runs each query through this same executable.
 For JVM commands, check [the child process conditions](internal/frontend/AGENTS.md?x-slopsentral-claim=child-routing#scope) before assuming process replacement.
 The coordinator and the JVM entry own lowering, defaults, workspace decisions, semantic admission, and presentation.
@@ -76,9 +76,9 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Send a registry token only to the host that `KAST_BASELINE_HOST` names. A repository's policy can name any host.
 - For process replacement, run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
-- When stdout is a terminal and the caller names no format, present results as an outline. `--json`, `--jq`, and a set output setting keep the exact document.
+- When stdout is a terminal and the caller names no format, present results as an outline. `--json` and `--jq` keep the exact document.
   A pipe always receives the exact document.
-- Run the JVM as a child only for a presented command in `childServed`, and to settle Hosts for an uninstall. Never run `hook` or a private entry as a child.
+- Run the JVM as a child for a management command only when `runsAsChild` admits it and a person reads the result. `kast baseline`, `kast workspace prepare` and the Host settlement of an uninstall also use a child. Never run `hook` as a child. Of the private entries, only `--internal-baseline` runs as a child here, and an activation runs `--internal-install managed-retire` and `--internal-entrypoint=archive-training`.
 - Verify every installed payload file before an upgrade runs any of it. Anything unexpected stops and names `kast reset`.
 - Verify each composed runtime file and each extracted Control file against the admitted record before any effect on the installation.
 - Unpack and train beside the management root. Retire the installed build only after the new one is complete, then switch by two renames.
@@ -132,7 +132,6 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Read stdin only after `input_required`, and never beyond its stated bound.
   The coordinator cancels an invocation whose requested input misses `PublicInvocationProtocol.inputLimit` with `INPUT_EXPIRED`.
 - Bound the connection handshake by the catalog's `handshakeMilliseconds`. Expiry precedes the request, so it is unreachable.
-- Answer local help only under an absent or admitted output setting. Forward any other value for the coordinator's rejection.
 - A lost connection after the request is an unknown outcome. Never retry an invocation.
 - The first terminal event owns the status. A signal before or during delivery wins, even while stdin or stdout blocks.
 
@@ -180,7 +179,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Gate: `mise run frontend`. It runs `control-go/check gate` with the generated catalog.
   The gate covers module integrity and tidiness, `gofmt`, `go vet`, `staticcheck`, race tests, and cgo-free builds for every release target.
   It also builds the bootstrap executables from two directories and compares the bytes.
-- Bootstrap: `mise run bootstrap:build --output <directory>` builds the executables. The [publication procedure](../docs/development.md#bootstrap-release) releases them.
+- Bootstrap: `mise run bootstrap:build --output <directory>` builds the executables. The [publication procedure](../guidance/release.md#release-the-bootstrap) releases them.
 - Advisory scan: `mise run ci:frontend-vulnerabilities`. Its result depends on the live Go advisory database.
 - Inner loop: `cd control-go && go test -race ./...`. Set `KAST_FRONTEND_CATALOG` to the generated catalog for the status check.
 - Control payload: `mise run gradle :stageKastControlProduct` stages the binary, `lib`, and `share/kast/frontend.json`.

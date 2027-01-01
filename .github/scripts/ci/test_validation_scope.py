@@ -2,7 +2,6 @@
 """Exact diffs select checks monotonically; uncertainty cannot omit verification."""
 
 import io
-import json
 import os
 import re
 import subprocess
@@ -188,7 +187,7 @@ class ValidationScopeTest(unittest.TestCase):
             ".agents/tooling",
             "build-logic",
             "packaging/helper",
-            "docs/internal/tooling",
+            "config/knowledge",
             "gradle/plugins",
             "config",
             "distribution/release",
@@ -229,10 +228,9 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
-            ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
-            "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
-            "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-            "docs/static-query-execution.md",
+            ".github/scripts/ci/AGENTS.md", "README.md", "docs/AGENTS.md", "guidance/development.md",
+            "guidance/documentation.md", "guidance/guide-maintenance.md", "guidance/host-reads.md",
+            "guidance/queries.md", "guidance/release.md",
         )
         for path in paths:
             with self.subTest(path=path):
@@ -244,17 +242,14 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_neighbors_cannot_inherit_reviewed_ownership(self):
         for path in (
-            ".github/scripts/ci/new.py", "docs/internal/tooling/new.py",
-            "experiments/natural-tasks/cluster_plan.py", "experiments/natural-tasks/README.md",
+            ".github/scripts/ci/new.py", "config/knowledge/new.py",
+            "experiments/evidence/evidence.py", "experiments/evidence/claims.json",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
 
-    def test_documentation_consumers_cover_navigation_and_results(self):
-        for path in (
-            "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
-        ):
-            self.assertEqual(DOCS, classify_paths((path,)))
+    def test_documentation_consumers_cover_navigation(self):
+        self.assertEqual(DOCS, classify_paths(("docs/public/docs.json",)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):
         for path in (SOURCE, "kotlin/apps/management/src/main/kotlin/Command.kt"):
@@ -301,8 +296,8 @@ class ValidationScopeTest(unittest.TestCase):
             "install.sh",
             "packaging/tests/test-install-local.py",
             "packaging/portable.Dockerfile",
-            "docs/internal/tooling/check_glossary.py",
-            "docs/glossary.json",
+            "config/knowledge/surfaces.py",
+            "knowledge.lock",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
@@ -441,7 +436,7 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_readme_and_documentation_tooling_bypass_module_planning_for_prs_and_pushes(self):
         self.write("README.md", "# Reader journey\n")
-        self.write("docs/development.md", "# Contributor guide\n")
+        self.write("guidance/development.md", "# Contributor guide\n")
         head = self.commit("documentation consumers")
         for event in ("pull_request", "push"):
             with self.subTest(event=event):
@@ -454,7 +449,7 @@ class ExactDiffTest(unittest.TestCase):
     def test_docs_only_push_uses_the_whole_range(self):
         self.write(PAGE, "# Revised API\n")
         self.commit("first page edit")
-        self.write("docs/public/use.mdx", "# Other\n")
+        self.write("docs/public/commands.mdx", "# Other\n")
         head = self.commit("second page edit")
         self.assertEqual(DOCS, select("push", self.base, head, self.root).checks)
 
@@ -492,8 +487,8 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_type_changes_and_symlink_page_additions_keep_every_check(self):
         (self.root / PAGE).unlink()
-        (self.root / PAGE).symlink_to("use.mdx")
-        self.write("docs/public/use.mdx", "# Use\n")
+        (self.root / PAGE).symlink_to("commands.mdx")
+        self.write("docs/public/commands.mdx", "# Use\n")
         head = self.commit("change page to symlink")
         self.assertEqual(ALL_CHECKS, select("push", self.base, head, self.root).checks)
 
@@ -521,14 +516,11 @@ class SourceInventoryTest(unittest.TestCase):
                 self.assertEqual(version, entry["version"])
                 for platform in ("linux-arm64", "linux-x64", "macos-arm64"):
                     self.assertRegex(entry[f"platforms.{platform}"]["checksum"], r"^sha256:[0-9a-f]{64}$")
-        study = root / "experiments/site-migration"
-        declared = tomllib.loads((study / "jdks/mise.toml").read_text())["tools"]["java"]
+        study = root / "experiments/answer-truth"
+        declared = {tomllib.loads((study / "jdks/mise.toml").read_text())["tools"]["java"]}
         locked = {entry["version"]: entry for entry in tomllib.loads((study / "jdks/mise.lock").read_text())["tools"]["java"]}
-        self.assertEqual(set(declared), set(locked))
-        self.assertEqual(
-            set(json.loads((study / "tasks.json").read_text())["toolchains"]),
-            {version.removeprefix("temurin-").split(".")[0] for version in declared},
-        )
+        self.assertEqual(declared, set(locked))
+        self.assertEqual({"21"}, {version.removeprefix("temurin-").split(".")[0] for version in declared})
         for version, entry in locked.items():
             with self.subTest(jdk=version):
                 self.assertRegex(entry["platforms.linux-x64"]["checksum"], r"^sha256:[0-9a-f]{64}$")
@@ -663,8 +655,6 @@ class SourceInventoryTest(unittest.TestCase):
                 ("homebrew.yml", "install"),
                 ("homebrew.yml", "stable-upgrade"),
                 ("installed-acceptance.yml", "acceptance"),
-                ("mac-baseline.yml", "answer"),
-                ("mac-baseline.yml", "reject"),
                 ("tool-suites.yml", "macos"),
             },
             guarded,
@@ -1033,7 +1023,7 @@ class SourceInventoryTest(unittest.TestCase):
             "python3 .github/scripts/release/publish_developer.py stable "
             '--source-tag "$SOURCE_TAG" --record-sha256 "$RECORD_SHA256" '
             '--public-version "$PUBLIC_VERSION" '
-            '--release-notes "docs/releases/$PUBLIC_VERSION.md"',
+            '--release-notes "distribution/release/notes/$PUBLIC_VERSION.txt"',
             task_run("release:stable"),
         )
 

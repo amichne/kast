@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Puts one harmless secret in each place where a developer or a build tool keeps one. No layer may hold it.
+# Usage: plant SECRET CHECKOUT MODEL
+# MODEL is `portable` when the baseline holds the Gradle model, and `local` when it does not. A machine uses a portable
+# model only with the same Gradle properties and init scripts, so these files get no secret then.
+set -euo pipefail
+umask 077
+
+secret=$1 checkout=$2 model=$3
+gradle=$HOME/.local/share/kast-workspaces/shared/gradle
+case $model in
+  local) homes=("$gradle" "$HOME/.gradle") ;;
+  portable) homes=("$HOME/.gradle") ;;
+  *) echo "UNKNOWN_MODEL: $model" >&2; exit 2 ;;
+esac
+mkdir -p "$gradle/enterprise" "$HOME/.m2" "$HOME/.ssh" "$HOME/.docker" "$HOME/.config/gh" "$HOME/.claude" "$HOME/.codex"
+for properties in "${homes[@]}"; do
+  mkdir -p "$properties/init.d"
+  echo "kastPlantedPassword=$secret" >> "$properties/gradle.properties"
+  echo "// $secret" > "$properties/init.d/planted.gradle"
+done
+echo "$secret" | tee "$gradle/planted.txt" "$gradle/enterprise/keys.properties" "$HOME/.ssh/id_planted" \
+  "$HOME/.docker/planted.json" "$HOME/.config/gh/planted.yml" "$HOME/.claude/planted.json" "$HOME/.codex/planted.json" \
+  > "$HOME/.git-credentials"
+echo "<settings><!-- $secret --></settings>" > "$HOME/.m2/settings.xml"
+git -C "$checkout" config kast.planted "$secret"

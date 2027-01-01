@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.contract.baseline
 
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,6 +17,9 @@ enum class BaselineComponentKind {
     /** The JDKs that Gradle downloaded for the toolchains of a build. */
     GRADLE_JDKS,
     GRADLE_TRANSFORMS,
+
+    /** The task outputs that Gradle saved for builds with `org.gradle.caching=true`. */
+    GRADLE_BUILD_CACHE,
     WORKSPACE_INDEX,
 }
 
@@ -119,6 +123,8 @@ data class BaselineAssessment(
     val source: BaselineSource,
     val buildInputs: BaselineBuildInputs,
     val gradleVersion: String,
+    /** Whether the index holds the Gradle model of the producer's import. */
+    val gradleModel: Boolean,
     val candidates: List<BaselineCandidate>,
 )
 
@@ -212,6 +218,7 @@ data class BaselinePlan(
     val digest: String? = null,
     val source: BaselineSource? = null,
     val buildInputs: BaselineBuildInputs? = null,
+    val gradleModel: Boolean? = null,
     val candidates: List<BaselineCandidate>,
 )
 
@@ -306,6 +313,10 @@ data class BaselineIndexing(
     val queued: List<String>,
     /** Providers of a class that Kast does not know. Their work can be anything, so it is never accepted. */
     val unknown: List<String>,
+    /** What the Host first decided about the Gradle model, in order. An import gives no decision. */
+    val modelReuse: List<ManagedImportReuse>,
+    /** The names of [UncomparedNames][io.github.amichne.kast.distribution.contract.gradle.UncomparedNames]. */
+    val uncompared: List<String>,
 )
 
 /** The result of `kast baseline produce --json`. */

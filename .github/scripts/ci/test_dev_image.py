@@ -51,6 +51,14 @@ class DevelopmentImageTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(calls, ["create"] * 4)
 
+    def test_the_tools_prepare_each_python_project_that_the_checkout_holds(self) -> None:
+        # A session can use these tools on an older commit. The tools then skip an absent project by name.
+        text = (ROOT / "config/cloud-session/kast-cloud-tools").read_text()
+        named = re.search(r"for project in ([^;]+); do\n    if \[\[ -f \$project/uv\.lock \]\]", text)
+        assert named is not None
+        self.assertEqual([], [name for name in named[1].split() if not (ROOT / name / "uv.lock").is_file()])
+        self.assertIn("PYTHON_PROJECT_ABSENT", text)
+
     def test_invalidation_and_context(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

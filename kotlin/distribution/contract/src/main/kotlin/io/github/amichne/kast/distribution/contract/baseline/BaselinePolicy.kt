@@ -36,6 +36,17 @@ data class BaselinePolicy(
     val readiness: BaselineReadiness = BaselineReadiness("", ""),
     /** The heap of the workspace Host. Zero keeps the product default. */
     val hostHeapMib: Int = 0,
+    /**
+     * Whether a baseline holds the Gradle model of the import, which a consumer uses only for the files that the import
+     * read. The model names repository addresses, task descriptions and compiler arguments, so a repository asks for
+     * it.
+     */
+    val gradleModel: Boolean = false,
+    /**
+     * Whether a baseline holds the local build cache of Gradle. Its entries are the outputs of tasks, such as the
+     * compiled classes of the repository, so a repository asks for it.
+     */
+    val gradleBuildCache: Boolean = false,
     /** How many verified revisions a publisher keeps. */
     val retain: Int = DEFAULT_RETAINED,
 ) {
@@ -54,4 +65,6 @@ data class BaselineSettings(
     val generate: List<String>,
     val readiness: BaselineReadiness,
     val hostHeapMib: Int,
+    val gradleModel: Boolean,
+    val gradleBuildCache: Boolean,
 )

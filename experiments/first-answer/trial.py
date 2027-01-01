@@ -16,13 +16,15 @@ import shutil
 import subprocess
 import threading
 import time
+import zipfile
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import assert_never
 
-from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest
+from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, add_policy, check_out, reader, require_tools, run, source_digest, subject_ids
 
 from answer import Evidence, Judgement, LibraryFunction, NoLibraryCalls, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
 from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
@@ -30,6 +32,7 @@ from host import MeasurementError, read_installation, this_machine
 
 REPOSITORY = HERE.parents[1]
 DESIGN = HERE / "design.json"
+POLICIES = HERE / "policies"
 DESIGN_KIND = "kast.first-answer.design.v1"
 MANIFEST_KIND = "kast.first-answer.manifest.v1"
 ANSWER_KIND = "kast.first-answer.answer.v1"
@@ -50,8 +53,11 @@ INDEXING_PAUSE_SECONDS = 5
 
 @dataclass(frozen=True, slots=True)
 class Phase:
+    """One command before the question, for each of its subjects."""
+
     name: str
     command: tuple[str, ...]
+    subjects: frozenset[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,24 +74,53 @@ class Platform:
 
 
 @dataclass(frozen=True, slots=True)
+class Baseline:
+    """A published baseline, and the policy file that it was made with.
+
+    Kast compares the files of the checkout with those of the producer before it uses the Gradle model. So the checkout of
+    the trial has the same policy. It also names the Gradle tasks that the restore runs, and the heap of the Host.
+    """
+
+    reference: str
+    policy: Path
+
+
+@dataclass(frozen=True, slots=True)
+class Baselines:
+    """What the phases of one platform restore. Kast uses a restored index only with the build that made it."""
+
+    build: str
+    # The baseline of each subject that has one. The arm has no trials of another subject.
+    subjects: Mapping[str, Baseline]
+
+
+@dataclass(frozen=True, slots=True)
 class Arm:
     # What each platform runs before the question. An arm has no trials on a platform that is absent here.
     phases: Mapping[str, tuple[Phase, ...]]
+    # The baselines of each platform whose phases name `{baseline}`.
+    baselines: Mapping[str, Baselines]
     # The index that the Host must say it started from. A restore that fell back to a cold start is not a trial of a restore.
     starts_from: str
+
+    def runs(self, platform_: str, subject: str, build: str) -> bool:
+        """Whether the arm has trials of the subject on the platform with this Kast build."""
+        if platform_ not in self.phases:
+            return False
+        baselines = self.baselines.get(platform_)
+        return baselines is None or (baselines.build == build and subject in baselines.subjects)
 
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """An arm is faster than `control` only when each of its times is below each time of the control, in every row.
+    """The claim that the measurement tests: `candidate` is faster than `control`, for each platform and each subject.
 
-    The two arms of a row must also share this number of kinds of machine. Hosted runners come from several clouds and
-    processors, so without a shared kind the difference can be the one between the machines.
+    All claims together may be wrong by chance in one of `one_false_claim_in` measurements, so each has a part of that.
     """
 
     control: str
-    trials: int
-    shared_machine_kinds: int
+    candidate: str
+    one_false_claim_in: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +133,10 @@ class Design:
     comparison: Comparison
     empty_before: tuple[str, ...]
     phase_limit_seconds: int
+
+    def claim_limit(self, subjects: int) -> Fraction:
+        """The part of the error that belongs to the claim about one platform and one subject."""
+        return Fraction(1, self.comparison.one_false_claim_in * len(self.platforms) * subjects)
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,20 +216,29 @@ def load_design() -> Design:
         platforms.append(Platform(name, text(fields, "runner", at), text(fields, "system", at), text(fields, "architecture", at), text(fields, "home", at)))
     arms: dict[str, Arm] = {}
     for name, value in as_object(root["arms"], where).items():
-        arm = closed_object(value, frozenset({"purpose", "phases", "startsFrom"}), f"{where}.arms.{name}")
+        arm = closed_object(value, frozenset({"purpose", "phases", "baselines", "startsFrom"}), f"{where}.arms.{name}")
         phases: dict[str, tuple[Phase, ...]] = {}
         for target, items in as_object(arm["phases"], f"{where}.arms.{name}").items():
             if target not in {item.name for item in platforms}:
                 raise ContractError(f"{where}.arms.{name}.phases: {target!r} is not a platform")
             phases[target] = decode_phases(items, f"{where}.arms.{name}.phases.{target}")
-        arms[name] = Arm(phases, text(arm, "startsFrom", f"{where}.arms.{name}"))
-    rule = closed_object(root["comparison"], frozenset({"control", "trials", "sharedMachineKinds"}), f"{where}.comparison")
-    comparison = Comparison(text(rule, "control", where), positive(rule, "trials", where), positive(rule, "sharedMachineKinds", where))
-    if comparison.control not in arms:
-        raise ContractError(f"{where}.comparison.control: {comparison.control!r} is not an arm")
+        baselines = {
+            target: decode_baselines(item, f"{where}.arms.{name}.baselines.{target}")
+            for target, item in as_object(arm["baselines"], f"{where}.arms.{name}").items()
+        }
+        restoring = {target for target, items in phases.items() if any("{baseline}" in word for phase in items for word in phase.command)}
+        if restoring != set(baselines):
+            raise ContractError(f"{where}.arms.{name}: the phases of {sorted(restoring)} name a baseline, and `baselines` has {sorted(baselines)}")
+        arms[name] = Arm(phases, baselines, text(arm, "startsFrom", f"{where}.arms.{name}"))
+    rule = closed_object(root["comparison"], frozenset({"control", "candidate", "oneFalseClaimIn"}), f"{where}.comparison")
+    comparison = Comparison(text(rule, "control", where), text(rule, "candidate", where), positive(rule, "oneFalseClaimIn", where))
+    if absent := {comparison.control, comparison.candidate} - set(arms):
+        raise ContractError(f"{where}.comparison: {sorted(absent)} is not in the arms")
     for name, arm in arms.items():
         if alone := set(arm.phases) - set(arms[comparison.control].phases):
             raise ContractError(f"{where}.arms.{name}.phases: {sorted(alone)} have no trials of the control arm")
+    if comparison.control == comparison.candidate:
+        raise ContractError(f"{where}.comparison: {comparison.control!r} is not faster than itself")
     return Design(
         digest="sha256:" + hashlib.sha256(body.encode()).hexdigest(),
         trials=positive(root, "trials", where),
@@ -203,11 +251,39 @@ def load_design() -> Design:
     )
 
 
+COMMIT = re.compile(r"[0-9a-f]{40}")
+PINNED = re.compile(r"\S+@sha256:[0-9a-f]{64}")
+
+
+def decode_baselines(value: object, where: str) -> Baselines:
+    fields = closed_object(value, frozenset({"kastBuild", "subjects"}), where)
+    build = text(fields, "kastBuild", where)
+    named = as_object(fields["subjects"], f"{where}.subjects")
+    if not named or not named.keys() <= set(subject_ids()):
+        raise ContractError(f"{where}.subjects: {sorted(named)} must name one or more of {list(subject_ids())}")
+    if COMMIT.fullmatch(build) is None:
+        raise ContractError(f"{where}.kastBuild: a full commit is required")
+    return Baselines(build, {name: decode_baseline(item, f"{where}.subjects.{name}") for name, item in named.items()})
+
+
+def decode_baseline(value: object, where: str) -> Baseline:
+    fields = closed_object(value, frozenset({"reference", "policy"}), where)
+    reference, policy = text(fields, "reference", where), POLICIES / f"{text(fields, 'policy', where)}.json"
+    if PINNED.fullmatch(reference) is None:
+        raise ContractError(f"{where}.reference: a reference with a sha256 digest is required")
+    if not policy.is_file():
+        raise ContractError(f"{where}.policy: {policy.name} is not in {POLICIES.name}/")
+    return Baseline(reference, policy)
+
+
 def decode_phases(value: object, where: str) -> tuple[Phase, ...]:
     phases: list[Phase] = []
     for item in as_list(value, where):
-        fields = closed_object(item, frozenset({"name", "command"}), where)
-        phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
+        fields = closed_object(item, frozenset({"name", "command", "subjects"}), where)
+        subjects = frozenset(words(fields["subjects"], where))
+        if not subjects or not subjects <= set(subject_ids()):
+            raise ContractError(f"{where}: subjects {sorted(subjects)} must name one or more of {list(subject_ids())}")
+        phases.append(Phase(text(fields, "name", where), words(fields["command"], where), subjects))
     names = [phase.name for phase in phases]
     if len({*names, "answer", "repeat"}) != len(names) + 2:
         raise ContractError(f"{where}: {names} must differ, and cannot be answer or repeat; each names a file of the output")
@@ -372,6 +448,8 @@ def host_logs(checkout: Path) -> Path | None:
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}) ")
 INDEXED = re.compile(r"Unindexed files update took (\d+)ms")
 HOST_JVM = re.compile(r"AppStarter - JVM: (.+)$")
+# What the Host decided about the Gradle model that it found, at its first start. `CURRENT` starts no Gradle import.
+MODEL = re.compile(r"kast_managed_import_reuse outcome=(\w+)")
 QUEUED = re.compile(r"Scanning completed for .*number of files for indexing: (\d+)")
 
 
@@ -475,8 +553,14 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     where = find_platform(design, host.system, host.architecture)
     if where.name not in design.arms[arm].phases:
         raise HarnessError(f"NO_PHASES: design.json does not run the arm {arm} on {where.name}")
-    if not re.fullmatch(r"[0-9a-f]{40}", build):
+    if not COMMIT.fullmatch(build):
         raise HarnessError(f"INVALID_BUILD: {build!r}; give the full commit of a published Kast build")
+    baselines = design.arms[arm].baselines.get(where.name)
+    if baselines is not None and baselines.build != build:
+        raise HarnessError(f"BASELINE_OF_ANOTHER_BUILD: Kast {baselines.build} made the baselines of {arm}, and the trial asks for {build}")
+    restored = baselines.subjects.get(subject.id) if baselines else None
+    if baselines is not None and restored is None:
+        raise HarnessError(f"NO_BASELINE: design.json has no baseline of {subject.id} for {arm} on {where.name}")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
         raise HarnessError(f"STORE_NOT_EMPTY: {occupied} exist in {home()}; a trial needs a new machine or HOME")
@@ -486,12 +570,15 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     require_tools(subject)
     out.mkdir(parents=True)
     check_out(subject, revision, checkout)
+    tree = run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip()
+    if restored is not None:
+        add_policy(restored.policy, checkout)
     before = source_digest(checkout)
     record: dict[str, object] = {
         "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "platform": where.name, "arm": arm, "block": block,
         "subject": {
             "id": subject.id, "repository": subject.repository, "commit": subject.commit, "revision": revision.value,
-            "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
+            "tree": tree, "sourceDigest": before, "policy": restored.policy.stem if restored else "NONE",
             "keySha256": file_digest(subject.key_path(revision)),
         },
         "requestedBuild": build, "machine": machine(checkout), "toolchain": toolchain(subject, checkout),
@@ -501,9 +588,9 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {}, "rateLimited": False,
     }
     keep(out, record)
-    fill = {"{repository}": str(REPOSITORY), "{build}": build}
-    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name]]
-    plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
+    fill = {"{repository}": str(REPOSITORY), "{build}": build, **({"{baseline}": restored.reference} if restored else {})}
+    plan = [(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name] if subject.id in phase.subjects]
+    plan.append(("answer", tuple(uses_command(["kast"], subject.target))))
 
     linux = platform.system() == "Linux"
     sampler = Sampler(checkout, Sampler.used_memory() if linux else 0)
@@ -513,8 +600,8 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     if linux:
         watcher.start()
     commands: list[Command] = []
-    for phase in plan:
-        commands.append(timed(phase.name, phase.command, checkout, design.phase_limit_seconds, out / "commands"))
+    for name, command in plan:
+        commands.append(timed(name, command, checkout, design.phase_limit_seconds, out / "commands"))
         if commands[-1].exit != 0:
             break
     sampler.stopped.set()
@@ -551,11 +638,14 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     return record
 
 
-RATE_LIMIT = re.compile(r"Too Many Requests|HTTP(?:/[0-9.]+)? 429|status code:? 429")
+RATE_LIMIT = re.compile(r"Too Many Requests|HTTP(?:/[0-9.]+)?(?: status)? 429|status code:? 429")
 
 
 def rate_limited(directory: Path) -> bool:
-    """Whether a server refused a download for its rate. Such a trial can be right and still be slower than the others."""
+    """Whether a server refused a download for its rate. Such a trial can be right and still be slower than the others.
+
+    It finds only a refusal that a command or a log shows. The downloads of Kast itself try again without a message.
+    """
     return any(RATE_LIMIT.search(path.read_text(errors="replace")) for path in directory.glob("*") if path.is_file())
 
 
@@ -592,8 +682,9 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     spans, queued = host_spans(body)
     # The JDK of the Host and of its Gradle import differ from the `java` on PATH.
     jvm = next((match[1] for line in body.splitlines() if (match := HOST_JVM.search(line))), "ABSENT")
+    model = next((match[1] for line in body.splitlines() if (match := MODEL.search(line))), "ABSENT")
     gradle = logs.parent / "gradle-home.json"
-    return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
+    return {"type": "HOST_LOG", "jvm": jvm, "gradleModel": model, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
 
 
 def host_java(system: str) -> str:
@@ -700,7 +791,7 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
         rows.append(Control("a Groovy use that Kast cannot read", Verdict.PARTIAL, judge_live(subject, revision, checkout, partial)))
     finally:
         shutil.rmtree(groovy.parent)
-    rows += lost_library(subject, revision, checkout, whole)
+    rows += damaged_library(subject, revision, checkout, whole)
     body = {
         "kind": CHECK_KIND, "passed": all(item.passed for item in rows),
         "controls": [
@@ -717,10 +808,11 @@ def run_controls(subject: Subject, revision: Revision, checkout: Path, out: Path
 COMMON_LIBRARIES = ".kotlin/metadata"
 
 
-def lost_library(subject: Subject, revision: Revision, checkout: Path, whole: Evidence) -> tuple[Control, ...]:
-    """Take the libraries of the common source sets away, as a restore of a Gradle model can do, and ask again.
+def damaged_library(subject: Subject, revision: Revision, checkout: Path, whole: Evidence) -> tuple[Control, ...]:
+    """Put an empty archive in the place of each library of the common source sets, and ask again.
 
-    The answer about the target stays complete, because no use of the target needs such a library.
+    An absent file would not do: Kast then runs the Gradle import again, which writes the file. The answer about the
+    target stays complete, because no use of the target needs such a library.
     """
     match subject.library:
         case NoLibraryCalls():
@@ -730,18 +822,23 @@ def lost_library(subject: Subject, revision: Revision, checkout: Path, whole: Ev
         case _:
             assert_never(subject.library)
     kept, taken = checkout / COMMON_LIBRARIES, checkout.with_name(f"{checkout.name}-common-libraries")
-    if not kept.is_dir():
-        raise HarnessError(f"NO_COMMON_LIBRARIES: {kept} does not exist after the import")
+    libraries = [path.relative_to(kept) for path in kept.rglob("*.klib")]
+    if not libraries:
+        raise HarnessError(f"NO_COMMON_LIBRARIES: {kept} has no library after the import")
+    ask(["kast", "stop", "--workspace", str(checkout)], checkout)
     kept.rename(taken)
     try:
-        ask(["kast", "stop", "--workspace", str(checkout)], checkout)
-        lost = replies(library_audit(["kast"], subject, checkout))
+        for library in libraries:
+            (kept / library).parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(kept / library, "w"):
+                pass
+        unread = replies(library_audit(["kast"], subject, checkout))
     finally:
         if kept.exists():
             shutil.rmtree(kept)
         taken.rename(kept)
     # The target question keeps its complete answer, so only the library question can give this verdict.
-    return (Control("a lost library of the common source sets", Verdict.PARTIAL, judge_live(subject, revision, checkout, replace(whole, library=lost))),)
+    return (Control("damaged libraries of the common source sets", Verdict.PARTIAL, judge_live(subject, revision, checkout, replace(whole, library=unread))),)
 
 
 def unread_directory(target: Target) -> str:

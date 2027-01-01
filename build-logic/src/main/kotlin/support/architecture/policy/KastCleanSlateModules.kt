@@ -482,6 +482,7 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
                 // A seeded sibling model, rewritten in place only inside the Host's private system directory.
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
+                HostedWorkspaceRefreshAuthority.transformedLibraryOwner,
             ),
                 // Reads are confined to endpoint ownership; the digest names the canonical root.
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(
@@ -489,6 +490,8 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner\$Companion"),
                     // Only the two gradle.properties files of a managed import, for a trust store they already name.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStoreKt"),
+                    // Only the baseline policy at the Gradle root.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/BaselinePolicyFile"),
                     // Only the declared effect set manifest and the set files its globs name, inside the root.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFiles"),
                     // Only the stamp table and the Gradle home archives that a stopped Host's VFS records name.
@@ -496,12 +499,16 @@ internal object KastCleanSlateModules {
                     // Only the relocation record and the project files it names in the Host's private system directory.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
+                    HostedWorkspaceRefreshAuthority.checkoutOwner,
+                    HostedWorkspaceRefreshAuthority.transformedLibraryOwner,
                 ),
                 ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
                     // SHA-256 of those Gradle home archives, so another machine can prove it holds the same bytes.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
+                    HostedWorkspaceRefreshAuthority.checkoutOwner,
+                    HostedWorkspaceRefreshAuthority.transformedLibraryOwner,
                 ),
                 ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner),
                 ForbiddenEffect.PROJECT_OPEN to setOf(
@@ -518,6 +525,7 @@ internal object KastCleanSlateModules {
                     HostedWorkspaceRefreshAuthority.libraryOwner,
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
+                    HostedWorkspaceRefreshAuthority.checkoutOwner,
                 ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,
                 // IDEA names each project of the import that it runs by a Tooling API value. These only pass it back.

@@ -8,8 +8,6 @@ import com.intellij.openapi.externalSystem.ExternalSystemAutoImportAware
 import com.intellij.openapi.externalSystem.autoimport.AutoImportProjectTracker
 import com.intellij.openapi.externalSystem.autoimport.ExternalSystemProjectTracker
 import com.intellij.openapi.externalSystem.model.DataNode
-import com.intellij.openapi.externalSystem.model.ProjectKeys
-import com.intellij.openapi.externalSystem.model.project.LibraryPathType
 import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
 import com.intellij.openapi.externalSystem.util.ExternalSystemApiUtil
@@ -19,12 +17,16 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.runtime.hosted.isWithin
+import io.github.amichne.kast.runtime.hosted.workspace.BaselinePolicyFile
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedBuildLogic
+import io.github.amichne.kast.runtime.hosted.workspace.ImportedCheckout
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedRootBuild
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
@@ -44,7 +46,7 @@ import kotlinx.serialization.json.Json
  * revision, Gradle arguments and Gradle JVM are unchanged; the store also requires the same IDE build.
  */
 @Serializable
-private data class ManagedImportIdentity(
+internal data class ManagedImportIdentity(
     val root: String,
     val timestamp: Long,
     val environment: String,
@@ -54,17 +56,23 @@ private data class ManagedImportIdentity(
 )
 
 /** The saved imported model of a managed Host, as far as reuse can depend on it. */
-private sealed interface ManagedImport {
+internal sealed interface ManagedImport {
     data object Absent : ManagedImport
 
     /** An earlier import kept only its included builds; the root build stopped during configuration. */
     data object RootBuildMissing : ManagedImport
 
-    data class Saved(val identity: ManagedImportIdentity, val structure: DataNode<ProjectData>) : ManagedImport
+    data class Saved(
+        val identity: ManagedImportIdentity,
+        val structure: DataNode<ProjectData>,
+        val libraries: TransformedLibraryFiles,
+    ) : ManagedImport
 }
 
-private fun managedImport(project: Project, root: CanonicalWorkspaceRoot): ManagedImport {
+internal fun managedImport(project: Project, root: CanonicalWorkspaceRoot): ManagedImport {
     val host = ManagedHeadlessHost.current() ?: return ManagedImport.Absent
+    val checkout = host.environment.system.fileSystem.getPath(root.value)
+    val store = host.projectStore(checkout) ?: return ManagedImport.Absent
     val model =
         ProjectDataManager.getInstance()
             .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
@@ -88,57 +96,31 @@ private fun managedImport(project: Project, root: CanonicalWorkspaceRoot): Manag
             gradleJavaHome = host.environment.gradleJavaHome.toString(),
         ),
         structure,
+        TransformedLibraryFiles(checkout, store.resolve(".idea").resolve(ImportedLibrary.KEPT_DIRECTORY)),
     )
 }
 
 internal fun recordManagedGradleImport(
     project: Project,
     root: CanonicalWorkspaceRoot,
-    before: BuildLogicBeforeImport,
+    before: BeforeImport,
 ): ImportedBuildLogicEvidence {
     // The import replaced any moved model, so the donor's checksums no longer describe the saved one.
     RelocatedGradleModels.replaced(root)
     val import = managedImport(project, root) as? ManagedImport.Saved ?: return ImportedBuildLogicEvidence.UNKNOWN
-    val logic = ImportedBuildLogic.of(import.structure, root, gradleHome(project))
-    // The identity comes last: with it, an earlier digest would describe the new model.
-    return recordImportedBuildLogic(project, logic, before).also {
-        PropertiesComponent.getInstance(project)
-            .setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
+    val gradleHome = gradleHome(project)
+    val logic = ImportedBuildLogic.of(import.structure, root, gradleHome)
+    val checkout = ImportedCheckout.of(import.structure, root, gradleHome)
+    recordImportedCheckout(project, checkout, before) {
+        import.libraries.keep(ImportedLibraryPlaces.of(root, gradleHome).libraries(import.structure))
     }
-}
-
-internal enum class ManagedImportReuse {
-    CURRENT,
-    NO_IMPORTED_MODEL,
-
-    /** The saved model lacks the root build, so the reads that need it cannot answer; the import must run again. */
-    ROOT_BUILD_MISSING,
-    IMPORT_IDENTITY_CHANGED,
-    TRACKER_UNAVAILABLE,
-    INPUTS_UNAVAILABLE,
-    GRADLE_HOME_FILE_UNAVAILABLE,
-    DIRTY,
-    INPUTS_CHANGED,
-
-    /** The build logic differs from what the import read, or what it read is unknown. */
-    BUILD_LOGIC_CHANGED,
-    CACHED_LIBRARY_UNAVAILABLE,
-
-    /**
-     * A module's SDK was missing from this profile and could not be restored from verified Gradle data. The import must
-     * bind it again.
-     */
-    MODULE_JDK_UNRESOLVED,
-
-    /**
-     * A root the imported model owns holds source on disk, but the IDE model has no root there: the directory did not
-     * exist at import, as a generated source directory before its first build. Every query whose scope meets the root
-     * is rejected until an import adds it, and unchanged build files would otherwise keep this model.
-     */
-    SOURCE_ROOT_UNIMPORTED,
-
-    /** The imported source roots could not be set against the IDE model, so no unread source can be ruled out. */
-    SOURCE_ROOTS_UNOBSERVED,
+    return recordImportedBuildLogic(project, logic, before.buildLogic).also {
+        // The identity follows them: with it, an earlier digest would describe the new model.
+        val saved = PropertiesComponent.getInstance(project)
+        saved.setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
+        // Without the mark of an archive and with the earlier identity, nothing would compare the archive's model.
+        saved.setValue(SavedGradleImport.ARCHIVED, null)
+    }
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
@@ -167,23 +149,58 @@ internal suspend fun managedGradleImportReuse(
             if (readAction { ModuleManager.getInstance(project).modules.isEmpty() })
                 return ManagedImportReuse.NO_IMPORTED_MODEL
     }
-    val inputs =
-        compareGradleInputs(
-            project = project,
-            root = root,
-            gradleHome = gradleHome,
-            savedChecksums = checksums.checksums,
-            structure = imported.structure,
+    val reuse =
+        savedModelReuse(
+            inputs = {
+                compareGradleInputs(
+                    project = project,
+                    root = root,
+                    gradleHome = gradleHome,
+                    savedChecksums = checksums.checksums,
+                    structure = imported.structure,
+                )
+            },
+            jdk = { moduleJdkReuse(project, root) },
+            sources = { sourceRootReuse(project, root) },
+            libraries = { libraryReuse(project, imported, ImportedLibraryPlaces.of(root, gradleHome.home)) },
         )
-    if (inputs != ManagedImportReuse.CURRENT) return inputs
-    val jdk = moduleJdkReuse(project, root)
-    val reuse = if (jdk == ManagedImportReuse.CURRENT) sourceRootReuse(project, root) else jdk
     when (checksums) {
         is GradleInputEvidence.Tracked -> Unit
         is GradleInputEvidence.Relocated ->
             if (reuse == ManagedImportReuse.CURRENT) RelocatedGradleModels.announceSynchronized(project, root)
     }
     return reuse
+}
+
+private suspend fun libraryReuse(
+    project: Project,
+    imported: ManagedImport.Saved,
+    places: ImportedLibraryPlaces,
+): ManagedImportReuse =
+    withContext(Dispatchers.IO) {
+        modelLibraryReuse(
+            project = project,
+            structure = imported.structure,
+            places = places,
+            files = imported.libraries,
+        )
+    }
+
+/**
+ * The first reason against a saved model. The [libraries] are last, because their comparison can write into the
+ * checkout, and only a model that fits in all else may do that.
+ */
+internal suspend fun savedModelReuse(
+    inputs: suspend () -> ManagedImportReuse,
+    jdk: suspend () -> ManagedImportReuse,
+    sources: suspend () -> ManagedImportReuse,
+    libraries: suspend () -> ManagedImportReuse,
+): ManagedImportReuse {
+    for (comparison in listOf(inputs, jdk, sources)) {
+        val reuse = comparison()
+        if (reuse != ManagedImportReuse.CURRENT) return reuse
+    }
+    return libraries()
 }
 
 /** Where the checksums of the saved model's Gradle inputs come from. */
@@ -241,55 +258,9 @@ private suspend fun compareGradleInputs(
     return withContext(Dispatchers.IO) {
         val logic = buildLogicReuse(project, ImportedBuildLogic.of(structure, root, gradleHome.home))
         if (logic != ManagedImportReuse.CURRENT) return@withContext logic
-        importedLibraryReuse(structure, ImportedLibraryPlaces.of(root, gradleHome.home))
+        val checkout = ImportedCheckout.of(structure, root, gradleHome.home)
+        originReuse(project, checkout, asked = BaselinePolicyFile(checkout.root).asksForPortableModel())
     }
-}
-
-/** Where an import puts the binary files of the libraries that its model names. */
-internal class ImportedLibraryPlaces(private val cache: Path, private val checkout: Path) {
-    /**
-     * Gradle resolves each JAR and klib into [cache]. The Kotlin plugin also extracts the common source sets of a
-     * multiplatform library into klibs below [checkout], so a model that came from another checkout names files that
-     * only an import writes. A JAR below [checkout] is a project output, which an import does not write.
-     */
-    fun libraries(structure: DataNode<ProjectData>): Sequence<Path> =
-        ExternalSystemApiUtil.findAllRecursively(structure, ProjectKeys.LIBRARY_DEPENDENCY)
-            .asSequence()
-            .flatMap { it.data.target.getPaths(LibraryPathType.BINARY) }
-            .distinct()
-            .filter { it.endsWith(JAR, ignoreCase = true) || it.endsWith(KLIB, ignoreCase = true) }
-            .map { cache.fileSystem.getPath(it).normalize() }
-            .filter { it.startsWith(cache) || (it.startsWith(checkout) && it.toString().endsWith(KLIB, true)) }
-
-    companion object {
-        private const val JAR = ".jar"
-        private const val KLIB = ".klib"
-
-        fun of(root: CanonicalWorkspaceRoot, gradleHome: Path) =
-            ImportedLibraryPlaces(
-                cache = gradleHome.resolve("caches"),
-                checkout = gradleHome.fileSystem.getPath(root.value),
-            )
-    }
-}
-
-/** An import can recreate each of these files. The settings tracker does not watch them. */
-internal fun importedLibraryReuse(
-    structure: DataNode<ProjectData>,
-    places: ImportedLibraryPlaces,
-): ManagedImportReuse =
-    if (places.libraries(structure).all { Files.isRegularFile(it) && Files.isReadable(it) }) ManagedImportReuse.CURRENT
-    else ManagedImportReuse.CACHED_LIBRARY_UNAVAILABLE
-
-/** A reload can recreate a missing directory at the same path without changing any IntelliJ library URLs. */
-internal suspend fun refreshManagedGradleLibraries(
-    project: Project,
-    root: CanonicalWorkspaceRoot,
-): GradleLibraryRefresh {
-    if (project.isDisposed || !TrustedProjects.isProjectTrusted(project)) return GradleLibraryRefresh.UNCHANGED
-    val imported = managedImport(project, root) as? ManagedImport.Saved ?: return GradleLibraryRefresh.UNCHANGED
-    val places = ImportedLibraryPlaces.of(root, readAction { gradleHome(project) })
-    return withContext(Dispatchers.IO) { refreshRecreatedLibraries(places.libraries(imported.structure)) }
 }
 
 internal suspend fun compareGradleSettings(
@@ -385,7 +356,19 @@ internal suspend fun admitManagedImportReuse(
     // A change from here on stays pending, so no file may be listed or read for the comparison before this line.
     val comparison = endpoint.lifecycleModelInputComparison()
     val reuse = managedGradleImportReuse(project, root, gradleHome)
-    Logger.getInstance(IdeLifecycleNative::class.java).info("kast_managed_import_reuse outcome=$reuse")
+    Logger.getInstance(IdeLifecycleNative::class.java).info(reuse.event)
+    if (reuse == ManagedImportReuse.CURRENT) adoptArchivedModel(project)
     if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
     return reuse
+}
+
+/** A reload can recreate a missing directory at the same path without changing any IntelliJ library URLs. */
+internal suspend fun refreshManagedGradleLibraries(
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+): GradleLibraryRefresh {
+    if (project.isDisposed || !TrustedProjects.isProjectTrusted(project)) return GradleLibraryRefresh.UNCHANGED
+    val imported = managedImport(project, root) as? ManagedImport.Saved ?: return GradleLibraryRefresh.UNCHANGED
+    val places = ImportedLibraryPlaces.of(root, readAction { gradleHome(project) })
+    return withContext(Dispatchers.IO) { refreshRecreatedLibraries(places.libraries(imported.structure)) }
 }

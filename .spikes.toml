@@ -1,0 +1,25 @@
+# The spikes: speculative work that helps us decide on a feature. guidance/spikes.md has the rules.
+# `mise run spikes` writes this file. Edit a question, a comparison, a command or an expiry by hand; take results from a replay.
+
+[index-shards]
+domain = "kotlin/host"
+question = "Can read-only shards for the JDK and the libraries replace the single index archive?"
+compares = ["index from read-only shards", "index that the IDE computes"]
+issue = 2121
+subject = ["kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexArtifact.kt", "gradle/libs.versions.toml"]
+command = ["replay"]
+environment = ["SPIKE_HOST"]
+minutes = 10
+commit = "b053f7bfae4f61ce69a77214b176031d918bc261"
+measured = 2027-01-01
+expires = 2027-01-31
+
+[index-shards.results]
+"other-version" = "SAME"
+"other-version-unchecked" = "DIFFERENT"
+"replaced" = "SAME"
+"shards-disagree" = "SAME"
+"two-shards" = "DIFFERENT"
+"two-shards-by-entry" = "SAME"
+"warm-without-shards" = "SAME"
+"without-module-name" = "SAME"

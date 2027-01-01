@@ -184,6 +184,8 @@ private fun BaselineInstallation.settings(policy: BaselinePolicy) =
             generate = generate,
             readiness = readiness,
             hostHeapMib = if (heapIsSet) 0 else hostHeapMib,
+            gradleModel = gradleModel,
+            gradleBuildCache = gradleBuildCache,
         )
     }
 
@@ -213,7 +215,7 @@ private fun BaselineInstallation.indexing(): BaselineIndexing {
         is Refinement.Rejected -> throw ManagementRejected("baseline", container.failure.name)
         is Refinement.Refined ->
             readIndexing(
-                log = container.value.state.resolve("log/indexing-diagnostic"),
+                log = container.value.state.resolve("log"),
                 checkout = CheckoutFiles(root, foreign = listOf(target.gradleHome, target.storeRoot)),
             )
     }
@@ -294,6 +296,7 @@ internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
                 source = baseline.manifest.source,
                 buildInputs = buildInputsState(baseline, local),
                 gradleVersion = baseline.gradle.version,
+                gradleModel = baseline.manifest.gradleModel,
                 candidates = assessBaseline(baseline, local),
             )
         }
@@ -311,6 +314,7 @@ private fun unassessed(defect: BaselineDefect): BaselineAssessment =
         source = BaselineSource("", ""),
         buildInputs = BaselineBuildInputs.UNKNOWN,
         gradleVersion = "",
+        gradleModel = false,
         candidates = emptyList(),
     )
 
@@ -320,12 +324,17 @@ private fun unassessed(defect: BaselineDefect): BaselineAssessment =
  */
 private fun BaselineInstallation.install(request: BaselineRequest.Import): BaselineImport {
     val archive = request.document
-    val source =
+    val manifest =
         when (val read = readIndexLibraries(archive, request.expandedBytes)) {
             is Refinement.Rejected -> return importAnswer(BaselineImportOutcome.REJECTED, read.failure.name)
-            is Refinement.Refined -> read.value.manifest.source
+            is Refinement.Refined -> read.value.manifest
         }
-    if (source.project != null) return importAnswer(BaselineImportOutcome.REJECTED, "HOLDS_A_GRADLE_MODEL")
+    when (val model = manifest.model) {
+        IndexModel.Absent,
+        IndexModel.Present.Portable -> Unit
+        is IndexModel.Present.Unfit -> return importAnswer(BaselineImportOutcome.REJECTED, model.defect.name)
+    }
+    val source = manifest.source
     return when {
         snapshots().holds(snapshotKey(), source) ->
             importAnswer(BaselineImportOutcome.INSTALLED, "INSTALLED", source.donor)

@@ -1,5 +1,11 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
+import io.github.amichne.kast.distribution.contract.gradle.ImportedCheckoutRecord
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFile
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibraryFileAdmission
+import io.github.amichne.kast.distribution.contract.gradle.PrivateModelContent
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
@@ -76,6 +82,55 @@ class WorkspaceIndexProjectTest {
         assertTrue("""{"keyToString":{$saved}}""" in moved(saved))
     }
 
+    /** The Host of an archive's recipient sees that the model is foreign, however often the archive moves on. */
+    @Test
+    fun `only an archive marks the checkout of its import for a comparison`(@TempDir temporary: Path) {
+        val state = temporary.toRealPath()
+        val root = Files.createDirectory(state.resolve("donor"))
+        val files = projectFixture(state, root)
+        val workspace = files.keys.single { it.endsWith("/workspace.xml") }.removePrefix("system/")
+        val file = state.resolve("system").resolve(workspace)
+        val system = state.resolve("system")
+        val evidence = CheckoutEvidence.Known(portableCheckout("a"))
+        Files.writeString(file, savedImport(checkout = evidence))
+        fun selected(use: ModelUse): IndexProjectFiles = checkNotNull(IndexProjectLayout(root).select(system, use))
+        fun written(use: ModelUse): String =
+            java.io.ByteArrayOutputStream().also { selected(use).write(workspace, it) }.toString()
+        assertTrue(SavedGradleImport.CHECKOUT in written(ModelUse.THIS_MACHINE))
+        val archived = written(ModelUse.ARCHIVE)
+        assertTrue(SavedGradleImport.ARCHIVED in archived)
+        assertFalse(SavedGradleImport.CHECKOUT in archived)
+        assertEquals(evidence, selected(ModelUse.ARCHIVE).checkout)
+        Files.writeString(file, archived)
+        // The recipient's own snapshot, and an archive of it, keep the mark and the digest of the same files.
+        assertEquals(archived, written(ModelUse.THIS_MACHINE))
+        assertEquals(archived, written(ModelUse.ARCHIVE))
+        assertEquals(selected(ModelUse.ARCHIVE).project, selected(ModelUse.THIS_MACHINE).project)
+    }
+
+    @Test
+    fun `an archive has exactly the libraries that its record names`(@TempDir temporary: Path) {
+        val state = temporary.toRealPath()
+        val root = Files.createDirectory(state.resolve("donor"))
+        val files = projectFixture(state, root)
+        val workspace = state.resolve(files.keys.single { it.endsWith("/workspace.xml") })
+        val system = state.resolve("system")
+        val layout = IndexProjectLayout(root)
+        val evidence = CheckoutEvidence.Known(portableCheckout("a", listOf(extractedLibrary("lib-commonMain.klib"))))
+        Files.writeString(workspace, savedImport(checkout = evidence))
+        assertNull(layout.select(system))
+        val copies = Files.createDirectory(workspace.resolveSibling(ImportedLibrary.KEPT_DIRECTORY))
+        Files.writeString(copies.resolve("lib-commonMain.klib"), "library")
+        val selected = checkNotNull(layout.select(system))
+        exported(system, selected)
+        assertNotNull(layout.verified(system, selected.project))
+        val other = Files.writeString(copies.resolve("other.klib"), "library")
+        assertNull(layout.verified(system, selected.project))
+        Files.delete(other)
+        Files.writeString(copies.resolve("lib-commonMain.klib"), "changed")
+        assertNull(layout.verified(system, selected.project))
+    }
+
     @Test
     fun `a prepared seed needs every cache JAR it can locate and refuses one it cannot`(@TempDir temporary: Path) {
         val state = temporary.toRealPath()
@@ -89,15 +144,7 @@ class WorkspaceIndexProjectTest {
         fun seeds(vararg urls: String): Boolean {
             Files.writeString(table, libraryTable(*urls))
             val selected = checkNotNull(layout.select(system))
-            // A seed holds only the selected model files, in the form an export writes them.
-            val exported =
-                selected.names.associateWith { name ->
-                    java.io.ByteArrayOutputStream().also { selected.write(name, it) }.toByteArray()
-                }
-            for (storage in WORKSPACE_PROJECT_STORAGE) Files.walk(system.resolve(storage)).use { paths ->
-                paths.filter { Files.isRegularFile(it) }.toList().forEach(Files::delete)
-            }
-            for ((name, bytes) in exported) Files.write(system.resolve(name), bytes)
+            exported(system, selected)
             return layout.prepared(system, selected.project, gradleHome) != null
         }
         val unbuilt = "jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/"
@@ -149,6 +196,37 @@ class WorkspaceIndexProjectTest {
     }
 }
 
+/** Leaves only the selected model files below [system], in the form an export writes them. */
+private fun exported(system: Path, selected: IndexProjectFiles) {
+    val exported =
+        selected.names.associateWith { name ->
+            java.io.ByteArrayOutputStream().also { selected.write(name, it) }.toByteArray()
+        }
+    for (storage in WORKSPACE_PROJECT_STORAGE) Files.walk(system.resolve(storage)).use { paths ->
+        paths.filter { Files.isRegularFile(it) }.toList().forEach(Files::delete)
+    }
+    for ((name, bytes) in exported) Files.write(system.resolve(name), bytes)
+}
+
+internal fun extractedLibrary(name: String): ImportedLibrary {
+    val file = (ImportedLibraryFile.parse(name) as ImportedLibraryFileAdmission.Admitted).file
+    return ImportedLibrary(file = file, sha256 = "b".repeat(64), modifiedMillis = 1)
+}
+
+internal fun portableCheckout(digit: String, libraries: List<ImportedLibrary> = emptyList()) =
+    ImportedCheckoutRecord(
+        digest = digit.repeat(64),
+        generatedSources = emptyList(),
+        privateContent = PrivateModelContent.NONE,
+        libraries = libraries,
+    )
+
+private fun savedImport(checkout: CheckoutEvidence): String {
+    val saved = SavedGradleImport("identity", checkout = containerJson.encodeToString<CheckoutEvidence>(checkout))
+    val properties = containerJson.encodeToString(mapOf("keyToString" to saved))
+    return """<project><component name="PropertiesComponent"><![CDATA[$properties]]></component></project>"""
+}
+
 private fun libraryTable(vararg urls: String): String =
     """<component name="libraryTable"><library name="lib"><CLASSES>""" +
         urls.joinToString("") { """<root url="$it" />""" } +
@@ -163,9 +241,20 @@ internal fun cachedLibraryArtifact(
     donor: AdmittedContainer,
     zip: Path,
     expectedVersion: Int = 2,
+    checkout: CheckoutEvidence? = null,
 ): List<Path> {
     Files.writeString(donor.state.resolve("system/index/saved"), "index")
     val project = projectFixture(donor)
+    if (checkout != null)
+        Files.writeString(
+            donor.state.resolve(project.keys.single { it.endsWith("/workspace.xml") }),
+            savedImport(checkout),
+        )
+    for (name in KeptLibraries("kast-libraries/").names(checkout)) {
+        val kept = donor.state.resolve(project.keys.single { it.endsWith("/workspace.xml") }).resolveSibling(name)
+        Files.createDirectories(kept.parent)
+        Files.writeString(kept, "library")
+    }
     val table = donor.state.resolve(project.keys.single { it.endsWith("/libraries.xml") })
     val first = store.sharedGradleHome.resolve("caches/9/transforms/key/transformed/lib.jar")
     val second = store.sharedGradleHome.resolve("caches/modules-2/files-2.1/lib.jar")

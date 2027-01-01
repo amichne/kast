@@ -1,21 +1,17 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
+import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
+import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
 import java.io.ByteArrayOutputStream
-import java.io.OutputStream
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.security.DigestOutputStream
-import java.security.MessageDigest
-import java.util.HexFormat
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 import org.xml.sax.helpers.DefaultHandler
@@ -44,6 +40,7 @@ internal class IndexProjectLayout(private val root: Path) {
     private val tracker = "$cache/cache-state.xml"
     private val gradle = "$idea/gradle.xml"
     private val misc = "$idea/misc.xml"
+    private val keptLibraries = KeptLibraries("$idea/${ImportedLibrary.KEPT_DIRECTORY}/")
     private val modelCache = "$cache/project-model-cache/cache.data"
     private val required =
         setOf(
@@ -59,7 +56,8 @@ internal class IndexProjectLayout(private val root: Path) {
     fun accepts(name: String): Boolean =
         name in required ||
             name == libraries ||
-            (name.startsWith(modulePrefix) && name.endsWith(".xml") && '/' !in name.removePrefix(modulePrefix))
+            (name.startsWith(modulePrefix) && name.endsWith(".xml") && '/' !in name.removePrefix(modulePrefix)) ||
+            keptLibraries.accepts(name)
 
     /**
      * A valid archive can arrive before its dependencies. Opening a model with missing libraries makes IntelliJ discard
@@ -175,7 +173,7 @@ internal class IndexProjectLayout(private val root: Path) {
     }
 
     /** Never infer a complete model from project.dat alone. IntelliJ can report CURRENT with zero loaded modules. */
-    fun select(system: Path): IndexProjectFiles? {
+    fun select(system: Path, use: ModelUse = ModelUse.THIS_MACHINE): IndexProjectFiles? {
         if (!regular(system, modules)) return null
         val moduleFiles = moduleFiles(system.resolve(modules)) ?: return null
         val names = (required + moduleFiles).toMutableSet()
@@ -190,9 +188,18 @@ internal class IndexProjectLayout(private val root: Path) {
                 gradle to setOf("GradleSettings"),
                 misc to setOf("ExternalStorageConfigurationManager", "ProjectRootManager"),
             )) {
-            filtered[file] = projectComponents(system.resolve(file), components) ?: return null
+            filtered[file] = projectComponents(system.resolve(file), components, use) ?: return null
         }
-        return IndexProjectFiles(root, system, names, filtered)
+        val checkout = importedCheckout(filtered.getValue(workspace))
+        val kept = keptLibraries.names(checkout)
+        if (!kept.all { regular(system, it) }) return null
+        return IndexProjectFiles(
+            root = root,
+            system = system,
+            names = names + kept,
+            filtered = filtered,
+            checkout = checkout,
+        )
     }
 
     private fun regular(system: Path, name: String): Boolean {
@@ -248,51 +255,7 @@ internal class IndexProjectLayout(private val root: Path) {
     }
 }
 
-internal class IndexProjectFiles(
-    val root: Path,
-    private val system: Path,
-    val names: Set<String>,
-    private val filtered: Map<String, ByteArray>,
-) {
-    val project = IndexProject(root.toString(), digest())
-
-    fun write(name: String, output: OutputStream) {
-        val replacement = filtered[name]
-        if (replacement != null) output.write(replacement)
-        else Files.newInputStream(system.resolve(name), NOFOLLOW_LINKS).use { it.copyTo(output) }
-    }
-
-    private fun digest(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        DigestOutputStream(OutputStream.nullOutputStream(), digest).use { output ->
-            for (name in names.sorted()) {
-                val size = filtered[name]?.size?.toLong() ?: Files.size(system.resolve(name))
-                output.write("$name\u0000$size\u0000".toByteArray())
-                write(name, output)
-            }
-        }
-        return HexFormat.of().formatHex(digest.digest())
-    }
-
-    fun projected(): Boolean = filtered.all { (name, expected) ->
-        val path = system.resolve(name)
-        Files.size(path) == expected.size.toLong() && Files.readAllBytes(path).contentEquals(expected)
-    }
-}
-
-@Serializable private data class ProjectProperties(val keyToString: SavedGradleImport)
-
-private val ideaProperties = Json { ignoreUnknownKeys = true }
-
-/** Retain only what the Host saved about its import. IDEA also saves arbitrary plugin preferences in this component. */
-private fun importProperty(properties: String): String? =
-    try {
-        containerJson.encodeToString(ideaProperties.decodeFromString<ProjectProperties>(properties))
-    } catch (_: SerializationException) {
-        null
-    }
-
-private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
+private fun projectComponents(path: Path, names: Set<String>, use: ModelUse): ByteArray? {
     val source = projectXml(path) ?: return null
     val document = source.ownerDocument
     val project = document.createElement("project")
@@ -302,7 +265,7 @@ private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
         val name = component.getAttribute("name")
         if (component.tagName != "component" || name !in names) continue
         if (!found.add(name)) return null
-        val selected = component.projectComponent(name) ?: return null
+        val selected = component.projectComponent(name, use) ?: return null
         project.appendChild(selected)
     }
     if (found != names) return null
@@ -313,11 +276,11 @@ private fun projectComponents(path: Path, names: Set<String>): ByteArray? {
 
 private fun Element.children() = (0 until childNodes.length).mapNotNull { childNodes.item(it) as? Element }
 
-private fun Element.projectComponent(name: String): Element? {
+private fun Element.projectComponent(name: String, use: ModelUse): Element? {
     val selected = ownerDocument.createElement("component")
     selected.setAttribute("name", name)
     when (name) {
-        "PropertiesComponent" -> selected.textContent = importProperty(textContent) ?: return null
+        "PropertiesComponent" -> selected.textContent = importProperty(textContent, use) ?: return null
         "ExternalSystemProjectTracker" -> selected.textContent = textContent
         "ExternalStorageConfigurationManager" -> {
             if (getAttribute("enabled") != "true") return null
@@ -378,17 +341,24 @@ private fun Element.gradleLink(): Element? {
     return link
 }
 
-private fun projectXml(path: Path, tag: String = "project"): Element? {
-    if (Files.size(path) > MAX_PROJECT_XML_BYTES) return null
+private fun importedCheckout(workspace: ByteArray): CheckoutEvidence? =
+    projectXml(workspace.inputStream(), "project")
+        ?.children()
+        ?.singleOrNull { it.getAttribute("name") == "PropertiesComponent" }
+        ?.let { importedCheckoutOf(it.textContent) }
+
+private fun projectXml(path: Path, tag: String = "project"): Element? =
+    if (Files.size(path) > MAX_PROJECT_XML_BYTES) null
+    else Files.newInputStream(path, NOFOLLOW_LINKS).use { projectXml(it, tag) }
+
+private fun projectXml(source: InputStream, tag: String): Element? {
     val factory = DocumentBuilderFactory.newDefaultInstance()
     factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
     factory.isExpandEntityReferences = false
     factory.setAttribute("jdk.xml.maxElementDepth", "128")
     val builder = factory.newDocumentBuilder().apply { setErrorHandler(DefaultHandler()) }
     return try {
-        Files.newInputStream(path, NOFOLLOW_LINKS)
-            .use { builder.parse(it).documentElement }
-            .takeIf { it.tagName == tag }
+        builder.parse(source).documentElement.takeIf { it.tagName == tag }
     } catch (_: SAXException) {
         null
     }

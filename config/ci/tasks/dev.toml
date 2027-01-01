@@ -18,9 +18,22 @@ tasks = [arg + ":scopedCheck" if arg.startswith(":") else arg for arg in argumen
 os.execv("./gradlew", ["./gradlew", "--continue", ":verifyVerificationGraph", *tasks])
 '''
 
-[prose]
-description = "Check glossary terms and projections in the repository prose"
-run = "./gradlew verifyDocumentationGlossary"
+[knowledge]
+extends = "fixed"
+description = "[network] Check where people read, each link, each claim against its source, and each published number"
+run = [{ task = "ci:knowledge" }]
+
+[ledger]
+description = "[network] Run the claim ledger: check, impact PATH, why ID, confirm ID, confirm --mention PATH ID, retract ID"
+run = "uv run --locked --project config/knowledge python config/knowledge/ledger.py"
+
+[spikes]
+description = "Speculative feature work: list, check, run NAME, retire NAME"
+run = "uv run --locked --project config/knowledge python config/knowledge/spikes.py"
+
+[evidence]
+description = "Report the claims and statistics of the kept experiments: report, check, write, accept"
+run = "python3 experiments/evidence/evidence.py"
 
 [json]
 extends = "fixed"
@@ -53,7 +66,7 @@ run = "uv run --locked --project packaging python packaging/internal/verificatio
 [types]
 extends = "fixed"
 description = "Run strict Pyright for CI scripts"
-run = "uv run --locked --project docs/internal/tooling pyright --project .github/scripts/ci/pyrightconfig.json"
+run = "uv run --locked --project config/knowledge pyright --project .github/scripts/ci/pyrightconfig.json"
 
 [affected]
 extends = "fixed"
@@ -94,16 +107,12 @@ run = "uvx pre-commit@4.7.0 install --hook-type pre-commit --hook-type pre-push"
 description = "Check every generated artifact against its source; --write regenerates; name artifacts to select them"
 run = "python3 .github/scripts/ci/generated.py"
 
-[docs-results]
-description = "Check the experiment results on public pages against docs/results.json; --write updates the pages"
-run = "python3 docs/internal/results.py"
-
 [semantic-carrier-review]
 description = "Record the digest of each named native fixture carrier after you review its change"
 run = "uv run --locked --script config/kotlin-semantic-coverage/tooling/inventory.py review-carriers"
 
 [semantic-pin-refresh]
-description = "Rebuild the coverage pin and its upstream evidence for the catalogue's platform; see config/kotlin-semantic-coverage/README.md"
+description = "Rebuild the coverage pin and its upstream evidence for the catalogue's platform; see config/kotlin-semantic-coverage/AGENTS.md"
 run = "uv run --locked --project config/kotlin-semantic-coverage/tooling python config/kotlin-semantic-coverage/tooling/refresh.py"
 
 [bootstrap-generate]
@@ -140,7 +149,7 @@ description = "Preview the documentation with the locked Mintlify CLI"
 run = ".github/tools/mintlify/mint.sh dev"
 
 [host-work]
-description = "Measure the work of a Kast Host for a fixed command, and compare it with the kept records: measure, compare, history, keep, rulers"
+description = "Measure the work of a Kast Host for a fixed command, and compare it with the kept records: measure, compare, keep, rulers"
 run = "python3 experiments/host-work/host_work.py"
 
 [storage-inventory]
@@ -150,18 +159,3 @@ run = "python3 .github/scripts/ci/build_storage.py inventory"
 [workflow-lint]
 description = "Check GitHub Actions workflow syntax with actionlint"
 run = "actionlint"
-
-[diagram-render]
-extends = "fixed"
-description = "Render the public architecture diagrams"
-run = "npm run render --prefix docs/internal/tooling/diagrams"
-
-[diagram-check]
-extends = "fixed"
-description = "Check the public architecture diagrams"
-run = "npm run check --prefix docs/internal/tooling/diagrams"
-
-[value-journey]
-extends = "fixed"
-description = "Build the value explorer and its README preview"
-run = "npm run build --prefix docs/internal/tooling/value-journey"

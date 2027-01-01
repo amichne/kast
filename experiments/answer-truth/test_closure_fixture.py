@@ -40,6 +40,14 @@ class CasesTest(unittest.TestCase):
                     marker = row.rpartition("@")[2].rpartition(":")[2]
                     self.assertIn(marker, lines, f"{one.id}: {row}")
 
+    def test_a_command_whose_answer_has_another_form_is_refused(self) -> None:
+        raw = {"id": "one", "claim": "c", "kind": "positive", "project": "jvm", "command": ["query"], "rows": ["f"]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "cases.json")
+            path.write_text(json.dumps({"schema": fixture.SCHEMA, "cases": [raw]}), encoding="utf-8")
+            with self.assertRaisesRegex(fixture.Claim, "^CASE_COMMAND: one: query$"):
+                fixture.load_cases(path)
+
     def test_each_project_compiles_in_prepare(self) -> None:
         projects = {path.name for path in fixture.FIXTURE.iterdir() if path.is_dir()}
         self.assertEqual(projects, set(fixture.COMPILE_TASKS))

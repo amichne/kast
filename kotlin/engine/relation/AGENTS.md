@@ -67,14 +67,15 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 ## Entry Points
 
 - Gradle projects: `:relation:contract`, `:relation:service`, and `:relation:intellij`.
-- Read the [native fixture rules](../../adapters/intellij/relation/NATIVE_FIXTURES.md) and report native results separately from JVM tests.
+- Read the [native fixture rules](../../adapters/AGENTS.md#native-fixtures) and report native results separately from JVM tests.
 - `:relation:intellij:compileDeclaredEffectFixture` owns the immutable dependency archive for relation and hosted fixtures. Each case copies that archive into its temporary directory.
-- `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
+- `check` and `scopedCheck` in `:relation:intellij` run `dependencyFixtureTest` for archive isolation and the `nativeFixtureShard<N>` tasks. Use `nativeFixtureTest` to select a class with `--tests`.
 - Check [semantic coverage selection](../../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) separately before reporting compiler evidence.
 - [RelationServiceTest.kt](service/src/test/kotlin/io/github/amichne/kast/relation/service/RelationServiceTest.kt) - relation admission and finite outcomes.
 
 ## Navigation Hints
 
+- Read the [callback proof and fact reuse rules](../../../guidance/queries.md#callback-proof) before you change callback evidence.
 - For missing callers, trace lexical ownership, callback supply, compiler bindings, and graph qualifications.
 - For reuse, trace dependency continuity in `kotlin/engine/workspace/contract` (`dependency`), the callback fact store in `service` (`callback`), and fresh endpoint admission here.
 - The query engine owns multi-hop scheduling, paging, and branch conservation. Relation supplies one-hop facts.

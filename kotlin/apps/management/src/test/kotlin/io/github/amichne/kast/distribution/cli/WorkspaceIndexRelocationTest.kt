@@ -1,7 +1,9 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
+import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import io.github.amichne.kast.distribution.contract.gradle.GradleModelRelocationRecord
+import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,6 +34,32 @@ class WorkspaceIndexRelocationTest {
         assertFalse(Files.exists(archive.origin))
         assertTrue(Files.isRegularFile(archive.savedModel))
         assertFalse(Files.exists(GradleModelRelocationRecord.path(archive.snapshot)))
+    }
+
+    @Test
+    fun `an archive with the checkout of its import tells the recipient to compare it`(@TempDir temporary: Path) {
+        val evidence = CheckoutEvidence.Known(portableCheckout("a"))
+        val archive = PreparedBuild(temporary, checkout = evidence)
+        assertEquals(IndexModel.Present.Portable, archive.model)
+        val system = archive.open().state.resolve("system")
+        val project = Files.list(system.resolve("kast-projects")).use { it.toList().single() }
+        val saved = Files.readString(project.resolve(".idea/workspace.xml"))
+        assertTrue(SavedGradleImport.ARCHIVED in saved, saved)
+        assertFalse(SavedGradleImport.CHECKOUT in saved, saved)
+    }
+
+    @Test
+    fun `the libraries that the import wrote travel beside the model`(@TempDir temporary: Path) {
+        val library = extractedLibrary("lib-commonMain.klib")
+        val archive =
+            PreparedBuild(temporary, checkout = CheckoutEvidence.Known(portableCheckout("a", listOf(library))))
+        val system = archive.open().state.resolve("system")
+        val record = readContainerRecord<GradleModelRelocationRecord>(GradleModelRelocationRecord.path(system))
+        val move = (record as Refinement.Refined).value
+        assertEquals(1, move.files.count { it.endsWith("/.idea/kast-libraries/lib-commonMain.klib") })
+        val same = archive.reopen().state.resolve("system/kast-projects")
+        val copies = Files.walk(same).use { paths -> paths.filter { it.endsWith("lib-commonMain.klib") }.toList() }
+        assertEquals(listOf("library"), copies.map(Files::readString))
     }
 
     @Test
@@ -80,20 +108,27 @@ class WorkspaceIndexRelocationTest {
 }
 
 /** Only the ZIP and the shared Gradle home survive the move between checkouts. */
-private class PreparedBuild(private val temporary: Path, settings: String? = SETTINGS) {
+private class PreparedBuild(
+    private val temporary: Path,
+    settings: String? = SETTINGS,
+    checkout: CheckoutEvidence? = null,
+) {
     private val store = artifactStore(temporary)
     private val runtime = containerRuntimeFixture(store)
     val origin: Path
     val binaries: List<Path>
     val snapshot: Path
     val savedModel: Path
+    val model: IndexModel
 
     init {
         val donor = checkout(temporary, "donor", settings)
         origin = donor.workspace
         replaceExit(donor, exitRecord())
         val zip = temporary.resolve("prepared.zip")
-        binaries = cachedLibraryArtifact(store, donor, zip, expectedVersion = if (settings == null) 2 else 3)
+        val version = if (settings == null) 2 else if (checkout == null) 3 else 4
+        binaries = cachedLibraryArtifact(store, donor, zip, expectedVersion = version, checkout = checkout)
+        model = (readIndexLibraries(zip) as Refinement.Refined).value.manifest.model
         deleteTree(store.containers)
         deleteTree(origin)
         assertEquals(

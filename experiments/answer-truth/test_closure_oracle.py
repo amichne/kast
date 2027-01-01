@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import io
 import struct
+import tempfile
 import unittest
+from pathlib import Path
 from typing import ClassVar
+from unittest import mock
 
 import closure_oracle as co
 import compiler_oracle as compiler
 import edit_oracle as eo
 from callsite_oracle import JvmMethod, MethodId
+from evidence import EvidenceError
 
 FILE = "core/core/src/main/kotlin/p/A.kt"
 
@@ -146,6 +152,38 @@ class CallersTest(unittest.TestCase):
     def test_a_partial_answer_must_still_list_each_source_use(self) -> None:
         self.assertEqual(co.Grade.NOT_COMPLETE, co.grade_callers(self.facts, callers("PARTIAL", listed=(9,))).grade)
         self.assertEqual(co.Grade.WRONG_ROW, co.grade_callers(self.facts, callers("PARTIAL")).grade)
+
+    def test_a_wrong_row_in_a_partial_answer_is_not_a_wrong_complete_list(self) -> None:
+        verdict = co.grade_callers(self.facts, callers("PARTIAL", ("p.h", 9)))
+        self.assertEqual((co.Grade.WRONG_ROW, "caller"), (verdict.grade, verdict.note))
+        rows = [{"relation": "callers", "id": grade.value, "grade": grade.value} for grade in co.Grade]
+        kept = dict(line.split("\t")[::2] for line in co.observations(rows).splitlines()[1:])
+        self.assertEqual("NOT_COMPLETE_WRONG_ROW", kept["callers:WRONG_ROW"])
+        self.assertEqual(["callers:WRONG"], [id_ for id_, grade in kept.items() if grade == "WRONG"])
+
+    def test_a_report_of_an_interrupted_run_writes_no_record(self) -> None:
+        asked = [co.Question(co.Relation.ABSENCE, name, ("find", name)) for name in ("one", "two")]
+        with tempfile.TemporaryDirectory() as directory:
+            answers, out = Path(directory) / "answers.jsonl", Path(directory) / "observations.tsv"
+            report = ["report", "--inventory", "i", "--frozen", "f", "--checkout", ".", "--answers", str(answers), "--observations", str(out)]
+            with (
+                mock.patch.object(co, "load_expected", return_value=self.facts),
+                mock.patch.object(co, "questions", lambda _, relation: asked if relation is co.Relation.ABSENCE else []),
+                mock.patch.dict(co.GRADERS, {co.Relation.ABSENCE: lambda *_: co.Verdict(co.Grade.EXACT)}),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                line = '{"relation": "absence", "id": "%s", "seconds": 1}\n'
+                answers.write_text(line % "one")
+                with self.assertRaisesRegex(EvidenceError, "NOT_THE_PLANNED_SAMPLE: 1 absent .'absence:two'"):
+                    co.main(report)
+                self.assertFalse(out.exists())
+                answers.write_text(line % "one" + line % "two")
+                co.main(report)
+                self.assertEqual(3, len(out.read_text().splitlines()))
+
+    def test_a_name_that_exists_is_no_question_about_an_absent_name(self) -> None:
+        rows = [{"relation": "absence", "id": grade.value, "grade": grade.value} for grade in (co.Grade.DECLARED, co.Grade.EXACT)]
+        self.assertEqual("id\tlist\tgrade\nabsence:EXACT\tabsence\tEXACT\n", co.observations(rows))
 
 
 class HierarchyTest(unittest.TestCase):

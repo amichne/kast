@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The commands of .github/workflows/answer-truth.yml: test one published preview build against answers that never came
-# from Kast. experiments/answer-truth/README.md#checks-in-ci describes the two checks.
+# from Kast. experiments/AGENTS.md describes the two checks.
 #
 #   answer-truth select       Name a preview build and the commit whose cases test it.
 #   answer-truth install      Install the build ANSWER_TRUTH_BUILD from the assets of its release.
@@ -31,7 +31,7 @@ http4k_url=https://github.com/http4k/http4k
 http4k_cases=$experiment/cases/compiler-http4k-core.json
 http4k_image=ghcr.io/amichne/kast-answer-truth-http4k
 # http4k builds with JDK 21, as the frozen cases did. This directory pins it.
-http4k_jdks=$repository/experiments/site-migration/jdks
+http4k_jdks=$experiment/jdks
 
 fail() {
   echo "$1" >&2

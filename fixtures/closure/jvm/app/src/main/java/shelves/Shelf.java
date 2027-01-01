@@ -12,5 +12,5 @@ public class Shelf extends AbstractCollection<Price> {
 
     @Override public int size() { return Labels.counted(); } //#shelf-size
 
-    static Price cheapest() { return new Price(1); } //#shelf-cheapest
+    static Price cheapest() { return new Price(1); } //#cheapest
 }

@@ -61,18 +61,30 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 
 - [intellij/](intellij/) - the single active runtime module, native fixtures, and plugin resources.
 - [Workspace refresh](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/) - explicit asynchronous workspace refresh.
+- [Index shards](spikes/index-shards/AGENTS.md) - a [spike](../../guidance/spikes.md) that no product code uses.
 - [Project lifecycle](intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/) - IDE project lifecycle coordination.
 
 ## Entry Points
 
 - Gradle project: `:runtime:hosted`.
-- Run `mise exec -- ./gradlew :runtime:hosted:headlessBootstrapPlugin` to package the bundled descriptor archive. This archive supplies no Host classes.
-- Read the [Host fixture guide](intellij/NATIVE_FIXTURES.md) before native qualification.
+- Run `mise run gradle :runtime:hosted:headlessBootstrapPlugin` to package the bundled descriptor archive. This archive supplies no Host classes.
+- Read the [native fixture rules](#native-fixtures) before native qualification.
+- Read the [read limits and receipts](../../guidance/host-reads.md) before you change a deadline or a log record.
 - Hosted declared-effect fixtures consume the relation-owned `compileDeclaredEffectFixture` archive. Each case keeps its own archive copy and project state.
-- `check` and `scopedCheck` include `dependencyFixtureTest` for archive isolation and `nativeFixtureTest`.
+- `check` and `scopedCheck` run `dependencyFixtureTest` for archive isolation and the `nativeFixtureShard<N>` tasks. Use `nativeFixtureTest` to select a class with `--tests`.
 - Check [semantic coverage selection](../../guidance/testing.md?x-slopsentral-claim=fixture-selection#rules) separately before reporting compiler evidence.
 - [HostedQueryPublicationProjectionTest.kt](intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryPublicationProjectionTest.kt) - publication and projection cases.
 - [HostedQueryRetainedPresentationTest.kt](intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryRetainedPresentationTest.kt) - retained output cases.
+
+## Native fixtures
+
+Run `mise run gradle :runtime:hosted:nativeFixtureTest --tests '*NativePeerDisconnectTest'`. The [adapter fixture rules](../adapters/AGENTS.md#native-fixtures) for the distribution, the controls and the clock apply here.
+
+- Extend `NativeSmartModeFixtureTest` for a wait, a write action or a peer case. It fails the test for each logged platform error, which the stock framework can report only as output. It also requires the real `DumbServiceImpl` of the pinned build.
+- Hold a real write action with `withNativeWriteHeld` to block read admission. Release it in the case, join the writer, then prove that a fresh wait succeeds.
+- Keep the excludes of the serialization core and Ktor JARs in the fixture classpath, as in the production one. The SDK copies replace the serialization runtime of the project otherwise.
+- A dumb-mode task in these cases does no indexing. The wait cases prove neither query drainage, latency nor an installed plugin.
+- Join `kast_transport_read` to a read by `connectionId` and `readId`. Each retry before semantic work has a new `readId` on the same connection.
 
 ## Navigation Hints
 

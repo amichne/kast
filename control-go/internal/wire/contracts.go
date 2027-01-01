@@ -245,12 +245,14 @@ type BaselineWorkspace struct {
 }
 
 type BaselineSettings struct {
-	Baseline    string            `json:"baseline"`
-	Trust       BaselineTrust     `json:"trust"`
-	Prepare     []string          `json:"prepare"`
-	Generate    []string          `json:"generate"`
-	Readiness   BaselineReadiness `json:"readiness"`
-	HostHeapMib int               `json:"hostHeapMib"`
+	Baseline         string            `json:"baseline"`
+	Trust            BaselineTrust     `json:"trust"`
+	Prepare          []string          `json:"prepare"`
+	Generate         []string          `json:"generate"`
+	Readiness        BaselineReadiness `json:"readiness"`
+	HostHeapMib      int               `json:"hostHeapMib"`
+	GradleModel      bool              `json:"gradleModel"`
+	GradleBuildCache bool              `json:"gradleBuildCache"`
 }
 
 type BaselineTrust string
@@ -271,6 +273,7 @@ type BaselineAssessment struct {
 	Source        BaselineSource            `json:"source"`
 	BuildInputs   BaselineBuildInputs       `json:"buildInputs"`
 	GradleVersion string                    `json:"gradleVersion"`
+	GradleModel   bool                      `json:"gradleModel"`
 	Candidates    []BaselineCandidate       `json:"candidates"`
 }
 
@@ -318,6 +321,7 @@ const (
 	BaselineComponentKindGradleGeneratedJars BaselineComponentKind = "GRADLE_GENERATED_JARS"
 	BaselineComponentKindGradleJdks          BaselineComponentKind = "GRADLE_JDKS"
 	BaselineComponentKindGradleTransforms    BaselineComponentKind = "GRADLE_TRANSFORMS"
+	BaselineComponentKindGradleBuildCache    BaselineComponentKind = "GRADLE_BUILD_CACHE"
 	BaselineComponentKindWorkspaceIndex      BaselineComponentKind = "WORKSPACE_INDEX"
 )
 
@@ -360,14 +364,16 @@ const (
 )
 
 type BaselineIndexing struct {
-	SchemaVersion   int          `json:"schemaVersion"`
-	Scans           int          `json:"scans"`
-	Unread          int          `json:"unread"`
-	Library         BaselineScan `json:"library"`
-	CheckoutLibrary BaselineScan `json:"checkoutLibrary"`
-	Jdk             BaselineScan `json:"jdk"`
-	Queued          []string     `json:"queued"`
-	Unknown         []string     `json:"unknown"`
+	SchemaVersion   int                  `json:"schemaVersion"`
+	Scans           int                  `json:"scans"`
+	Unread          int                  `json:"unread"`
+	Library         BaselineScan         `json:"library"`
+	CheckoutLibrary BaselineScan         `json:"checkoutLibrary"`
+	Jdk             BaselineScan         `json:"jdk"`
+	Queued          []string             `json:"queued"`
+	Unknown         []string             `json:"unknown"`
+	ModelReuse      []ManagedImportReuse `json:"modelReuse"`
+	Uncompared      []string             `json:"uncompared"`
 }
 
 type BaselineScan struct {
@@ -375,6 +381,30 @@ type BaselineScan struct {
 	Scanned   int64 `json:"scanned"`
 	Queued    int64 `json:"queued"`
 }
+
+type ManagedImportReuse string
+
+const (
+	ManagedImportReuseCurrent                   ManagedImportReuse = "CURRENT"
+	ManagedImportReuseNoImportedModel           ManagedImportReuse = "NO_IMPORTED_MODEL"
+	ManagedImportReuseRootBuildMissing          ManagedImportReuse = "ROOT_BUILD_MISSING"
+	ManagedImportReuseImportIdentityChanged     ManagedImportReuse = "IMPORT_IDENTITY_CHANGED"
+	ManagedImportReuseTrackerUnavailable        ManagedImportReuse = "TRACKER_UNAVAILABLE"
+	ManagedImportReuseInputsUnavailable         ManagedImportReuse = "INPUTS_UNAVAILABLE"
+	ManagedImportReuseGradleHomeFileUnavailable ManagedImportReuse = "GRADLE_HOME_FILE_UNAVAILABLE"
+	ManagedImportReuseDirty                     ManagedImportReuse = "DIRTY"
+	ManagedImportReuseInputsChanged             ManagedImportReuse = "INPUTS_CHANGED"
+	ManagedImportReuseBuildLogicChanged         ManagedImportReuse = "BUILD_LOGIC_CHANGED"
+	ManagedImportReuseCheckoutNotRecorded       ManagedImportReuse = "CHECKOUT_NOT_RECORDED"
+	ManagedImportReuseArchivedCheckoutUnknown   ManagedImportReuse = "ARCHIVED_CHECKOUT_UNKNOWN"
+	ManagedImportReuseArchivedCheckoutDiffers   ManagedImportReuse = "ARCHIVED_CHECKOUT_DIFFERS"
+	ManagedImportReuseGeneratedSourcesAbsent    ManagedImportReuse = "GENERATED_SOURCES_ABSENT"
+	ManagedImportReuseArchivedLibrariesUnfit    ManagedImportReuse = "ARCHIVED_LIBRARIES_UNFIT"
+	ManagedImportReuseCachedLibraryUnavailable  ManagedImportReuse = "CACHED_LIBRARY_UNAVAILABLE"
+	ManagedImportReuseModuleJdkUnresolved       ManagedImportReuse = "MODULE_JDK_UNRESOLVED"
+	ManagedImportReuseSourceRootUnimported      ManagedImportReuse = "SOURCE_ROOT_UNIMPORTED"
+	ManagedImportReuseSourceRootsUnobserved     ManagedImportReuse = "SOURCE_ROOTS_UNOBSERVED"
+)
 
 type BaselineProduction struct {
 	SchemaVersion int            `json:"schemaVersion"`
@@ -502,6 +532,7 @@ type BaselinePlan struct {
 	Digest        *string              `json:"digest,omitempty"`
 	Source        *BaselineSource      `json:"source,omitempty"`
 	BuildInputs   *BaselineBuildInputs `json:"buildInputs,omitempty"`
+	GradleModel   *bool                `json:"gradleModel,omitempty"`
 	Candidates    []BaselineCandidate  `json:"candidates"`
 }
 
@@ -729,14 +760,16 @@ func NewBaselineRestored(
 }
 
 type BaselinePolicy struct {
-	SchemaVersion int                `json:"schemaVersion"`
-	Baseline      *string            `json:"baseline,omitempty"`
-	Trust         *BaselineTrust     `json:"trust,omitempty"`
-	Prepare       *[]string          `json:"prepare,omitempty"`
-	Generate      *[]string          `json:"generate,omitempty"`
-	Readiness     *BaselineReadiness `json:"readiness,omitempty"`
-	HostHeapMib   *int               `json:"hostHeapMib,omitempty"`
-	Retain        *int               `json:"retain,omitempty"`
+	SchemaVersion    int                `json:"schemaVersion"`
+	Baseline         *string            `json:"baseline,omitempty"`
+	Trust            *BaselineTrust     `json:"trust,omitempty"`
+	Prepare          *[]string          `json:"prepare,omitempty"`
+	Generate         *[]string          `json:"generate,omitempty"`
+	Readiness        *BaselineReadiness `json:"readiness,omitempty"`
+	HostHeapMib      *int               `json:"hostHeapMib,omitempty"`
+	GradleModel      *bool              `json:"gradleModel,omitempty"`
+	GradleBuildCache *bool              `json:"gradleBuildCache,omitempty"`
+	Retain           *int               `json:"retain,omitempty"`
 }
 
 // NewBaselinePolicy takes each field that a reader requires.

@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -66,7 +67,13 @@ class ProjectInventoryTest(unittest.TestCase):
         self.assertEqual(builds, {project.directory for project in projects})
         graph = {item["owner"]: item["sourceRoots"] for item in json.loads((ROOT / GRAPH).read_text())["consumers"]}
         self.assertEqual(PRODUCT_MODULES, set(graph))
-        self.assertEqual([], unowned_sources(tracked, (root for roots in graph.values() for root in roots)))
+        # No module compiles a spike. Only an entry of the register can hold sources without an owner.
+        register = tomllib.loads((ROOT / ".spikes.toml").read_text())
+        spikes = tuple(f"{entry['domain']}/spikes/{name}/" for name, entry in register.items())
+        product = [path for path in tracked if not path.startswith(spikes)]
+        self.assertEqual([], unowned_sources(product, (root for roots in graph.values() for root in roots)))
+        roots = {root for roots in graph.values() for root in roots}
+        self.assertEqual([], [root for root in roots if "/spikes/" in root])
         self.assertLessEqual(NATIVE_INPUT_MODULES, PRODUCT_MODULES)
         for project in projects:
             with self.subTest(project=project.id):

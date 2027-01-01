@@ -249,22 +249,25 @@ class HostTest(unittest.TestCase):
 
 
 class CommittedStateTest(unittest.TestCase):
-    """A changed ruler would silently break the series, so each kept record must match its ruler."""
+    """A changed ruler would silently break the comparison, so each kept record must match its ruler."""
+
+    RULERS = load_rulers(HERE / "rulers.json")
+
+    def test_each_ruler_has_one_record_and_records_holds_nothing_else(self) -> None:
+        self.assertEqual({f"{ruler}.json" for ruler in self.RULERS}, {path.name for path in RECORDS.iterdir()})
 
     def test_each_kept_record_matches_its_unchanged_ruler(self) -> None:
-        rulers = load_rulers(HERE / "rulers.json")
-        for directory in sorted(path for path in RECORDS.iterdir() if path.is_dir()):
-            for kept in load_records(directory):
-                with self.subTest(record=kept.file_name):
-                    self.assertEqual(directory.name, kept.ruler)
-                    self.assertEqual(rulers[kept.ruler].digest, kept.ruler_digest)
-                    self.assertIsNot(SourceState.UNCOMMITTED, kept.source.state)
+        for name, ruler in self.RULERS.items():
+            (kept,) = load_records(RECORDS / f"{name}.json")
+            with self.subTest(ruler=name):
+                self.assertEqual((name, ruler.digest), (kept.ruler, kept.ruler_digest))
+                self.assertIsNot(SourceState.UNCOMMITTED, kept.source.state)
 
     def test_the_scale_prices_every_operation_of_the_kept_records(self) -> None:
         scale = load_scale(HERE / "scale.json")
         self.assertEqual(set(), scale.prices.keys() & scale.uncounted.keys())
-        for directory in sorted(path for path in RECORDS.iterdir() if path.is_dir()):
-            for kept in load_records(directory):
+        for name in self.RULERS:
+            for kept in load_records(RECORDS / f"{name}.json"):
                 for phase in Phase:
                     self.assertEqual(frozenset(), read_work(scale, kept.run_of(phase).work, kept.vocabulary).unpriced)
 

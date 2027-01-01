@@ -1,17 +1,11 @@
-"""Ask Kast fixed questions and score each answer against expected values that never came from Kast.
+"""List the functions of one compiled module with the calls that the bytecode holds, and read an answer of Kast.
 
-The expected call sites come from compiled bytecode through `callsite_oracle.py`. The case list
-is drawn from the same bytecode with a fixed seed. Kast is called only by `run` and `affected`.
+The call sites come from compiled bytecode through `callsite_oracle.py`, never from Kast. `compiler_oracle.py` and
+`closure_oracle.py` select their declarations from this inventory and read each Kast answer with `read_answer`.
 
 Usage:
   python answer_truth.py inventory --checkout DIR --module-dir core/core --kotlin-module NAME \\
       [--source-set SET ...] --repository URL --revision SHA --out INVENTORY.json
-  python answer_truth.py sample --inventory INVENTORY.json --seed N --per-stratum K --out CASES.json
-  python answer_truth.py run --cases CASES.json --checkout DIR [--recipe PATH] [--jobs N] --out LEDGER.jsonl
-  python answer_truth.py report --cases CASES.json --ledger LEDGER.jsonl
-  python answer_truth.py affected --cases CASES.json --checkout DIR [--recipe PATH] [--diffs N] \\
-      [--seed N] [--timing-declarations K] --out LEDGER.jsonl
-  python answer_truth.py affected-report --ledger LEDGER.jsonl
 
 Each source set's classes are read from MODULE_DIR/build/classes/kotlin/SET and, when present,
 MODULE_DIR/build/classes/java/SET; their sources from MODULE_DIR/src/SET/kotlin or MODULE_DIR/src/SET/java.
@@ -22,32 +16,23 @@ checkout, which the same build produces for the module's dependencies, and recor
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import os
-import random
 import re
-import subprocess
 import sys
-import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from typing import cast
 
-_ORACLE_DIRECTORY = Path(__file__).resolve().parent.parent / "natural-tasks"
-sys.path.insert(0, str(_ORACLE_DIRECTORY))
-
-from callsite_oracle import (  # noqa: E402
+from callsite_oracle import (
     LOCATED,
     Declaration,
     JvmMethod,
     SourceMap,
-    javap,
     class_source_map,
+    javap,
     line_reader,
     parse_javap_sets,
     report_row,
@@ -277,29 +262,6 @@ def inventory(
     return candidates, excluded, sharing
 
 
-def sample(
-    candidates: Sequence[Mapping[str, object]], seed: int, per_stratum: int
-) -> list[Mapping[str, object]]:
-    """Up to `per_stratum` candidates from each stratum, by a seeded draw over the sorted ids."""
-    chosen: list[Mapping[str, object]] = []
-    generator = random.Random(seed)
-    for stratum in Stratum:
-        members = sorted(
-            (row for row in candidates if row["stratum"] == stratum.value), key=lambda row: str(row["id"])
-        )
-        picked = members if len(members) <= per_stratum else generator.sample(members, per_stratum)
-        chosen.extend(sorted(picked, key=lambda row: str(row["id"])))
-    return chosen
-
-
-class Outcome(Enum):
-    EXACT_COMPLETE = "EXACT_COMPLETE"
-    EXACT_QUALIFIED = "EXACT_QUALIFIED"
-    WRONG_COMPLETE = "WRONG_COMPLETE"
-    WRONG_QUALIFIED = "WRONG_QUALIFIED"
-    REJECTED = "REJECTED"
-
-
 @dataclass(frozen=True)
 class Answer:
     """Kast's answer to one case, read from the recipe's stdout and exit status."""
@@ -354,50 +316,6 @@ def read_answer(exit_code: int, stdout: str) -> Answer:
     )
 
 
-# A bytecode line may sit up to this many lines from the name it calls, in a multi-line expression.
-ATTRIBUTION_DISTANCE = 3
-
-
-def reconcile(
-    expected: frozenset[str], found: frozenset[str], name: str, line_text: Callable[[str, int], str]
-) -> tuple[frozenset[str], int]:
-    """Kast's sites with bytecode attribution drift undone, and the number of pairs undone.
-
-    The compiler can credit a call in a multi-line expression to a neighbouring line. A missing
-    expected line that does not name the function, paired with an unexpected Kast line in the same
-    file that does, at most ATTRIBUTION_DISTANCE lines away, is one call seen from two sides.
-    """
-    word = re.compile(rf"(?<![\w$]){re.escape(name)}(?![\w$])")
-    missing = sorted(expected - found)
-    extra = set(found - expected)
-    replaced: dict[str, str] = {}
-    for site in missing:
-        path, line = site.rsplit(":", 1)
-        if word.search(line_text(path, int(line))):
-            continue
-        near = sorted(
-            (abs(int(other.rsplit(":", 1)[1]) - int(line)), other)
-            for other in extra
-            if other.rsplit(":", 1)[0] == path
-            and abs(int(other.rsplit(":", 1)[1]) - int(line)) <= ATTRIBUTION_DISTANCE
-            and word.search(line_text(path, int(other.rsplit(":", 1)[1])))
-        )
-        if near:
-            other = near[0][1]
-            extra.discard(other)
-            replaced[other] = site
-    return frozenset(replaced.get(site, site) for site in found), len(replaced)
-
-
-def classify(answer: Answer, expected: frozenset[str]) -> Outcome:
-    if answer.sites is None:
-        return Outcome.REJECTED
-    exact = answer.sites == expected
-    if answer.complete:
-        return Outcome.EXACT_COMPLETE if exact else Outcome.WRONG_COMPLETE
-    return Outcome.EXACT_QUALIFIED if exact else Outcome.WRONG_QUALIFIED
-
-
 def _load(path: Path) -> dict[str, object]:
     return cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
 
@@ -408,19 +326,6 @@ def _write(path: Path, value: object) -> None:
 
 def _recipe_command(recipe: Path, *arguments: str) -> list[str]:
     return ["sh", str(recipe), *arguments, "--json"]
-
-
-def _run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str]) -> tuple[int, str, float]:
-    started = time.monotonic()
-    completed = subprocess.run(
-        _recipe_command(recipe, *arguments),
-        cwd=checkout,
-        capture_output=True,
-        text=True,
-        timeout=900,
-        env={**os.environ, "KAST_RECIPE_KAST": os.environ.get("KAST_RECIPE_KAST", "kast")},
-    )
-    return completed.returncode, completed.stdout, time.monotonic() - started
 
 
 def dependency_classes(checkout: Path, module_dir: str) -> list[tuple[Path, str]]:
@@ -536,315 +441,9 @@ def command_inventory(arguments: argparse.Namespace) -> None:
     )
 
 
-def command_sample(arguments: argparse.Namespace) -> None:
-    document = _load(Path(arguments.inventory))
-    candidates = cast(list[dict[str, object]], document["candidates"])
-    cases = sample(candidates, arguments.seed, arguments.per_stratum)
-    digest = hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest()
-    _write(
-        Path(arguments.out),
-        {
-            "schema": 1,
-            "workspace": document["workspace"],
-            "seed": arguments.seed,
-            "per_stratum": arguments.per_stratum,
-            "inventory": {"excluded": document["excluded"], "strata": document["strata"]},
-            "digest": digest,
-            "cases": cases,
-        },
-    )
-
-
-def _frozen_cases(path: Path) -> tuple[dict[str, object], list[dict[str, object]]]:
-    document = _load(path)
-    cases = cast(list[dict[str, object]], document["cases"])
-    digest = hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest()
-    if digest != document["digest"]:
-        raise SystemExit(f"CASES_CHANGED: {path} no longer matches its recorded digest")
-    return document, cases
-
-
-def command_run(arguments: argparse.Namespace) -> None:
-    document, cases = _frozen_cases(Path(arguments.cases))
-    workspace = cast(dict[str, object], document["workspace"])
-    checkout, recipe = Path(arguments.checkout).resolve(), Path(arguments.recipe).resolve()
-    line_text = line_reader(checkout)
-
-    def ask(case: dict[str, object]) -> dict[str, object]:
-        exit_code, stdout, elapsed = _run_recipe(
-            recipe,
-            checkout,
-            [
-                "uses",
-                "--name", str(case["name"]),
-                "--file", str(case["file"]),
-                "--line", str(case["line"]),
-                "--relation-in", str(workspace["module_dir"]),
-            ],
-        )
-        answer = read_answer(exit_code, stdout)
-        expected = frozenset(cast(list[str], case["sites"]))
-        reconciled = 0
-        if answer.sites is not None:
-            sites, reconciled = reconcile(expected, answer.sites, str(case["name"]), line_text)
-            answer = Answer(answer.complete, sites, answer.rejection)
-        outcome = classify(answer, expected)
-        found = answer.sites or frozenset()
-        return {
-            "id": case["id"],
-            "stratum": case["stratum"],
-            "outcome": outcome.value,
-            "rejection": answer.rejection,
-            "missing": sorted(expected - found) if answer.sites is not None else None,
-            "extra": sorted(found - expected) if answer.sites is not None else None,
-            "reconciled": reconciled,
-            "seconds": round(elapsed, 3),
-            "bytes": len(stdout.encode()),
-            # Raw output of every answer that is not exact and complete, bounded, for adjudication.
-            "stdout": None if outcome is Outcome.EXACT_COMPLETE else stdout[:4096],
-        }
-
-    with ThreadPoolExecutor(arguments.jobs) as pool, Path(arguments.out).open("w", encoding="utf-8") as ledger:
-        for row in pool.map(ask, cases):
-            ledger.write(json.dumps(row) + "\n")
-            ledger.flush()
-
-
-def _percentile(values: Sequence[float], fraction: float) -> float:
-    ordered = sorted(values)
-    if not ordered:
-        return 0.0
-    return ordered[min(len(ordered) - 1, max(0, round(fraction * (len(ordered) - 1))))]
-
-
-def summarize(rows: Sequence[Mapping[str, object]]) -> dict[str, object]:
-    seconds = [float(cast(float, row["seconds"])) for row in rows]
-    sizes = [float(cast(int, row["bytes"])) for row in rows]
-    outcomes = Counter(str(row["outcome"]) for row in rows)
-    by_stratum: dict[str, dict[str, int]] = {}
-    for row in rows:
-        stratum = by_stratum.setdefault(str(row["stratum"]), {})
-        stratum[str(row["outcome"])] = stratum.get(str(row["outcome"]), 0) + 1
-    return {
-        "cases": len(rows),
-        "outcomes": {outcome.value: outcomes.get(outcome.value, 0) for outcome in Outcome},
-        "exact_complete_share": round(outcomes.get(Outcome.EXACT_COMPLETE.value, 0) / max(1, len(rows)), 4),
-        "by_stratum": dict(sorted(by_stratum.items())),
-        "rejections": dict(Counter(str(row["rejection"]) for row in rows if row["rejection"]).most_common()),
-        "reconciled_sites": sum(int(cast(int, row.get("reconciled", 0))) for row in rows),
-        "seconds": {"p50": _percentile(seconds, 0.5), "p95": _percentile(seconds, 0.95), "total": round(sum(seconds), 1)},
-        "bytes": {"p50": _percentile(sizes, 0.5), "p95": _percentile(sizes, 0.95), "total": int(sum(sizes))},
-        "wrong": [
-            {key: row[key] for key in ("id", "outcome", "missing", "extra")}
-            for row in rows
-            if str(row["outcome"]).startswith("WRONG")
-        ],
-    }
-
-
-def _ledger(path: Path) -> list[dict[str, object]]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def command_report(arguments: argparse.Namespace) -> None:
-    print(json.dumps(summarize(_ledger(Path(arguments.ledger))), indent=1))
-
-
-# Step 2: diffs that insert one comment line into a function body. The bytecode does not change,
-# so the oracle's sites, shifted below each insertion, are the expected uses.
-PROBE = "// answer-truth probe: this comment changes no bytecode"
-
-
-def insertion_line(lines: Sequence[str], header: int, last: int) -> int | None:
-    """The line after which a comment lands inside the body: the first line from the header that opens a block."""
-    for line in range(header, min(last, len(lines)) + 1):
-        if lines[line - 1].rstrip().endswith("{") and line < last:
-            return line
-    return None
-
-
-def shifted(site: str, insertions: Mapping[str, Sequence[int]]) -> str:
-    """A `path:line` site after comment lines are inserted after the given lines of its file."""
-    path, line = site.rsplit(":", 1)
-    number = int(line)
-    return f"{path}:{number + sum(1 for after in insertions.get(path, ()) if after < number)}"
-
-
-@dataclass(frozen=True)
-class Probe:
-    case_id: str
-    name: str
-    file: str
-    header: int
-    after: int
-    sites: tuple[str, ...]
-
-
-def probes_for(cases: Sequence[Mapping[str, object]], source: Callable[[str], Sequence[str]]) -> list[Probe]:
-    found: list[Probe] = []
-    for case in cases:
-        if case.get("bodiless"):
-            continue
-        file, header, last = str(case["file"]), int(cast(int, case["line"])), int(cast(int, case["last"]))
-        after = insertion_line(source(file), header, last)
-        if after is not None:
-            sites = tuple(cast(list[str], case["sites"]))
-            found.append(Probe(str(case["id"]), str(case["name"]), file, header, after, sites))
-    return found
-
-
-def unshifted(site: str, insertions: Mapping[str, Sequence[int]]) -> str:
-    """The `path:line` site before the insertions. No site is on an inserted comment."""
-    path, line = site.rsplit(":", 1)
-    before = range(int(line) - len(insertions.get(path, ())), int(line) + 1)
-    return next(f"{path}:{number}" for number in before if shifted(f"{path}:{number}", insertions) == site)
-
-
-def score_affected(
-    report: Mapping[str, object], probes: Sequence[Probe], line_text: Callable[[str, int], str]
-) -> dict[str, object]:
-    """Compare one affected report with the probes inserted into the working tree.
-
-    `line_text` reads the source without the insertions. The report also holds two kinds of row that the oracle leaves
-    out: a callable reference such as `::name`, and, for a changed override, each member that it overrides.
-    """
-    insertions: dict[str, list[int]] = {}
-    for probe in probes:
-        insertions.setdefault(probe.file, []).append(probe.after)
-    changed = cast(list[dict[str, object]], report.get("changed", []))
-    problems: list[str] = []
-
-    def text_at(site: str) -> str:
-        path, line = site.rsplit(":", 1)
-        return line_text(path, int(line))
-
-    for probe in probes:
-        header = int(shifted(f"{probe.file}:{probe.header}", insertions).rsplit(":", 1)[1])
-        matches = [
-            entry
-            for entry in changed
-            if "overridden_by" not in entry
-            and entry["file"] == probe.file
-            and entry["name"] == probe.name
-            and int(cast(int, entry["first"])) <= header <= int(cast(int, entry["last"]))
-        ]
-        if len(matches) != 1:
-            problems.append(f"DECLARATION_NOT_MAPPED:{probe.case_id}")
-            continue
-        entry = matches[0]
-        expected = {shifted(site, insertions) for site in probe.sites}
-        listed = set(cast(list[str], entry["production"])) | set(cast(list[str], entry["tests"]))
-        reference = re.compile(rf"::{re.escape(probe.name)}\b")
-        references = {site for site in listed - expected if reference.search(text_at(unshifted(site, insertions)))}
-        reported = listed - references
-        if reported != expected:
-            problems.append(
-                f"USES_DIFFER:{probe.case_id}:missing={sorted(expected - reported)}:extra={sorted(reported - expected)}"
-            )
-    names = {probe.name for probe in probes}
-    own = [entry for entry in changed if entry.get("overridden_by") not in names]
-    if len(own) != len(probes):
-        problems.append(f"CHANGED_COUNT:{len(own)}!={len(probes)}")
-    if report.get("unmapped_lines") != 0:
-        problems.append(f"UNMAPPED:{report.get('unmapped_lines')}")
-    completeness = report.get("completeness")
-    complete = isinstance(completeness, dict) and completeness.get("state") == "COMPLETE"
-    if not isinstance(completeness, dict) or "changed" not in report:
-        outcome = Outcome.REJECTED
-    elif problems:
-        outcome = Outcome.WRONG_COMPLETE if complete else Outcome.WRONG_QUALIFIED
-    else:
-        outcome = Outcome.EXACT_COMPLETE if complete else Outcome.EXACT_QUALIFIED
-    return {"outcome": outcome.value, "problems": problems}
-
-
-def _apply(checkout: Path, probes: Sequence[Probe]) -> list[str]:
-    files: dict[str, list[int]] = {}
-    for probe in probes:
-        files.setdefault(probe.file, []).append(probe.after)
-    for file, afters in files.items():
-        path = checkout / file
-        lines = path.read_text(encoding="utf-8").split("\n")
-        for after in sorted(afters, reverse=True):
-            indent = re.match(r"\s*", lines[after - 1])
-            lines.insert(after, (indent.group(0) if indent else "") + "    " + PROBE)
-        path.write_text("\n".join(lines), encoding="utf-8")
-    return sorted(files)
-
-
-def command_affected(arguments: argparse.Namespace) -> None:
-    document, cases = _frozen_cases(Path(arguments.cases))
-    workspace = cast(dict[str, object], document["workspace"])
-    checkout, recipe = Path(arguments.checkout).resolve(), Path(arguments.recipe).resolve()
-    status = subprocess.run(["git", "status", "--porcelain"], cwd=checkout, capture_output=True, text=True, check=True)
-    if status.stdout.strip():
-        raise SystemExit(f"DIRTY_CHECKOUT: {checkout} must be clean before probes are inserted")
-
-    def source(path: str) -> list[str]:
-        return (checkout / path).read_text(encoding="utf-8").split("\n")
-
-    line_text = line_reader(checkout)
-    eligible = probes_for(cases, source)
-    generator = random.Random(arguments.seed)
-    singles = sorted(generator.sample(eligible, min(arguments.diffs, len(eligible))), key=lambda probe: probe.case_id)
-    by_declaration: dict[tuple[str, int], Probe] = {}
-    for probe in generator.sample(eligible, len(eligible)):
-        by_declaration.setdefault((probe.file, probe.header), probe)
-    timing = list(by_declaration.values())[: arguments.timing_declarations]
-    diffs = [("single", [probe]) for probe in singles] + [("timing", timing)]
-    with Path(arguments.out).open("w", encoding="utf-8") as ledger:
-        for kind, probes in diffs:
-            files = _apply(checkout, probes)
-            try:
-                exit_code, stdout, elapsed = _run_recipe(
-                    recipe, checkout, ["affected", "--base", "HEAD", "--relation-in", str(workspace["module_dir"])]
-                )
-            finally:
-                subprocess.run(["git", "checkout", "--", *files], cwd=checkout, check=True)
-            try:
-                report = cast(dict[str, object], json.loads(stdout))
-            except json.JSONDecodeError:
-                report = {"type": "unparseable", "exit": exit_code}
-            scored = score_affected(report, probes, line_text)
-            row = {
-                "kind": kind,
-                "cases": [probe.case_id for probe in probes],
-                **scored,
-                "seconds": round(elapsed, 3),
-                "bytes": len(stdout.encode()),
-                "exit": exit_code,
-            }
-            ledger.write(json.dumps(row) + "\n")
-            ledger.flush()
-
-
-def command_affected_report(arguments: argparse.Namespace) -> None:
-    rows = _ledger(Path(arguments.ledger))
-    singles = [row for row in rows if row["kind"] == "single"]
-    outcomes = Counter(str(row["outcome"]) for row in singles)
-    print(
-        json.dumps(
-            {
-                "diffs": len(singles),
-                "outcomes": {outcome.value: outcomes.get(outcome.value, 0) for outcome in Outcome},
-                "exact_complete_share": round(outcomes.get(Outcome.EXACT_COMPLETE.value, 0) / max(1, len(singles)), 4),
-                "seconds": {"p50": _percentile([float(cast(float, r["seconds"])) for r in singles], 0.5)},
-                "timing": [
-                    {key: row[key] for key in ("outcome", "seconds", "problems")} | {"declarations": len(cast(list[str], row["cases"]))}
-                    for row in rows
-                    if row["kind"] == "timing"
-                ],
-                "problems": [{"cases": row["cases"], "problems": row["problems"]} for row in singles if row["problems"]],
-            },
-            indent=1,
-        )
-    )
-
-
 def main(argv: Sequence[str]) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    build = commands.add_parser("inventory")
+    build = parser.add_subparsers(dest="command", required=True).add_parser("inventory")
     build.add_argument("--checkout", required=True)
     build.add_argument("--module-dir", required=True)
     build.add_argument("--kotlin-module", required=True)
@@ -852,38 +451,7 @@ def main(argv: Sequence[str]) -> None:
     build.add_argument("--repository", required=True)
     build.add_argument("--revision", required=True)
     build.add_argument("--out", required=True)
-    draw = commands.add_parser("sample")
-    draw.add_argument("--inventory", required=True)
-    draw.add_argument("--seed", type=int, required=True)
-    draw.add_argument("--per-stratum", type=int, required=True)
-    draw.add_argument("--out", required=True)
-    run = commands.add_parser("run")
-    run.add_argument("--cases", required=True)
-    run.add_argument("--checkout", required=True)
-    run.add_argument("--recipe", default=str(RECIPE))
-    run.add_argument("--jobs", type=int, default=4)
-    run.add_argument("--out", required=True)
-    report = commands.add_parser("report")
-    report.add_argument("--ledger", required=True)
-    affected = commands.add_parser("affected")
-    affected.add_argument("--cases", required=True)
-    affected.add_argument("--checkout", required=True)
-    affected.add_argument("--recipe", default=str(RECIPE))
-    affected.add_argument("--diffs", type=int, default=30)
-    affected.add_argument("--seed", type=int, default=20261207)
-    affected.add_argument("--timing-declarations", type=int, default=20)
-    affected.add_argument("--out", required=True)
-    affected_report = commands.add_parser("affected-report")
-    affected_report.add_argument("--ledger", required=True)
-    parsed = parser.parse_args(argv)
-    {
-        "inventory": command_inventory,
-        "sample": command_sample,
-        "run": command_run,
-        "report": command_report,
-        "affected": command_affected,
-        "affected-report": command_affected_report,
-    }[parsed.command](parsed)
+    command_inventory(parser.parse_args(argv))
 
 
 if __name__ == "__main__":

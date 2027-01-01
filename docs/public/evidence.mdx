@@ -1,0 +1,106 @@
+---
+title: "Why believe the word “complete”?"
+sidebarTitle: "Evidence"
+description: "What we measured, how sure it makes us, and what it doesn’t show. Each number comes from the newest run."
+icon: "scale"
+type: Page
+x-slopsentral-claims: |
+  claim evidence-complete-lists "No list that Kast called complete was wrong."
+    in docs/public/evidence.mdx#is-a-complete-list-really-complete
+    pins key experiments/evidence/claims.json#/complete-lists-are-exact
+    depends-on claim newest-record-only
+  claim evidence-keys-agree "A second key, read from the class files, agreed with the compiler on each function."
+    in docs/public/evidence.mdx#is-a-complete-list-really-complete
+    pins key experiments/evidence/claims.json#/keys-agree
+  claim evidence-trusted-answers "With Kast, the agent gave more answers that you can act on without a check."
+    in docs/public/evidence.mdx#does-it-help-an-agent
+    pins key experiments/evidence/claims.json#/agents-give-more-trusted-answers
+  claim evidence-cost "In this study, most sessions with Kast cost less."
+    in docs/public/evidence.mdx#does-it-help-an-agent
+    pins key experiments/evidence/claims.json#/sessions-cost-less
+  claim evidence-time "The study does not show that Kast saves time."
+    in docs/public/evidence.mdx#does-it-help-an-agent
+    pins key experiments/evidence/claims.json#/no-time-saving-shown
+  claim evidence-restored-start "On Linux, a machine that restored a baseline gave its first complete answer sooner."
+    in docs/public/evidence.mdx#does-a-baseline-save-time
+    pins key experiments/evidence/claims.json#/restored-start-is-faster
+  claim evidence-page-checked "A check computes each number on this page from the rows of the newest run, and a wrong number stops the build."
+    in docs/public/evidence.mdx#how-a-number-gets-here
+    pins symbol experiments/evidence/evidence.py::faults
+---
+
+A tool can print the word *complete* and be wrong. So we ask someone who doesn’t use Kast: the compiler.
+
+## Is a complete list really complete?
+
+**No list that Kast called complete was wrong.**
+
+| Question | Checked | Wrong | The true rate of wrong lists is at most |
+| --- | ---: | ---: | ---: |
+| Which lines use this function? | <span data-evidence="uses-accuracy.wrong.units">673</span> | <span data-evidence="uses-accuracy.wrong.hits">0</span> | <span data-evidence="uses-accuracy.wrong.high">0.6%</span> |
+| Callers, callees, implementations and four other lists | <span data-evidence="lists-accuracy.wrong.units">2,113</span> | <span data-evidence="lists-accuracy.wrong.hits">0</span> | <span data-evidence="lists-accuracy.wrong.high">0.2%</span> |
+
+For uses, we mark one function of http4k as deprecated and compile the project. The compiler then warns at each use. Kast answers the same question, and we compare the two lists. A second key, read from the class files, agreed with the compiler on each function.
+
+Text search for the name gave the exact list for <span data-evidence="uses-accuracy.search.baseline">234</span> of the <span data-evidence="uses-accuracy.search.pairs">673</span> functions. Kast was exact on <span data-evidence="uses-accuracy.search.gained">439</span> functions that search got wrong, and search on <span data-evidence="uses-accuracy.search.lost">0</span> that Kast got wrong.
+
+Kast doesn’t always finish. For uses, it gave no complete list on <span data-evidence="uses-accuracy.not-complete.hits">0</span> of <span data-evidence="uses-accuracy.not-complete.units">673</span> functions. For the other lists, it said *not complete* on <span data-evidence="lists-accuracy.not-complete.hits">689</span> of <span data-evidence="lists-accuracy.not-complete.units">2,802</span> questions. We don’t count those as right.
+
+Our own check can be wrong too. It marked one of the other lists as wrong. We read the source, saw that Kast was right, and corrected that one result by hand.
+
+## Does it help an agent?
+
+One agent answered <span data-evidence="agent-answers.trusted.pairs">21</span> questions twice, once with Kast and once with only source tools. An answer counts as *trusted* when the list is exact and the agent calls it complete.
+
+**With Kast, the agent gave more answers that you can act on without a check.**
+
+| | With Kast | Source tools only |
+| --- | ---: | ---: |
+| Trusted answers | <span data-evidence="agent-answers.trusted.treatment">20</span> | <span data-evidence="agent-answers.trusted.baseline">13</span> |
+| Wrong answers | <span data-evidence="agent-answers.wrong-kast.hits">0</span> | <span data-evidence="agent-answers.wrong-source.hits">7</span> |
+| Wrong, and called complete | <span data-evidence="agent-answers.misleading-kast.hits">0</span> | <span data-evidence="agent-answers.misleading-source.hits">5</span> |
+| Cost of all sessions | <span data-evidence="agent-answers.cost.treatment">$9.28</span> | <span data-evidence="agent-answers.cost.baseline">$14.84</span> |
+| Minutes for all sessions | <span data-evidence="agent-answers.time.treatment">58</span> | <span data-evidence="agent-answers.time.baseline">56</span> |
+
+- **Trust.** Kast won <span data-evidence="agent-answers.trusted.gained">7</span> questions and lost <span data-evidence="agent-answers.trusted.lost">0</span>. We planned this test before the run, and p is <span data-evidence="agent-answers.trusted.p">0.008</span> (exact McNemar, one-sided). The gain is <span data-evidence="agent-answers.trusted.difference">33</span> points, with a range of <span data-evidence="agent-answers.trusted.low">12</span> to <span data-evidence="agent-answers.trusted.high">55</span>.
+- **Cost.** In this study, most sessions with Kast cost less. The middle session cost <span data-evidence="agent-answers.cost.median">71%</span> of the one without Kast, with a range of <span data-evidence="agent-answers.cost.low">52%</span> to <span data-evidence="agent-answers.cost.high">92%</span>.
+- **Time.** The study does not show that Kast saves time. The middle session took <span data-evidence="agent-answers.time.median">121%</span> as long, with a range of <span data-evidence="agent-answers.time.low">84%</span> to <span data-evidence="agent-answers.time.high">160%</span>.
+
+We planned a test for trust only. Cost and time are descriptions of this run.
+
+## Does a baseline save time?
+
+A [baseline](/baselines) holds your Gradle files and the Kast index. We started new GitHub machines, some with a baseline and some with nothing, and asked each one for the uses of one class.
+
+**On Linux, a machine that restored a baseline gave its first complete answer sooner.**
+
+| Seconds from nothing to the answer | With a baseline | Without one | The time with a baseline is |
+| --- | ---: | ---: | ---: |
+| Kast | <span data-evidence="first-answer.kast.base.treatment">197</span> | <span data-evidence="first-answer.kast.base.baseline">423</span> | <span data-evidence="first-answer.kast.ratio">50%</span> (<span data-evidence="first-answer.kast.low">44%</span> to <span data-evidence="first-answer.kast.high">53%</span>) |
+| KotlinPoet | <span data-evidence="first-answer.kotlinpoet.base.treatment">67</span> | <span data-evidence="first-answer.kotlinpoet.base.baseline">125</span> | <span data-evidence="first-answer.kotlinpoet.ratio">50%</span> (<span data-evidence="first-answer.kotlinpoet.low">47%</span> to <span data-evidence="first-answer.kotlinpoet.high">57%</span>) |
+
+Each time is the middle of <span data-evidence="first-answer.kast.trials">8</span> trials, and it includes the installation of Kast. We ran as many again after a source edit, and the last column uses both. For each project, p is <span data-evidence="first-answer.kast.p">less than 0.001</span> (exact rank test, one-sided), and we planned the test before the run. The result stays the same when we don’t count the installation for the machine without a baseline.
+
+A trial counts only when its answer equals the compiler’s. One KotlinPoet trial failed because a download failed. As planned, we kept no other trial of that set and ran all of them again.
+
+## What this doesn’t show
+
+- **Other code.** The lists come from one project, http4k. The agent questions come from two, http4k and Konsist.
+- **Other machines.** The baseline times come from GitHub’s Linux machines. They say nothing about a Mac, and they leave out the time to make the baseline.
+- **Other agents.** One model ran, at medium effort.
+- **Easy questions.** The agent questions ask for lists that a text search doesn’t give directly. When a name is unique, search can be enough.
+- **A fresh test.** We had used nine of the questions to improve Kast before this run.
+- **Your project.** Each range treats the questions as a sample of questions like them. It says nothing about code of another kind.
+
+## How a number gets here
+
+A check computes each number on this page from the rows of the newest run, and a wrong number stops the build. A new run replaces the old one. Each range is a <span data-evidence="method.level">95%</span> interval. The range of the gain is a score interval for pairs, and every other range is exact.
+
+| Run | Kast | Date |
+| --- | --- | --- |
+| Uses | <span data-evidence="uses-accuracy.run.kast">1.2.0</span> | <span data-evidence="uses-accuracy.run.date">1 January 2027</span> |
+| Other lists | <span data-evidence="lists-accuracy.run.kast">1.2.0</span> | <span data-evidence="lists-accuracy.run.date">1 January 2027</span> |
+| Agent answers | <span data-evidence="agent-answers.run.kast">0.0.6463</span> | <span data-evidence="agent-answers.run.date">31 December 2026</span> |
+| First answer | <span data-evidence="first-answer.run.kast">0.0.6605</span> | <span data-evidence="first-answer.run.date">1 January 2027</span> |
+
+Try it on your own code. On a branch that you can throw away, change one call and don’t tell your agent where. Then ask what changed and what still depends on it.

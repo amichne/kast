@@ -1,7 +1,7 @@
 """Rulers, records of measurements, and the comparison of two records.
 
-A record keeps the counts themselves. Steps come from scale.json when a record is read, so a new scale prices the old
-records again and the series stays comparable.
+A record keeps the counts themselves. Steps come from scale.json when a record is read, so a new scale prices the kept
+record again and the next comparison stays correct.
 """
 
 from __future__ import annotations
@@ -236,10 +236,9 @@ def decode_record(body: str, location: str) -> Record:
     )
 
 
-def load_records(directory: Path) -> tuple[Record, ...]:
-    """The records of one ruler, oldest first."""
-    found = (decode_record(path.read_text(), path.name) for path in sorted(directory.glob("*.json")))
-    return tuple(sorted(found, key=lambda record: record.measured_at))
+def load_records(path: Path) -> tuple[Record, ...]:
+    """The kept record of one ruler, or nothing before the first one is kept."""
+    return (decode_record(path.read_text(), path.name),) if path.is_file() else ()
 
 
 @unique
