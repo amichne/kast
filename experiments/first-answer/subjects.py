@@ -204,6 +204,14 @@ def check_out(subject: Subject, revision: Revision, destination: Path) -> None:
         run([*git, "commit", "--quiet", "--no-verify", "--message", "source-only change"], destination, "PATCH_FAILED", IDENTITY)
 
 
+def add_policy(policy: Path, checkout: Path) -> None:
+    """Commit the policy of a baseline, as a project that uses one does."""
+    shutil.copyfile(policy, checkout / "kast-baseline.json")
+    git = ["git", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+    run([*git, "add", "--force", "kast-baseline.json"], checkout, "POLICY_FAILED")
+    run([*git, "commit", "--quiet", "--no-verify", "--message", "baseline policy"], checkout, "POLICY_FAILED", IDENTITY)
+
+
 def source_digest(checkout: Path) -> str:
     """Changes when a tracked file, or a file that Git does not ignore, changes."""
     digest = hashlib.sha256()

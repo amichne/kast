@@ -24,7 +24,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import assert_never
 
-from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, check_out, reader, require_tools, run, source_digest, subject_ids
+from subjects import HERE, CompiledControl, HarnessError, NoControl, Revision, Subject, add_policy, check_out, reader, require_tools, run, source_digest, subject_ids
 
 from answer import Evidence, Judgement, LibraryFunction, NoLibraryCalls, Reply, Target, Verdict, encode_evidence, evidence_window, judge, presented
 from decoding import ContractError, as_list, as_object, closed_object, decode, natural, positive, text
@@ -32,6 +32,7 @@ from host import MeasurementError, read_installation, this_machine
 
 REPOSITORY = HERE.parents[1]
 DESIGN = HERE / "design.json"
+POLICIES = HERE / "policies"
 DESIGN_KIND = "kast.first-answer.design.v1"
 MANIFEST_KIND = "kast.first-answer.manifest.v1"
 ANSWER_KIND = "kast.first-answer.answer.v1"
@@ -52,8 +53,11 @@ INDEXING_PAUSE_SECONDS = 5
 
 @dataclass(frozen=True, slots=True)
 class Phase:
+    """One command before the question, for each of its subjects."""
+
     name: str
     command: tuple[str, ...]
+    subjects: frozenset[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,12 +74,24 @@ class Platform:
 
 
 @dataclass(frozen=True, slots=True)
+class Baseline:
+    """A published baseline, and the policy file that it was made with.
+
+    Kast compares the files of the checkout with those of the producer before it uses the Gradle model. So the checkout of
+    the trial has the same policy. It also names the Gradle tasks that the restore runs, and the heap of the Host.
+    """
+
+    reference: str
+    policy: Path
+
+
+@dataclass(frozen=True, slots=True)
 class Baselines:
     """What the phases of one platform restore. Kast uses a restored index only with the build that made it."""
 
     build: str
-    # The pinned reference of each subject that has a baseline. The arm has no trials of another subject.
-    references: Mapping[str, str]
+    # The baseline of each subject that has one. The arm has no trials of another subject.
+    subjects: Mapping[str, Baseline]
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +108,7 @@ class Arm:
         if platform_ not in self.phases:
             return False
         baselines = self.baselines.get(platform_)
-        return baselines is None or (baselines.build == build and subject in baselines.references)
+        return baselines is None or (baselines.build == build and subject in baselines.subjects)
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,22 +256,34 @@ PINNED = re.compile(r"\S+@sha256:[0-9a-f]{64}")
 
 
 def decode_baselines(value: object, where: str) -> Baselines:
-    fields = closed_object(value, frozenset({"kastBuild", "references"}), where)
+    fields = closed_object(value, frozenset({"kastBuild", "subjects"}), where)
     build = text(fields, "kastBuild", where)
-    named = as_object(fields["references"], f"{where}.references")
+    named = as_object(fields["subjects"], f"{where}.subjects")
     if not named or not named.keys() <= set(subject_ids()):
-        raise ContractError(f"{where}.references: {sorted(named)} must name one or more of {list(subject_ids())}")
-    references = {name: text(named, name, f"{where}.references") for name in named}
-    if COMMIT.fullmatch(build) is None or not all(PINNED.fullmatch(item) for item in references.values()):
-        raise ContractError(f"{where}: a full commit, and references with a sha256 digest, are required")
-    return Baselines(build, references)
+        raise ContractError(f"{where}.subjects: {sorted(named)} must name one or more of {list(subject_ids())}")
+    if COMMIT.fullmatch(build) is None:
+        raise ContractError(f"{where}.kastBuild: a full commit is required")
+    return Baselines(build, {name: decode_baseline(item, f"{where}.subjects.{name}") for name, item in named.items()})
+
+
+def decode_baseline(value: object, where: str) -> Baseline:
+    fields = closed_object(value, frozenset({"reference", "policy"}), where)
+    reference, policy = text(fields, "reference", where), POLICIES / f"{text(fields, 'policy', where)}.json"
+    if PINNED.fullmatch(reference) is None:
+        raise ContractError(f"{where}.reference: a reference with a sha256 digest is required")
+    if not policy.is_file():
+        raise ContractError(f"{where}.policy: {policy.name} is not in {POLICIES.name}/")
+    return Baseline(reference, policy)
 
 
 def decode_phases(value: object, where: str) -> tuple[Phase, ...]:
     phases: list[Phase] = []
     for item in as_list(value, where):
-        fields = closed_object(item, frozenset({"name", "command"}), where)
-        phases.append(Phase(text(fields, "name", where), words(fields["command"], where)))
+        fields = closed_object(item, frozenset({"name", "command", "subjects"}), where)
+        subjects = frozenset(words(fields["subjects"], where))
+        if not subjects or not subjects <= set(subject_ids()):
+            raise ContractError(f"{where}: subjects {sorted(subjects)} must name one or more of {list(subject_ids())}")
+        phases.append(Phase(text(fields, "name", where), words(fields["command"], where), subjects))
     names = [phase.name for phase in phases]
     if len({*names, "answer", "repeat"}) != len(names) + 2:
         raise ContractError(f"{where}: {names} must differ, and cannot be answer or repeat; each names a file of the output")
@@ -420,6 +448,8 @@ def host_logs(checkout: Path) -> Path | None:
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}) ")
 INDEXED = re.compile(r"Unindexed files update took (\d+)ms")
 HOST_JVM = re.compile(r"AppStarter - JVM: (.+)$")
+# What the Host decided about the Gradle model that it found, at its first start. `CURRENT` starts no Gradle import.
+MODEL = re.compile(r"kast_managed_import_reuse outcome=(\w+)")
 QUEUED = re.compile(r"Scanning completed for .*number of files for indexing: (\d+)")
 
 
@@ -528,7 +558,8 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     baselines = design.arms[arm].baselines.get(where.name)
     if baselines is not None and baselines.build != build:
         raise HarnessError(f"BASELINE_OF_ANOTHER_BUILD: Kast {baselines.build} made the baselines of {arm}, and the trial asks for {build}")
-    if baselines is not None and subject.id not in baselines.references:
+    restored = baselines.subjects.get(subject.id) if baselines else None
+    if baselines is not None and restored is None:
         raise HarnessError(f"NO_BASELINE: design.json has no baseline of {subject.id} for {arm} on {where.name}")
     occupied = [name for name in design.empty_before if (home() / name).exists()]
     if occupied:
@@ -539,12 +570,15 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     require_tools(subject)
     out.mkdir(parents=True)
     check_out(subject, revision, checkout)
+    tree = run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip()
+    if restored is not None:
+        add_policy(restored.policy, checkout)
     before = source_digest(checkout)
     record: dict[str, object] = {
         "kind": MANIFEST_KIND, "harness": harness(), "designDigest": design.digest, "platform": where.name, "arm": arm, "block": block,
         "subject": {
             "id": subject.id, "repository": subject.repository, "commit": subject.commit, "revision": revision.value,
-            "tree": run(["git", "rev-parse", "HEAD^{tree}"], checkout, "TREE_UNKNOWN").strip(), "sourceDigest": before,
+            "tree": tree, "sourceDigest": before, "policy": restored.policy.stem if restored else "NONE",
             "keySha256": file_digest(subject.key_path(revision)),
         },
         "requestedBuild": build, "machine": machine(checkout), "toolchain": toolchain(subject, checkout),
@@ -554,9 +588,9 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
         "resources": asdict(NotMeasured(platform.system())), "host": {"type": "NO_HOST_LOG"}, "baseline": {}, "rateLimited": False,
     }
     keep(out, record)
-    fill = {"{repository}": str(REPOSITORY), "{build}": build, **({"{baseline}": baselines.references[subject.id]} if baselines else {})}
-    plan = [Phase(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name]]
-    plan.append(Phase("answer", tuple(uses_command(["kast"], subject.target))))
+    fill = {"{repository}": str(REPOSITORY), "{build}": build, **({"{baseline}": restored.reference} if restored else {})}
+    plan = [(phase.name, tuple(expand(word, fill) for word in phase.command)) for phase in design.arms[arm].phases[where.name] if subject.id in phase.subjects]
+    plan.append(("answer", tuple(uses_command(["kast"], subject.target))))
 
     linux = platform.system() == "Linux"
     sampler = Sampler(checkout, Sampler.used_memory() if linux else 0)
@@ -566,8 +600,8 @@ def run_trial(subject: Subject, revision: Revision, arm: str, block: int, build:
     if linux:
         watcher.start()
     commands: list[Command] = []
-    for phase in plan:
-        commands.append(timed(phase.name, phase.command, checkout, design.phase_limit_seconds, out / "commands"))
+    for name, command in plan:
+        commands.append(timed(name, command, checkout, design.phase_limit_seconds, out / "commands"))
         if commands[-1].exit != 0:
             break
     sampler.stopped.set()
@@ -648,8 +682,9 @@ def keep_host_logs(checkout: Path, out: Path) -> dict[str, object]:
     spans, queued = host_spans(body)
     # The JDK of the Host and of its Gradle import differ from the `java` on PATH.
     jvm = next((match[1] for line in body.splitlines() if (match := HOST_JVM.search(line))), "ABSENT")
+    model = next((match[1] for line in body.splitlines() if (match := MODEL.search(line))), "ABSENT")
     gradle = logs.parent / "gradle-home.json"
-    return {"type": "HOST_LOG", "jvm": jvm, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
+    return {"type": "HOST_LOG", "jvm": jvm, "gradleModel": model, "gradleHome": decode(gradle.read_text(), gradle.name) if gradle.is_file() else "ABSENT", "spans": [asdict(span) for span in spans], "filesQueuedForIndexing": queued}
 
 
 def host_java(system: str) -> str:

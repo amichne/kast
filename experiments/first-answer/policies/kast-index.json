@@ -1,0 +1,3 @@
+{"schemaVersion": 1, "gradleModel": false, "prepare": [":cli:compileKotlin"], "generate": [":distribution:version:generateManagementVersion"], "hostHeapMib": 6144,
+ "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
+

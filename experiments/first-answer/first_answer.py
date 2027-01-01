@@ -68,6 +68,8 @@ class Trial:
     # The index that the Host started from, and what the restore says about each component.
     seed: str
     receipt: str
+    # What the Host decided about the Gradle model that it found. `CURRENT` starts no import.
+    model: str
     # The digest of the `kast` command.
     command: str | None
     # The runtime of the installed Kast. A trial that failed before the installation has none.
@@ -193,6 +195,7 @@ def read_trial(directory: Path) -> Trial:
         },
         seed=seed,
         receipt=receipt if isinstance(receipt, str) else json.dumps(receipt, sort_keys=True),
+        model=text(host, "gradleModel", where) if text(host, "type", where) == "HOST_LOG" else "NO_HOST_LOG",
         command=text(as_object(field(as_object(root["kast"], where), "command", where), where), "sha256", where) if "kast" in root else None,
         runtime=text(as_object(root["kast"], where), "runtimeSha256", where) if "kast" in root else None,
         attempt=str(settings.get("GITHUB_RUN_ATTEMPT", "1")),
@@ -373,9 +376,9 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     lines += ["", "The Gradle import and the indexing are stages in the Host log. They are inside `Wait and answer` and can overlap, so do not add them.", ""]
     lines += ["## Problems", "", *(problems or ["None. Each planned trial is valid, and the controls, the builds and the answer keys passed."])]
     lines += ["", "## Comparison", "", *compare(cells, design, chosen, build, not problems)]
-    lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 9]
+    lines += ["", "## Each trial", "", "| Trial | Seconds | Outcome | Started from | Gradle model | Restore receipt | HTTP 429 | Processor | Kernel | Memory GiB |", "|" + " --- |" * 10]
     lines += [
-        f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} "
+        f"| {cell} {item.block} | {f'{item.seconds:.0f}' if item.valid else 'none'} | {item.outcome} | {item.seed} | {item.model} "
         f"| {item.receipt[:600].replace('|', ' ')} | {'yes' if item.rate_limited else 'no'} | {item.processor} | {item.kernel} | {item.ram_gib:.1f} |"
         for cell, found in sorted(cells.items()) for item in found
     ]
@@ -389,7 +392,7 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     ):
         if baselines.build == build:
             lines += ["", f"`{arm}` on {platform} restores baselines that Kast build `{baselines.build}` made: "
-                      + ", ".join(f"{subject} `{reference}`" for subject, reference in sorted(baselines.references.items())) + "."]
+                      + ", ".join(f"{subject} `{found.reference}` with the policy `{found.policy.stem}`" for subject, found in sorted(baselines.subjects.items())) + "."]
         else:
             lines += ["", f"This run did not include `{arm}` on {platform}, because Kast build `{baselines.build}` made its baselines."]
     if problems:

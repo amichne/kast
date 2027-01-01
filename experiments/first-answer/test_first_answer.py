@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import cast
 from unittest import mock
 
-from subjects import HERE, HarnessError, Revision, Subject, load_subject, reader, source_digest, subject_ids
+from subjects import add_policy, HERE, HarnessError, Revision, Subject, load_subject, reader, source_digest, subject_ids
 
 import first_answer
 import oracle
@@ -521,7 +521,7 @@ class ReportTest(unittest.TestCase):
         again: Document = {"toolchain": {"environment": {"ImageVersion": "1", "GITHUB_RUN_ATTEMPT": "2"}}}
         self.not_full("from attempt 2 of the run", [*self.full()[1:], self.directory(change=again)])
         body, _ = self.report([*self.full()[1:], self.directory(change={"rateLimited": True})])
-        self.assertIn("| linux-x64 kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | ABSENT | yes | P | K | 15.6 |", body)
+        self.assertIn("| linux-x64 kast base cold 1 | 100 | MATCHED | NO_ELIGIBLE_DONOR | NO_HOST_LOG | ABSENT | yes | P | K | 15.6 |", body)
 
     def test_two_platforms_have_their_own_machine_and_their_own_times(self) -> None:
         mac: Document = {"toolchain": {"environment": {"ImageVersion": "20"}}, "machine": {**MACHINE, "system": "Darwin", "cores": 3, "ramBytes": 7 << 30}, "kast": {"commit": "b", "runtimeSha256": "mac", "command": {"path": "p", "sha256": "k"}}}
@@ -636,21 +636,21 @@ class ReportTest(unittest.TestCase):
         design = trial.load_design()
         cold = design.arms["cold"]
         for build, runs in (("b", True), ("another", False)):
-            warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines(build, {"kast": "k@sha256:1", "kotlinpoet": "p@sha256:2"})}, cold.starts_from)
+            warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines(build, {"kast": trial.Baseline("k@sha256:1", Path("k.json")), "kotlinpoet": trial.Baseline("p@sha256:2", Path("p.json"))})}, cold.starts_from)
             with self.subTest(build), mock.patch.object(trial, "load_design", return_value=replace(design, arms={"cold": cold, "warm": warm})):
                 rows = json.loads(first_answer.matrix(1, first_answer.selected(design, ["linux-x64"], []), "b"))
                 self.assertEqual({"cold", "warm"} if runs else {"cold"}, {row["arm"] for row in rows})
                 body, full = self.report([self.directory(1, 100, row["revision"], row["subject"], {"arm": row["arm"]}, row["platform"]) for row in rows], platforms=["linux-x64"])
                 self.assertTrue(full, body)
                 self.assertIn(
-                    "`warm` on linux-x64 restores baselines that Kast build `b` made: kast `k@sha256:1`, kotlinpoet `p@sha256:2`." if runs
+                    "`warm` on linux-x64 restores baselines that Kast build `b` made: kast `k@sha256:1` with the policy `k`, kotlinpoet `p@sha256:2` with the policy `p`." if runs
                     else "This run did not include `warm` on linux-x64, because Kast build `another` made its baselines.", body,
                 )
 
     def test_a_run_of_one_subject_is_full_although_the_other_has_no_baseline(self) -> None:
         design = trial.load_design()
         cold = design.arms["cold"]
-        warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines("b", {"kotlinpoet": "p@sha256:2"})}, cold.starts_from)
+        warm = trial.Arm({"linux-x64": ()}, {"linux-x64": trial.Baselines("b", {"kotlinpoet": trial.Baseline("p@sha256:2", Path("p.json"))})}, cold.starts_from)
         with mock.patch.object(trial, "load_design", return_value=replace(design, arms={"cold": cold, "warm": warm})):
             every = {(row["subject"], row["arm"]) for row in json.loads(first_answer.matrix(1, first_answer.selected(design, ["linux-x64"], []), "b"))}
             self.assertEqual({("kast", "cold"), ("kotlinpoet", "cold"), ("kotlinpoet", "warm")}, every)
@@ -668,10 +668,10 @@ class ReportTest(unittest.TestCase):
 
 class DesignTest(unittest.TestCase):
     def test_a_design_that_cannot_give_a_comparison_is_refused(self) -> None:
-        phases = [{"name": "install", "command": ["true"]}]
+        phases = [{"name": "install", "subjects": ["kast"], "command": ["true"]}]
         cold = {"purpose": "p", "startsFrom": "s", "baselines": {}, "phases": {"linux-x64": phases}}
-        restore = [{"name": "prepare", "command": ["kast", "workspace", "prepare", "--from", "{baseline}"]}]
-        baselines = {"kastBuild": "a" * 40, "references": dict.fromkeys(subject_ids(), "registry/name@sha256:" + "b" * 64)}
+        restore = [{"name": "prepare", "subjects": ["kast"], "command": ["kast", "workspace", "prepare", "--from", "{baseline}"]}]
+        baselines = {"kastBuild": "a" * 40, "subjects": {"kast": {"reference": "registry/name@sha256:" + "b" * 64, "policy": "kast-model"}}}
         cases: dict[str, tuple[Document, str]] = {
             "'other' is not a platform": ({"cold": {**cold, "phases": {"other": phases}}}, "cold"),
             "\\['warm'\\] is not in the arms": ({"cold": cold}, "warm"),
@@ -679,12 +679,16 @@ class DesignTest(unittest.TestCase):
             "have no trials of the control arm": ({"cold": cold, "warm": {**cold, "phases": {"macos-arm64": phases}}}, "cold"),
             "name a baseline, and `baselines` has \\[\\]": ({"cold": {**cold, "phases": {"linux-x64": restore}}}, "cold"),
             "phases of \\[\\] name a baseline": ({"cold": {**cold, "baselines": {"linux-x64": baselines}}}, "cold"),
-            "references with a sha256 digest": (
-                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "references": dict.fromkeys(subject_ids(), "registry/name:tag")}}}}, "cold",
+            "a reference with a sha256 digest": (
+                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "subjects": {"kast": {"reference": "registry/name:tag", "policy": "kast-model"}}}}}}, "cold",
             ),
-            "references: \\['other'\\] must name one or more": (
-                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "references": {"other": "x"}}}}}, "cold",
+            "subjects: \\['other'\\] must name one or more": (
+                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "subjects": {"other": {}}}}}}, "cold",
             ),
+            "no-such.json is not in policies/": (
+                {"cold": {**cold, "phases": {"linux-x64": restore}, "baselines": {"linux-x64": {**baselines, "subjects": {"kast": {"reference": "registry/name@sha256:" + "b" * 64, "policy": "no-such"}}}}}}, "cold",
+            ),
+            "subjects \\['other'\\] must name one or more": ({"cold": {**cold, "phases": {"linux-x64": [{**phases[0], "subjects": ["other"]}]}}}, "cold"),
             "each names a file": ({"cold": {**cold, "phases": {"linux-x64": [*phases, *phases]}}}, "cold"),
         }
         with tempfile.TemporaryDirectory() as scratch:
@@ -710,9 +714,9 @@ class ClockTest(unittest.TestCase):
         (self.root / "checkout").mkdir()
 
     def run_trial(self, install: str, limit: int = 60) -> Document:
-        design = replace(
-            trial.load_design(), arms={"cold": trial.Arm({item.name: (trial.Phase("install", ("sh", "-c", install)),) for item in trial.load_design().platforms}, {}, "ABSENT")}, phase_limit_seconds=limit
-        )
+        phases = (trial.Phase("install", ("sh", "-c", install), frozenset(subject_ids())), trial.Phase("of-another-subject", ("false",), frozenset({"kast"})))
+        design = trial.load_design()
+        design = replace(design, arms={"cold": trial.Arm({item.name: phases for item in design.platforms}, {}, "ABSENT")}, phase_limit_seconds=limit)
         product: Document = {"commit": "0" * 40, "runtimeSha256": "r"}
         with (
             only_these_settings(HOME=str(self.root / "home")), mock.patch.object(trial, "load_design", return_value=design),
@@ -760,6 +764,18 @@ class ClockTest(unittest.TestCase):
     def test_a_phase_that_exceeds_its_limit_fails_the_trial(self) -> None:
         record = self.run_trial("sleep 5", limit=1)
         self.assertEqual({"type": "PHASE_FAILED", "phase": "install", "exit": 124}, record["outcome"])
+
+    def test_the_policy_of_a_baseline_is_a_committed_file_with_the_same_bytes(self) -> None:
+        checkout = self.root / "checkout"
+        subprocess.run(["git", "init", "--quiet"], cwd=checkout, check=True)
+        (checkout / ".gitignore").write_text("*.json\n")
+        for name, arm in trial.load_design().arms.items():
+            for subject, baseline in (item for found in arm.baselines.values() for item in found.subjects.items()):
+                with self.subTest(arm=name, subject=subject):
+                    add_policy(baseline.policy, checkout)
+                    committed = subprocess.run(["git", "show", "HEAD:kast-baseline.json"], cwd=checkout, check=True, capture_output=True).stdout
+                    self.assertEqual(baseline.policy.read_bytes(), committed)
+                    self.assertEqual(name == "restored", json.loads(committed)["gradleModel"])
 
     def test_a_store_that_exists_stops_the_trial_before_the_clock(self) -> None:
         (self.root / "home/.gradle").mkdir()
