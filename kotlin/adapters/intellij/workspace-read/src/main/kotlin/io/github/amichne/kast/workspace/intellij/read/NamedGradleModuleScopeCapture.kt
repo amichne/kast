@@ -69,7 +69,7 @@ internal class NamedGradleModuleScopeCapture(
         val unread = projects.unreadDirectories(sourceModels, imported)
         return NamedGradleSourceScope.admit(
             root = index.root,
-            observation = read.observed(unread),
+            observation = read.observed(unread, absentSubmodules(index.root, projects)),
             ideRoots = read.flatMap(CapturedSelectedGradleModuleRoots::ideRoots),
             diagnostics = observation,
         )
@@ -83,9 +83,10 @@ internal class NamedGradleModuleScopeCapture(
             unreadGradleSourceDirectories(this, read) +
             removedTargetDirectories(this, read, imported)
 
-    /** The roots of all selected modules, and the directories of [unread]. */
+    /** The roots of all selected modules, the directories of [unread], and the submodules of [absent]. */
     private fun List<CapturedSelectedGradleModuleRoots>.observed(
-        unread: List<WorkspaceSourceRootBoundary>
+        unread: List<WorkspaceSourceRootBoundary>,
+        absent: AbsentSubmodules,
     ): NamedGradleModelObservation =
         NamedGradleModelObservation.Captured(
             roots = flatMap(CapturedSelectedGradleModuleRoots::entries),
@@ -93,6 +94,7 @@ internal class NamedGradleModuleScopeCapture(
             unownedGeneratedRoots = flatMap(CapturedSelectedGradleModuleRoots::unownedGeneratedRoots),
             vacantRoots = flatMap(CapturedSelectedGradleModuleRoots::vacantRoots),
             unreadRoots = unread,
+            absentSubmodules = absent,
         )
 
     /** Only the multiplatform import keeps its own source-set data below the module. */

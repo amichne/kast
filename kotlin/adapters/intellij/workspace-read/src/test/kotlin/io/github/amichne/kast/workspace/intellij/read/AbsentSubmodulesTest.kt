@@ -1,0 +1,210 @@
+package io.github.amichne.kast.workspace.intellij.read
+
+import com.intellij.openapi.externalSystem.model.project.ExternalSystemSourceType
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import java.nio.file.Files
+import java.nio.file.Path
+import org.jetbrains.plugins.gradle.model.DefaultExternalProject
+import org.jetbrains.plugins.gradle.model.DefaultExternalSourceDirectorySet
+import org.jetbrains.plugins.gradle.model.DefaultExternalSourceSet
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** The directories are those that `git clone` leaves: an empty one for each submodule that it does not check out. */
+class AbsentSubmodulesTest {
+    @Test
+    fun `only a submodule that is not checked out and that a project uses is absent`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "lib", "shared", "docs", "present")
+        write(workspace, "present/.git", "gitdir: ../.git/modules/present")
+        val projects =
+            listOf(
+                project(workspace, "app", workspace.resolve("shared/src/main/kotlin")),
+                project(workspace, "lib/core"),
+                project(workspace, "lib/extra"),
+                project(workspace, "present"),
+            )
+
+        assertEquals(listOf("lib", "shared"), absent(workspace, projects))
+        write(workspace, "lib/.git", "gitdir: ../.git/modules/lib")
+        assertEquals(listOf("shared"), absent(workspace, projects))
+    }
+
+    @Test
+    fun `a submodule of a submodule is absent, and one with source is present without its Git data`(
+        @TempDir dir: Path
+    ) {
+        val workspace = workspace(dir, "lib")
+        write(workspace, "lib/.gitmodules", modules("inner"))
+        write(workspace, "lib/src/main/kotlin/A.kt", "val a = 1")
+        Files.createDirectories(workspace.resolve("lib/inner"))
+
+        assertEquals(
+            listOf("lib/inner"),
+            absent(workspace, listOf(project(workspace, "lib"), project(workspace, "lib/inner"))),
+        )
+    }
+
+    @Test
+    fun `a submodule above the workspace is found from the directory of its project`(@TempDir dir: Path) {
+        val repository = workspace(dir, "service/lib")
+        val workspace = repository.resolve("service")
+
+        assertEquals(listOf("lib"), absent(workspace, listOf(project(workspace, "lib"))))
+    }
+
+    @Test
+    fun `the paths of a modules file are read with the syntax of Git`() {
+        assertEquals(
+            listOf("lib", "a b", "q\"\\", "last"),
+            submodulePaths(
+                """
+                # path = comment
+                [submodule "lib"]
+                ${'\t'}path = lib
+                ${'\t'}url = ../path = lib.git
+                [submodule "a b"]
+                PATH = "a b"
+                path="q\"\\"
+                ${'\t'}path = last${'\t'}
+                """
+                    .trimIndent()
+            ),
+        )
+    }
+
+    @Test
+    fun `an absent submodule leaves each read open that can have a row in it`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "libs/lib")
+        val unread =
+            UnreadSources(
+                emptyList(),
+                absentSubmodules = absentSubmodules(root(workspace), listOf(project(workspace, "libs/lib"))),
+            )
+        val names = UnreadSourceEvidence.Names(setOf("cost"))
+        val lib = workspace.resolve("libs/lib")
+        fun below(directory: String, containment: SymbolDiscoveryContainment) =
+            unread.found(workspace, names, constraint(directory, containment))
+
+        assertFalse(unread.isEmpty)
+        assertEquals(listOf(lib), unread.found(workspace, names))
+        assertEquals(emptyList<Path>(), unread.found(workspace, UnreadSourceEvidence.OfPrivate(names)))
+        assertEquals(listOf(lib), below("libs", SymbolDiscoveryContainment.DESCENDANTS))
+        assertEquals(emptyList<Path>(), below("libs", SymbolDiscoveryContainment.DIRECT))
+        assertEquals(listOf(lib), below("libs/lib/src", SymbolDiscoveryContainment.DIRECT))
+        assertEquals(emptyList<Path>(), below("app", SymbolDiscoveryContainment.DESCENDANTS))
+    }
+
+    @Test
+    fun `the captured scope of a build names its absent submodules`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "lib")
+        val main = Files.createDirectories(workspace.resolve("app/src/main/kotlin"))
+        val imported = sourceSet(main)
+        val projects = listOf(external(workspace, "app"), external(workspace, "lib"))
+        val scope =
+            refined(
+                NamedGradleModuleScopeCapture(gradleProjectIndex(root(workspace), projects))
+                    .capture(
+                        modules =
+                            listOf(
+                                gradleModule(
+                                    name = "app.main",
+                                    build = workspace.toString(),
+                                    project = "$workspace/app",
+                                    externalId = ":app:main",
+                                )
+                            ),
+                        sourceSetsFor = { mapOf("main" to imported) },
+                        sourceFolders = { listOf(sourceFolder(main)) },
+                    )
+            )
+
+        assertEquals(listOf(workspace.resolve("lib")), scope.absentSubmodules.directories)
+    }
+
+    private fun UnreadSources.found(
+        workspace: Path,
+        evidence: UnreadSourceEvidence,
+        constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
+    ): List<Path> =
+        sites(
+                workspace = root(workspace),
+                scope =
+                    SymbolSearchScope.Workspace(
+                        SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                        SymbolGeneratedSourcePolicy.EXCLUDE,
+                        SymbolLibraryPolicy.EXCLUDE,
+                    ),
+                constraints = constraints,
+                evidence = evidence,
+            )
+            .map { it.file }
+
+    private fun constraint(directory: String, containment: SymbolDiscoveryContainment) =
+        SymbolDiscoveryConstraints.None.copy(
+            directory =
+                SymbolDiscoveryDirectoryConstraint(refined(SymbolDiscoveryDirectory.parse(directory)), containment)
+        )
+
+    private fun absent(workspace: Path, projects: List<CachedGradleProject>): List<String> =
+        absentSubmodules(root(workspace), projects).directories.map { workspace.relativize(it).toString() }
+
+    private fun workspace(dir: Path, vararg submodules: String): Path {
+        val workspace = dir.toRealPath()
+        write(workspace, ".gitmodules", modules(*submodules))
+        submodules.forEach { Files.createDirectories(workspace.resolve(it)) }
+        return workspace
+    }
+
+    private fun modules(vararg paths: String): String =
+        paths.joinToString("") { "[submodule \"$it\"]\n\tpath = $it\n\turl = ../$it.git\n" }
+
+    private fun write(workspace: Path, name: String, text: String) {
+        val file = workspace.resolve(name)
+        Files.createDirectories(file.parent)
+        Files.writeString(file, text)
+    }
+
+    private fun project(workspace: Path, directory: String, vararg source: Path): CachedGradleProject {
+        val project = external(workspace, directory)
+        project.sourceSetModel.sourceSets = source.associate { it.toString() to sourceSet(it) }
+        return gradleProjectIndex(root(workspace), listOf(project)).selectedProjects().single {
+            it.project === project
+        }
+    }
+
+    private fun external(workspace: Path, directory: String) =
+        DefaultExternalProject().apply {
+            name = directory.substringAfterLast('/')
+            path = ":${directory.replace('/', ':')}"
+            projectDir = workspace.resolve(directory).toFile()
+        }
+
+    private fun sourceSet(directory: Path): DefaultExternalSourceSet {
+        val directories = DefaultExternalSourceDirectorySet()
+        directories.srcDirs = setOf(directory.toFile())
+        return DefaultExternalSourceSet().apply {
+            name = "main"
+            addSource(ExternalSystemSourceType.SOURCE, directories)
+        }
+    }
+
+    private fun root(workspace: Path): CanonicalWorkspaceRoot =
+        refined(CanonicalWorkspaceRoot.fromCanonicalPath(workspace))
+
+    private fun <T> refined(result: Refinement<T, *>): T =
+        when (result) {
+            is Refinement.Refined -> result.value
+            is Refinement.Rejected -> error("Expected a value: ${result.failure}")
+        }
+}

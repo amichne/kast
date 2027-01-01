@@ -57,7 +57,8 @@ class UnreadSourcesTest {
         val app = project(workspace)
         val whole = mapOf(app.directory to GradleProjectSourceModel.WHOLE)
         val read = owned(workspace, listOf(boundary(workspace, "main", workspace.resolve("app/src/main/java"))))
-        val unread = UnreadSources(owned(workspace, unread(workspace, whole)), read) { listOf(shop, till) }
+        val unread =
+            UnreadSources(owned(workspace, unread(workspace, whole)), read, otherLanguages = { listOf(shop, till) })
 
         val names = setOf("cost")
         assertEquals(
@@ -139,7 +140,7 @@ class UnreadSourcesTest {
         val shop = write(workspace, "app/src/main/java/Shop.groovy", "def a = new Price().cost()")
         fun roots(sourceSet: String) =
             owned(workspace, listOf(boundary(workspace, sourceSet, workspace.resolve("app/src/$sourceSet/java"))))
-        val unread = UnreadSources(emptyList(), roots("main")) { listOf(shop) }
+        val unread = UnreadSources(emptyList(), roots("main"), otherLanguages = { listOf(shop) })
         val kinds = SymbolSourceKindPolicy.PRODUCTION_AND_TEST
         val generated = SymbolGeneratedSourcePolicy.EXCLUDE
         fun found(scope: SymbolSearchScope) =

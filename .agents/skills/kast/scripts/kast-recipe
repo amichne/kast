@@ -1018,7 +1018,13 @@ LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
 
 # awk: line_of(PATH, START) is the 1-based line of the file that holds UTF-16 offset START, or empty for a file that
 # this checkout cannot read, such as a library, a file where a lone carriage return ends a line, or a START past its end.
-LINE_OF='function load(path,   text, plain, continuation, supplementary, position, n) {
+# A submodule that is not checked out is a directory at offset 0. Some awks stop when they read a directory.
+AWK_IS_DIRECTORY='function is_directory(path) {
+    gsub(/\047/, "\047\\\047\047", path)
+    return system("test -d \047./" path "\047") == 0
+}
+'
+LINE_OF=$AWK_IS_DIRECTORY'function load(path,   text, plain, continuation, supplementary, position, n) {
     if (path in lines) return
     position = 0; n = 0
     while ((getline text < path) > 0) {
@@ -1034,6 +1040,7 @@ LINE_OF='function load(path,   text, plain, continuation, supplementary, positio
     lines[path] = n; size[path] = position
 }
 function line_of(path, start,    low, high, middle) {
+    if (start + 0 == 0 && is_directory(path)) return ""
     load(path)
     if (lines[path] == 0 || start + 0 > size[path]) return ""
     low = 1; high = lines[path]
@@ -1730,6 +1737,15 @@ find_one() {
     status=0
     found=$(SYMBOL=$row cmd_collect --name "$spelled" ${locals_flag:+"$locals_flag"} \
         ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
+    # Source that Kast did not read can declare the name too. The proven declarations still answer, as an incomplete list.
+    case "$status:$found" in
+        [!0]*:*'"reason":"SOURCE_NOT_IMPORTED"'*)
+            status=0
+            found=$(SYMBOL=$row cmd_collect --name "$spelled" ${locals_flag:+"$locals_flag"} \
+                ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location \
+                --accepted-completeness=partial) || status=$?
+            case "$status:$found" in 10:'{"completeness":'*) status=0 ;; esac ;;
+    esac
     if "$preview"; then : > "$work/selected"; fi
     if [ "$status" -eq 0 ]; then
         listing=$(completeness_of "$found")
@@ -2428,7 +2444,8 @@ function open_answer(root,    summary, samples, listed, i, e) {
     print "Not complete: " plural(i, "row is", "rows are") " proven, and more can exist in:"
     for (i = 1; i <= C[listed]; i++) {
         e = E[listed, i]
-        if (str(e, "reason") == "SOURCE_NOT_IMPORTED") print "- " str(e, "file") ": Kast has no compiler facts for this source."
+        if (str(e, "reason") == "SOURCE_NOT_IMPORTED")
+            print "- " str(e, "file") ": " (is_directory(str(e, "file")) ? "Git did not check out this submodule. Run git submodule update --init --recursive." : "Kast has no compiler facts for this source.")
         else print "- " str(e, "file") "@" str(e, "start") "-" str(e, "end") ": " str(e, "reason") "."
     }
     if (str(samples, "remaining") + 0 > 0) print "- " plural(str(samples, "remaining"), "more place", "more places") "."
@@ -2450,7 +2467,7 @@ function completeness_words(v,    words, gaps, i) {
     i = str(v, "excluded_callback_calls")
     if (i != "" && i != "0") words = words "; " plural(i, "stored-lambda call", "stored-lambda calls") " left out"
     if (present(v, "not_imported"))
-        words = words "; Kast has no compiler facts for source that can hold more rows: " values(get(v, "not_imported"))
+        words = words "; " unread_words(get(v, "not_imported"), "can hold more rows")
     if (present(v, "unreadable_libraries"))
         words = words "; Kast cannot read a library, so more rows can exist: " unreadable_words(get(v, "unreadable_libraries"))
     if (present(v, "library_declarations")) {
@@ -2466,6 +2483,18 @@ function completeness_words(v,    words, gaps, i) {
 function values(list,    i, words) {
     for (i = 1; i <= C[list]; i++) words = words (i > 1 ? ", " : "") V[E[list, i]]
     return words
+}
+
+# The source that Kast did not read. A directory is a Git submodule that is not checked out. Each other value is a file.
+function unread_words(list, holds,    i, path, files, submodules) {
+    for (i = 1; i <= C[list]; i++) {
+        path = V[E[list, i]]
+        if (is_directory(path)) submodules = submodules (submodules == "" ? "" : ", ") path
+        else files = files (files == "" ? "" : ", ") path
+    }
+    if (files != "") files = "Kast has no compiler facts for source that " holds ": " files
+    if (submodules != "") submodules = "Git did not check out " submodules " (run git submodule update --init --recursive)"
+    return files (files != "" && submodules != "" ? "; " : "") submodules
 }
 
 # One completeness gap as words. A count that Kast did not report is named as unknown.
@@ -2509,7 +2538,7 @@ function rejection_words(v, indent) {
         print indent "The workspace import does not contain source in " values(get(v, "unimported_source_roots")) "."
     else if (present(v, "reason")) print indent "Reason: " str(v, "reason") "."
     if (present(v, "not_imported"))
-        print indent "Kast has no compiler facts for source that names it: " values(get(v, "not_imported")) "."
+        print indent unread_words(get(v, "not_imported"), "names it") "."
     if (present(v, "unreadable_libraries"))
         print indent "Kast cannot read the library " unreadable_words(get(v, "unreadable_libraries")) "."
     if (present(v, "recovery_command")) print indent "Run " str(v, "recovery_command") ", then repeat the command."
@@ -3334,7 +3363,7 @@ if [ "${1:-}" = impact ]; then
 fi
 render_text() {
     awk -v affected_request="$AFFECTED_TEXT_REQUEST" -v impact_view="$impact_view" -v impact_path="$impact_path" \
-        "$TEXT_FORM"
+        "$AWK_IS_DIRECTORY$TEXT_FORM"
 }
 
 command=$1

@@ -79,7 +79,7 @@ sealed interface KotlinCallSyntax {
     data object Anywhere : KotlinCallSyntax
 }
 
-/** One place in an unread file that can hold a row of a read. */
+/** One place in an unread file that can hold a row of a read, or the directory of an absent submodule. */
 data class UnreadSourceSite(val file: Path, val start: Int, val end: Int)
 
 /**
@@ -88,12 +88,15 @@ data class UnreadSourceSite(val file: Path, val start: Int, val end: Int)
  * text of these files: a file without the name of a declaration holds no use of it, and any other file leaves the
  * answer open. [otherLanguages] gives the Groovy and Scala files of the project.
  *
+ * No text shows what [absentSubmodules] hold, so each one in the scope of a read leaves its answer open.
+ *
  * Several projects can compile one of [readRoots], and the compiler facts of Kast are those of one project. Thus
  * [sites] also takes the files of such a shared folder, when the caller cannot rely on these facts.
  */
 class UnreadSources(
     unreadRoots: List<ModelOwnedSourceRoot>,
     readRoots: List<ModelOwnedSourceRoot> = emptyList(),
+    val absentSubmodules: AbsentSubmodules = AbsentSubmodules.None,
     otherLanguages: () -> List<Path> = { emptyList() },
 ) {
     private val shared: Map<Path, List<ModelOwnedSourceRoot>> by lazy {
@@ -121,9 +124,9 @@ class UnreadSources(
         (inUnread + inRead).distinctBy(UnreadFile::path)
     }
 
-    /** No file is unread. [hasSharedFolders] is a separate fact. */
+    /** No file is unread and no submodule is absent. [hasSharedFolders] is a separate fact. */
     val isEmpty: Boolean
-        get() = files.isEmpty()
+        get() = files.isEmpty() && absentSubmodules.directories.isEmpty()
 
     val hasSharedFolders: Boolean
         get() = shared.isNotEmpty()
@@ -131,8 +134,9 @@ class UnreadSources(
     private val texts = ConcurrentHashMap<Path, String>()
 
     /**
-     * The first site of each file in the selected scope that can hold a row, in path order. [openNames] gives the names
-     * that the compiler facts of a shared folder can bind to another declaration than one of its modules does.
+     * The first site of each file in the selected scope that can hold a row, in path order, and then each absent
+     * submodule in that scope. [openNames] gives the names that the compiler facts of a shared folder can bind to
+     * another declaration than one of its modules does.
      */
     fun sites(
         workspace: CanonicalWorkspaceRoot,
@@ -148,7 +152,8 @@ class UnreadSources(
                     scope.admitsFile(workspace, candidate.file.path)
             }
             .filter { constraints.admitsDirectory(workspace, it.file.path) && constraints.admitsPackage(it.file) }
-            .mapNotNull { site(it.file.path, it.file.language, it.evidence) }
+            .mapNotNull { site(it.file.path, it.file.language, it.evidence) } +
+            absentSubmodules.sites(workspace, scope, constraints, evidence)
 
     private fun shared(evidence: UnreadSourceEvidence, openNames: (Path) -> Set<String>): List<Candidate> =
         shared.flatMap { (root, owners) ->
