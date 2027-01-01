@@ -106,6 +106,47 @@ class EnvironmentTest(unittest.TestCase):
             self.assertIn("SEED_INCOMPLETE", result.stderr)
             self.assertEqual(self.calls.read_text(), "")
 
+    def test_a_claude_session_restores_the_pinned_baseline_and_the_other_sessions_restore_the_seed(self) -> None:
+        self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"')
+        for mode in ("auto", "required"):
+            with self.subTest(mode=mode):
+                self.calls.write_text("")
+                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("restore=baseline gradle=passed upgrade=skipped index=passed", result.stdout)
+                self.assertEqual(
+                    self.calls.read_text().splitlines(),
+                    [
+                        "tools install",
+                        "install --channel preview",
+                        f"kast workspace prepare --baseline {mode}",
+                        "seed trust-store",
+                        "tools gradle",
+                        "tools prepare",
+                        f"kast workspace wait --workspace {self.checkout}",
+                        f"kast stop --workspace {self.checkout} ",
+                    ],
+                )
+        self.calls.write_text("")
+        self.invoke(".agents/setup")
+        self.assertIn("seed restore", self.calls.read_text().splitlines())
+        self.assertNotIn("--baseline", self.calls.read_text())
+
+    def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
+        self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]]')
+        result = self.invoke("config/cloud-session/setup")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("restore=failed gradle=skipped", result.stdout)
+        self.assertEqual(
+            self.calls.read_text().splitlines(),
+            ["tools install", "install --channel preview", "kast workspace prepare"],
+        )
+        self.calls.write_text("")
+        result = self.invoke("config/cloud-session/setup", CLOUD_SESSION_STATE="other")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_SESSION_STATE: other", result.stderr)
+        self.assertEqual(self.calls.read_text(), "")
+
     def test_foreign_gradle_link_is_preserved(self) -> None:
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
         (self.data / "kast-workspaces/shared/gradle").mkdir(parents=True)
