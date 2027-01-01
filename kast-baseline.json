@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baseline": "ghcr.io/amichne/kast-kast-baseline@sha256:8b13b7102fc0c6de06c1bd4f535d04df5eeea89923c9c2a36131b342dfd48bf7",
+  "baseline": "ghcr.io/amichne/kast-kast-baseline@sha256:343392471692abaa885887465850fbfdcc7f3fe9929f56e2fcf0ed5ab1afc125",
   "prepare": ["classes", "testClasses"],
   "generate": [":distribution:version:generateManagementVersion"],
   "gradleModel": true,
