@@ -9,7 +9,6 @@
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryLocalBindingResumeTest.kt:QueryLocalBindingResumeTest.Scenario$when (result) { is QueryExecutionResult.Complete -> result.result is QueryExecutionResult.Qualified -> result.result else -> error("Unexpected query rejection: $result") }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryTraceWorkTest.kt:QueryTraceWorkTest$when (page) { is QueryExecutionResult.Complete -> page.result is QueryExecutionResult.Qualified -> page.result else -> error("Unexpected workload rejection: $page") }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryTraceWorkTest.kt:QueryTraceWorkTest$when (path) { WorkPath.TRACE -> 4 WorkPath.REFERENCES -> starts.size else -> 1 }</ID>
-    <ID>ImplicitDefaultLocale:QueryTraceWorkTest.kt:QueryTraceWorkTest$"%02x".format(it)</ID>
     <ID>LargeClass:QueryServiceTest.kt:QueryServiceTest</ID>
     <ID>LongMethod:QueryServiceTest.kt:QueryServiceTest$internal fun selfRead: SourceReadResult.Complete</ID>
     <ID>LongParameterList:MethodTraceSymbols.kt:internal fun methodTraceService: QueryService</ID>

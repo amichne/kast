@@ -3,9 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$RetiredProfileLockFixture</ID>
-    <ID>ImplicitDefaultLocale:ForceInstallationResetTest.kt:ForceInstallationResetTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:PassiveRuntimeSocketTest.kt:PassiveRuntimeSocketTest$"%02x".format(it)</ID>
     <ID>LongParameterList:ContainerRuntimeFixture.kt:internal fun containerRuntimeFixture: AdmittedContainerRuntime</ID>
     <ID>LongParameterList:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$private fun sibling: AdmittedContainer</ID>
     <ID>MultilineLambdaItParameter:ContainerGenerationTest.kt:ContainerGenerationTest${ Files.delete(HostExitRecord.path(it.state)) recordExit(it, HostExitIndexState.DUMB) }</ID>

@@ -10,7 +10,6 @@
     <ID>CyclomaticComplexMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:IntellijCallableIdentity.kt:when (this@compilerCallableIdentity) { is KaNamedFunctionSymbol -> name is KaKotlinPropertySymbol -> name else -> return IntellijCallableIdentity.Unavailable(IntellijCallableIdentityFailure.UNNAMED_MEMBER) }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:IntellijLocalCompilerTypeProof.kt:IntellijLocalCompilerTypeProof$when (projection) { is KaStarTypeProjection -> Unit is KaTypeArgumentWithVariance -> projected.add(projection.type) else -> return Refinement.Rejected(LocalCompilerTypeProof.UNSUPPORTED_TYPE) }</ID>
-    <ID>ImplicitDefaultLocale:IntellijExactRevalidationCapture.kt:IntellijExactRevalidationCapture$"%02x".format(it)</ID>
     <ID>InjectDispatcher:ProjectBoundSourceRootCoverage.kt:ProjectBoundSourceRootCoverage$IO</ID>
     <ID>InvalidPackageDeclaration:IntellijDiscoveryPackageAdmission.kt:package io.github.amichne.kast.symbol.intellij</ID>
     <ID>InvalidPackageDeclaration:IntellijDiscoveryProjection.kt:package io.github.amichne.kast.symbol.intellij</ID>

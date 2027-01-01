@@ -21,7 +21,6 @@
     <ID>ElseCaseInsteadOfExhaustiveWhen:PublicCliFlagDiscovery.kt:when (flag) { PublicCliFlag.PATH -> "relative_path" PublicCliFlag.MAX_DIAGNOSTICS -> "max_diagnostics" PublicCliFlag.CONTINUATION -> "continuation" PublicCliFlag.VERBOSE -> "verbose" else -> null }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:PublicCliSchemaPage.kt:when (value) { is JsonObject -> value.entries.asSequence().map { it.key to it.value } is JsonArray -> value.asSequence().mapIndexed { index, child -> index.toString() to child } else -> emptySequence() }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:WorkspaceSeedHost.kt:when (reply.reason) { IdeLifecycleFailure.PROJECT_BUSY, IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED, IdeLifecycleFailure.COMPATIBILITY_REJECTED -> WorkspaceSeedStop.DECLINED else -> WorkspaceSeedStop.UNCONFIRMED }</ID>
-    <ID>ImplicitDefaultLocale:InstalledClientContext.kt:InstalledClientContext.Companion$"%02x".format(it)</ID>
     <ID>InjectDispatcher:CoordinatedToolClient.kt:CoordinatedToolClient$IO</ID>
     <ID>InjectDispatcher:ManagedCoordinatorOperations.kt:ManagedCoordinatorOperations$IO</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>

@@ -10,7 +10,6 @@
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryOutputPublicationFixture.kt:when (this) { is OperationOutcome.Qualified -> qualification.knownMinimum else -> (QueryKnownMinimum.parse(evidence.payload.items.values.size) as Refinement.Refined).value }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryRetainedRowAdmissionTest.kt:QueryRetainedRowAdmissionTest$when (it) { is QueryResultItemDocument.ExactSymbol -> it.rowId is QueryResultItemDocument.BindingRow -> it.rowId else -> error("Unexpected retained row: $it") }</ID>
     <ID>HasPlatformType:CanonicalSourceIssuanceTest.kt:SourceIssuanceFixture$val path = Path.of("/workspace/Subject.kt")</ID>
-    <ID>ImplicitDefaultLocale:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$"%02x".format(it.toInt() and 255)</ID>
     <ID>LargeClass:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest</ID>
     <ID>LongParameterList:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase$protected fun policy</ID>
     <ID>LongParameterList:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script</ID>

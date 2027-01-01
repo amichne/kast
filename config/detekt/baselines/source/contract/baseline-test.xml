@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ImplicitDefaultLocale:SourceSelectorTokenContractTest.kt:SourceSelectorTokenContractTest$"%02x".format(byte.toInt() and 0xff)</ID>
     <ID>LongMethod:SourceSelectorContractTest.kt:SourceSelectorContractTest$@Test fun `nested selectors are snapshot bounded and bind their exact parent`</ID>
     <ID>LongMethod:SourceSelectorTokenContractTest.kt:SourceSelectorTokenContractTest$@Test fun `modeled source references restore only against matching current owner evidence`</ID>
     <ID>NamedArguments:SourceReadCursorProofTest.kt:SourceReadCursorProofTest$SourceReadRequest( SourceReadAnchor.Source(selector), RegionSelection.File, EntitySelection.matching(Containment.DESCENDANTS, listOf(EntityFilter.References)).refined(), TextProjection.None, SourceEntityLimit.parse(1).refined(), SourceTextByteLimit.parse(1_000).refined(), SourceReadPage.First, io.github.amichne.kast.kernel.ResourceBudget( io.github.amichne.kast.kernel.ResultLimit.parse(1).refined(), io.github.amichne.kast.kernel.WorkUnitLimit.parse(10).refined(), io.github.amichne.kast.kernel.ElapsedTimeLimitMillis.parse(2_000).refined(), ), )</ID>
