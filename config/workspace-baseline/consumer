@@ -29,7 +29,7 @@ case $(uname -s) in
     source "$here/container.sh" ;;
   Darwin)
     # shellcheck source=config/workspace-baseline/mac.sh
-    source "$here/mac.sh" ;;
+    source "$here/${MAC_FILTER:-mac}.sh" ;;
   *) echo "UNSUPPORTED_SYSTEM: $(uname -s)" >&2; exit 2 ;;
 esac
 

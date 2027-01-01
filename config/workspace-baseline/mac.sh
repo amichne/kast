@@ -92,6 +92,10 @@ disconnect() {
   # A job step ends only when no program holds its output.
   follow_runner > /dev/null 2>&1 &
   follower=$!
+  if [[ -n ${DIAG:-} ]]; then
+    mkdir -p "$DIAG"; { ipconfig getpacket en0; ps -Ao user=,pid=,comm= | grep -i "runner\|provis\|hosted" ; } > "$DIAG/start.txt" 2>&1 || true
+    observe $$ > /dev/null 2>&1 &
+  fi
 }
 
 # follow_runner opens each new address of the runner service. In a long job the service connects to others.
@@ -104,7 +108,37 @@ follow_runner() {
   done
 }
 
+# EXPERIMENT. Write the state of the machine, and give it back its network before GitHub gives up.
+observe() {
+  local began=$SECONDS out=$DIAG/observe.log
+  while sleep 10; do
+    {
+      echo "== $((SECONDS - began)) $(date -u +%T) load $(sysctl -n vm.loadavg) $(sysctl -n vm.swapusage)"
+      vm_stat | awk -F: '/free|active|wired|compressor|Swapouts|Swapins/ { printf "%s=%d ", $1, $2 } END { print "" }'
+      ps -Aro pid=,pcpu=,rss=,etime=,command= | head -5 | cut -c1-150
+      ps -Amo pid=,rss=,command= | head -6 | cut -c1-150
+      echo "net"; sudo lsof -nP -iTCP -iUDP -Fpcn 2>/dev/null | awk '/^c/ { c = $0 } /^n.*->/ && !/127.0.0.1|\[::1\]/ { print c, $0 }' | sort | uniq -c | head -20
+      sudo pfctl -q -t runner -T show 2>/dev/null | paste -s -d " " -
+      sudo pfctl -q -s rules -v 2>/dev/null | grep -A1 "block\|pass" | grep -v "^--" | cut -c1-120
+      ipconfig getifaddr en0
+    } >> "$out" 2>&1
+    if (( SECONDS - began > DIAG_LIMIT )); then
+      echo "WATCHDOG" >> "$out"
+      for pid in $(pgrep java); do sample "$pid" 2 -mayDie > "$DIAG/sample-$pid.txt" 2>&1; kill -QUIT "$pid"; done
+      sleep 5
+      sudo pfctl -q -d; echo "network open $(date -u +%T)" >> "$out"
+      kill -TERM "$1"; return
+    fi
+  done
+}
+
 restore_machine() {
+  if [[ -n ${DIAG:-} && -n $offline ]]; then
+    tail -n 60 "$DIAG/observe.log" || true
+    (cd "$home" && find . -type d -path "*state/log" 2>/dev/null | tar -czf "$DIAG/logs.tgz" -T - 2>/dev/null) || true
+    grep -hE "Exception|timed out|Back off|renew" /Users/runner/actions-runner/*/_diag/*.log /Users/runner/actions-runner/_diag/*.log /Users/runner/runners/*/_diag/*.log 2>/dev/null |
+      cut -c1-220 | tail -n 300 > "$DIAG/runner.txt" || true
+  fi
   [[ -z $follower ]] || kill "$follower" 2>/dev/null || true
   [[ -z $offline ]] || sudo pfctl -q -d
   [[ -z $hidden ]] || sudo mv "$releases.hidden" "$releases"

@@ -250,11 +250,16 @@ jobs:
         env:
           BASELINE_HOME: ${{ matrix.layout.home }}
           BASELINE_USER: ${{ matrix.layout.user }}
+          DIAG: ${{ runner.temp }}/diag
+          DIAG_LIMIT: 2700
           BASELINE_REFERENCE: ${{ needs.push.outputs.digest && format('{0}@{1}', needs.select.outputs.image, needs.push.outputs.digest) || '' }}
           KAST_BASELINE_HOST: ghcr.io
           KAST_BASELINE_USER: ${{ github.actor }}
           KAST_BASELINE_TOKEN: ${{ github.token }}
         run: mise run baseline:verify
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: diag-current, path: "${{ runner.temp }}/diag", retention-days: 7}
 
   promote:
     name: Attest and promote
