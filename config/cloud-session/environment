@@ -37,12 +37,28 @@ cold() {
   fi
 }
 
+# The policy of the checkout pins the baseline that CI published for this repository. It names only the home of
+# Claude sessions, so the Ubuntu user of the development image still restores the seed.
+pinned() {
+  [[ $HOME == /root ]] || return 1
+  [[ -n ${KAST_BASELINE:-} ]] || jq -e '.baseline | type == "string"' kast-baseline.json > /dev/null 2>&1
+}
+
 # Never replay an archive over existing state. A failed layer download or import is a hard
 # failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
 if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
   restore=reused
 elif [[ $mode == off ]]; then
   cold "seed disabled"
+elif pinned; then
+  # Kast itself reports a cold start in auto, and refuses changed bytes in each mode. An index needs only the same IDE
+  # and format, so the newest preview build restores the baseline that an earlier release made.
+  if ./install.sh --channel preview && "$kast" workspace prepare --baseline "$mode" \
+      && "$here/../cloud-seed/kast-cloud-seed" trust-store; then
+    restore=baseline
+  else
+    restore=failed
+  fi
 elif "$here/../cloud-seed/kast-cloud-seed" restore; then
   restore=passed
 elif [[ $? == 3 && $mode == auto ]]; then
@@ -62,7 +78,7 @@ if [[ $restore != failed ]]; then
   fi
 
   gradle=passed
-  if [[ $restore == passed ]] && ! "$tools_command" gradle; then gradle=failed; fi
+  if [[ $restore == passed || $restore == baseline ]] && ! "$tools_command" gradle; then gradle=failed; fi
   if ! "$tools_command" prepare; then gradle=failed; fi
   if [[ $restore == passed ]]; then
     if "$kast" upgrade --channel preview >/dev/null; then upgrade=passed; else upgrade=failed; fi

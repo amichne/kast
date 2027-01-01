@@ -660,5 +660,6 @@ case ${1:-} in
   restore | restore-baseline) restore "$@" ;;
   restore-index) restore_index "${@:2}" ;;
   verify) verify "${@:2}" ;;
+  trust-store) trust_store ;;
   *) fail "USAGE: kast-cloud-seed produce SOURCE OUTPUT | restore [--private-index ZIP] | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;
 esac
