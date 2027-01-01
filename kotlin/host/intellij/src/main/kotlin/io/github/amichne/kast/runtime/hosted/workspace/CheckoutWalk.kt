@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
+import io.github.amichne.kast.distribution.contract.gradle.UncomparedNames
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.FileVisitResult
@@ -132,7 +133,8 @@ internal class CheckoutWalk(private val top: Path, private val skips: (Path) -> 
 
         fun isInstalled(path: Path): Boolean = path.fileName.toString() == NODE_MODULES
 
-        fun isSource(path: Path): Boolean = path.fileName.toString().let { it.endsWith(".kt") || it.endsWith(".java") }
+        fun isSource(path: Path): Boolean =
+            path.fileName.toString().let { UncomparedNames.SOURCE_SUFFIXES.any(it::endsWith) }
     }
 }
 

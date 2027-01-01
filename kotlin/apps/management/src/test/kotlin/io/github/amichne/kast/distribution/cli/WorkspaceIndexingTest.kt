@@ -2,8 +2,10 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
 import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.text.Charsets.ISO_8859_1
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,9 +27,30 @@ class WorkspaceIndexingTest {
                 jdk = BaselineScan(1, 9, 2),
                 queued = listOf("2 files: JDK x (java.base)"),
                 unknown = listOf("Synthetic library y"),
+                modelReuse = emptyList(),
+                uncompared =
+                    listOf(".git", ".gradle", ".idea", ".kotlin", "__pycache__", "build", "*.kt", "*.java"),
             ),
             readIndexing(resource("indexing"), checkout),
         )
+    }
+
+    /** A Host examines a current model again when a file changes, and that decision can end its use. */
+    @Test
+    fun `every decision about the model stays in its order, and an unknown one ends them`(@TempDir temporary: Path) {
+        fun decided(vararg lines: String): List<ManagedImportReuse> {
+            val log = lines.map { "2026-12-31 INFO - #Host - $it" } + "\u00ff"
+            Files.write(temporary.resolve("idea.log"), log, ISO_8859_1)
+            return readIndexing(temporary, CheckoutFiles(temporary, foreign = emptyList())).modelReuse
+        }
+        val differs = ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS
+        assertEquals(
+            listOf(differs, ManagedImportReuse.CURRENT),
+            decided("opened", differs.event, "other", ManagedImportReuse.CURRENT.event),
+        )
+        val later = "${differs.event}_LATER"
+        assertEquals(emptyList<ManagedImportReuse>(), decided(later, ManagedImportReuse.CURRENT.event))
+        assertEquals(emptyList<ManagedImportReuse>(), decided("opened"))
     }
 
     @Test
@@ -63,10 +86,10 @@ class WorkspaceIndexingTest {
     @Test
     fun `a library of the checkout is counted apart`(@TempDir temporary: Path) {
         val library = Files.createFile(temporary.resolve("stdlib-commonMain.klib"))
-        val record = Files.readString(resource("indexing").resolve("diagnostic-scan.json"))
-        val log = Files.createDirectory(temporary.resolve("log"))
+        val record = Files.readString(resource("indexing").resolve("indexing-diagnostic/diagnostic-scan.json"))
+        val log = temporary.resolve("log")
         Files.writeString(
-            log.resolve("diagnostic-scan.json"),
+            Files.createDirectories(log.resolve("indexing-diagnostic")).resolve("diagnostic-scan.json"),
             record.replaceFirst("\"roots\": []", "\"roots\": [\"jar://$library!/\"]"),
         )
         val indexing = readIndexing(log, CheckoutFiles(temporary, foreign = emptyList()))
@@ -76,10 +99,10 @@ class WorkspaceIndexingTest {
 
     @Test
     fun `a provider of an unknown kind matters only when it queues files`(@TempDir temporary: Path) {
-        val record = Files.readString(resource("indexing").resolve("diagnostic-scan.json"))
+        val record = Files.readString(resource("indexing").resolve("indexing-diagnostic/diagnostic-scan.json"))
         val idle = "dirty files iterator (from orphan queue=true)"
         Files.writeString(
-            temporary.resolve("diagnostic-scan.json"),
+            Files.createDirectory(temporary.resolve("indexing-diagnostic")).resolve("diagnostic-scan.json"),
             record.replace("Synthetic library y", idle).replace(": 5000,", ": 0,"),
         )
         assertEquals(emptyList<String>(), readIndexing(temporary, CheckoutFiles(temporary, emptyList())).unknown)

@@ -3,6 +3,8 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
 import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
+import io.github.amichne.kast.distribution.contract.gradle.UncomparedNames
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
@@ -32,9 +34,14 @@ private data class IndexingProvider(
 
 private val diagnosticJson = Json { ignoreUnknownKeys = true }
 
-/** Sums every scan beneath [log]. A workspace that never indexed has no scan, and that is not an empty queue. */
+/**
+ * Sums every scan in the directory [log] of a Host, and reads its decisions about the Gradle model. A workspace that
+ * never indexed has no scan, and that is not an empty queue.
+ */
 internal fun readIndexing(log: Path, checkout: CheckoutFiles): BaselineIndexing {
-    val records = if (Files.isDirectory(log, NOFOLLOW_LINKS)) Files.walk(log).use(::diagnostics) else emptyList()
+    val scanning = log.resolve("indexing-diagnostic")
+    val records =
+        if (Files.isDirectory(scanning, NOFOLLOW_LINKS)) Files.walk(scanning).use(::diagnostics) else emptyList()
     val scans = records.map(::scannedProviders)
     val providers = scans.filterNotNull().flatten()
     val (own, library) =
@@ -60,6 +67,8 @@ internal fun readIndexing(log: Path, checkout: CheckoutFiles): BaselineIndexing 
                 .take(MAXIMUM_NAMED_PROVIDERS)
                 .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
         unknown = unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
+        modelReuse = modelReuse(log.resolve("idea.log")),
+        uncompared = UncomparedNames.patterns,
     )
 }
 
@@ -120,6 +129,14 @@ private fun diagnostics(paths: java.util.stream.Stream<Path>): List<Path> =
 private fun List<IndexingProvider>.total() =
     BaselineScan(size, sumOf { it.numberOfScannedFiles }, sumOf { it.numberOfFilesForIndexing })
 
+/** A log can hold text of any encoding, and each character of a decision is one byte. */
+private fun modelReuse(log: Path): List<ManagedImportReuse> =
+    if (Files.isRegularFile(log, NOFOLLOW_LINKS))
+        Files.newBufferedReader(log, Charsets.ISO_8859_1).useLines { lines ->
+            ManagedImportReuse.decisions(lines).take(MAXIMUM_DECISIONS).toList()
+        }
+    else emptyList()
+
 /** Null means that the record could not be read. */
 private fun scannedProviders(record: Path): List<IndexingProvider>? =
     try {
@@ -140,3 +157,4 @@ private fun scannedProviders(record: Path): List<IndexingProvider>? =
 private val KNOWN_PROVIDERS = listOf("Library ", "JDK ", "Module ", "Indexable set contributor ")
 
 private const val MAXIMUM_NAMED_PROVIDERS = 10
+private const val MAXIMUM_DECISIONS = 10

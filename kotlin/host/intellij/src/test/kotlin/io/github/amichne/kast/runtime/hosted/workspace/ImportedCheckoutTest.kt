@@ -11,9 +11,9 @@ import com.intellij.openapi.externalSystem.model.project.ProjectData
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import io.github.amichne.kast.distribution.contract.gradle.CheckoutEvidence
 import io.github.amichne.kast.distribution.contract.gradle.ImportedCheckoutRecord
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.PrivateModelContent
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedImportReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.archivedModelReuse
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
