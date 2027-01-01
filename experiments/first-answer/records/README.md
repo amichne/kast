@@ -12,7 +12,14 @@ GitHub removes the artifacts of a run after 30 days, the limit of this repositor
 
 There is no record for Kast on a Mac. [Run 53036896853](https://github.com/amichne/kast/actions/runs/53036896853) was stopped before one of its 24 trials ended, because the baseline was not verified.
 
-In `2027-01-01-linux-model`, one of the 96 trials has no answer: in `kotlinpoet-edit-cold-6`, Gradle could not download a plugin from its plugin repositories. No trial is ever replaced, so all KotlinPoet trials ran again in a second run, and the first run keeps its failed trial. [The comment that says so](https://github.com/amichne/kast/issues/2083#issuecomment-8270629313) was written while the first run was in progress. The report of the first run covers both projects, so it says `NOT_SHOWN` for Kast too. `report-kast.md` is the report of its 48 Kast trials alone, and all of them are valid:
+In `2027-01-01-linux-model`, one of the 96 trials has no answer: in `kotlinpoet-edit-cold-6`, Gradle could not download a plugin from its plugin repositories. The rule then says: do not replace the trial, run all trials of all arms again, and keep the first run. The rule gives each project its own result, but it does not say what a failure of one project does to the other. These two decisions came after the failure:
+
+- All 48 KotlinPoet trials ran again in a second run, which decides about KotlinPoet. The first run cannot: with seven valid trials in one arm its result is `NOT_SHOWN`. Its KotlinPoet times point the same way.
+- The Kast trials did not run again, and the 48 Kast trials of the first run decide about Kast. All of them are valid. The report of the first run covers both projects, so it says `NOT_SHOWN` for Kast too. `report-kast.md` is the report of the Kast trials alone.
+
+The second run started at 01:57:57 UTC, and [the comment with both decisions](https://github.com/amichne/kast/issues/2083#issuecomment-8270629313) followed 28 seconds later. At that time 50 of the 96 trials had ended. The author had read only the failed trial, and no record can prove that.
+
+To make `report-kast.md` again:
 
 ```shell
 git fetch origin 3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62
@@ -27,9 +34,9 @@ Each record has these files:
 - `report.md` is the unchanged report of the run.
 - `stages.md`, in `2026-12-31-linux-arms` and `2027-01-01-linux-model`, divides the time of a restored start into its stages.
 - `trials/` has the unchanged `manifest.json` of each trial, and the results of the controls and the builds where they ran.
-- `host-logs/` has the Host log of the first trial of each project on `base`, for the arms that the record adds, compressed with `gzip`. `2027-01-01-linux-model` also has the logs of its failed trial.
+- `host-logs/` has the Host log of the first trial of each project on `base`, for the arms that the record adds, compressed with `gzip`. `2027-01-01-linux-model` has the logs for Kast and for its failed trial, and `2027-01-01-linux-model-kotlinpoet` has those for KotlinPoet.
 
-The run also has the replies of Kast to each question. They are too large to keep here. The answer of each `MATCHED` trial equals the key in [`subjects/`](../subjects/).
+The run also has the replies of Kast to each question. They are too large to keep here. The answer of each `MATCHED` trial equals the key in [`subjects/`](../subjects/), except for a row that the subject lists in `knownGaps`. KotlinPoet has one, a documentation link ([issue 2097](https://github.com/amichne/kast/issues/2097)), and it is absent in all arms.
 
 The clock and its commands are the same in later harnesses. The library question of KotlinPoet and its control came after `2026-12-31-linux-cold`, and both run after the clock stops, so its times stay comparable. A comparison still uses only the cold trials of its own run, because the Kast build must be the same.
 

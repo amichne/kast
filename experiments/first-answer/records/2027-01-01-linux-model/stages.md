@@ -20,7 +20,7 @@ The reports give one time for all commands before the question. These tables div
 | Stage, KotlinPoet | `base` index | `base` restored | `edit` index | `edit` restored |
 | --- | ---: | ---: | ---: | ---: |
 | Install Kast | 18 | 25 | 19 | 25 |
-| Restore: transfer and extract the archives | 2 | 3 | 2 | 2 |
+| Restore: transfer and extract the archives | 2 | 2 | 2 | 2 |
 | Restore: other work before the Host starts | 15 | 18 | 13 | 18 |
 | Restore: Host, until the workspace is ready | 40 | 11 | 42 | 11 |
 | of which Gradle import | 31 | 0 | 32 | 0 |
