@@ -87,6 +87,7 @@ These results include the compiled classes of your code. Check who can read the 
   | `generate` | Names the tasks that create source files. Each checkout runs them, because a baseline holds no generated source | Nothing runs |
   | `hostHeapMib` | Sets the memory for the index, in MiB | The Kast default |
   | `trust` | `digest-pin` accepts only an exact digest. `registry` also accepts a tag | `digest-pin` |
+  | `gradleBuildCache` | Also keeps the outputs of Gradle tasks, so a new machine copies them instead of running the tasks. It needs `org.gradle.caching=true` in your build. The outputs hold your compiled classes, so check who can read the package first | Each machine runs the tasks |
   | `retain` | Sets how many old baselines stay | 5 |
 </Accordion>
 
