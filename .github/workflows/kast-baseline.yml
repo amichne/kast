@@ -1,0 +1,30 @@
+name: Kast baseline
+
+# Publishes the baseline of this repository, as docs/public/baselines.mdx tells other repositories to do. The workflow
+# is the released one and not the one of this commit, so a change of the workflow does not test itself here.
+# Pull requests never start it: the producer runs the build of the repository and needs a commit of main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/kast-baseline.yml
+      - kast-baseline.json
+      - '**/*.gradle.kts'
+      - gradle/**
+      - gradle.properties
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  baseline:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: amichne/kast/.github/workflows/workspace-baseline.yml@b053f7bfae4f61ce69a77214b176031d918bc261 # v1.1.0
+    with:
+      kast: 1.1.0
+      homes: '["/root", "/home/runner"]'
+      packages: python3
