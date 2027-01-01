@@ -1,0 +1,77 @@
+name: Baseline experiment
+on:
+  push:
+    branches: [feature/baseline-model-6605-push]
+    paths: [.github/workflows/baseline-experiment.yml]
+permissions: {}
+jobs:
+  kotlinpoet-index:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 37433bb73ea4c6604e62261b0c81bc67e7e45fec
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner"]'
+      experiment_repository: square/kotlinpoet
+      experiment_ref: 0f21f81084abc86c406e915137b070936e2e7516
+      experiment_find: escapeIfNecessary
+      experiment_tag: kotlinpoet-0f21f8108-linux-kast-37433bb73-index
+      experiment_run: '53066430964'
+      experiment_revision: 075fefb9cd22586f4775d34b01f0dc049734b5d3
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": false, "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
+         "readiness": {"name": "FileSpec", "file": "@FILESPEC@"}}
+  kotlinpoet-model:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 37433bb73ea4c6604e62261b0c81bc67e7e45fec
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner" ]'
+      experiment_repository: square/kotlinpoet
+      experiment_ref: 0f21f81084abc86c406e915137b070936e2e7516
+      experiment_find: escapeIfNecessary
+      experiment_tag: kotlinpoet-0f21f8108-linux-kast-37433bb73-model
+      experiment_run: '53066430964'
+      experiment_revision: c4ec8567adb85bcf98ebbd2b3b7d1ce86eecc915
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": true, "prepare": [":kotlinpoet:compileKotlinJvm", ":interop:ksp:test-processor:compileKotlin"],
+         "readiness": {"name": "FileSpec", "file": "@FILESPEC@"}}
+  kast-index:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 37433bb73ea4c6604e62261b0c81bc67e7e45fec
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner"]'
+      packages: python3
+      experiment_uv: 'yes'
+      experiment_ref: ac5aadc142ed90260b9083a5ad9570f136226f8b
+      experiment_find: KastDirectToolSession
+      experiment_tag: kast-ac5aadc14-linux-kast-37433bb73-index
+      experiment_run: '53066430964'
+      experiment_revision: f64c2e7cca329d35fee74766c0561035f1434167
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": false, "prepare": [":cli:compileKotlin"], "generate": [":distribution:version:generateManagementVersion"], "hostHeapMib": 6144,
+         "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
+  kast-model:
+    permissions: {actions: read, contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 37433bb73ea4c6604e62261b0c81bc67e7e45fec
+      image: ghcr.io/amichne/kast-baseline-benchmark
+      # The spaces make each call its own concurrency group.
+      homes: '["/home/runner" ]'
+      packages: python3
+      experiment_uv: 'yes'
+      experiment_ref: ac5aadc142ed90260b9083a5ad9570f136226f8b
+      experiment_find: KastDirectToolSession
+      experiment_tag: kast-ac5aadc14-linux-kast-37433bb73-model
+      experiment_run: '53066430964'
+      experiment_revision: 3b2afb4dcc36a4e784944f41dd81ee838b6b1570
+      experiment_policy: |
+        {"schemaVersion": 1, "gradleModel": true, "prepare": [":cli:compileKotlin"], "generate": [":distribution:version:generateManagementVersion"], "hostHeapMib": 6144,
+         "readiness": {"name": "KastDirectToolSession", "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"}}
