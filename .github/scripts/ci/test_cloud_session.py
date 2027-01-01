@@ -55,7 +55,11 @@ class CloudSessionVerificationTest(unittest.TestCase):
         self.command("bin/curl", r"""
 case "${!#}" in
   */token\?*) cat "$HOME/token" ;;
-  */tags/list) cat "$HOME/tags" ;;
+  */tags/list\?*)
+    last=${!#}
+    # Two tags in a page, and null after the last one, as the registry answers.
+    jq --arg last "${last##*last=}" '(.tags | index($last) // -1) as $at
+      | .tags |= (.[$at + 1:$at + 3] | if . == [] then null else . end)' "$HOME/tags" ;;
   *) exit 91 ;;
 esac
 """)
@@ -137,7 +141,8 @@ esac
         )
 
     def test_both_cases_use_the_closest_branch_seed_when_head_has_no_image(self) -> None:
-        tags = RegistryTags(["latest", self.main, self.seed])
+        # The closest seed is the newest tag, so it is on the last page.
+        tags = RegistryTags(["latest", "sha256-0", "sha256-1", self.main, self.seed])
         (self.root / "tags").write_text(json.dumps(asdict(tags)))
         for case, checkout in (("matching", self.seed), ("earlier", self.head)):
             with self.subTest(case=case):
