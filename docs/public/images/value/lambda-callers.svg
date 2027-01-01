@@ -2,36 +2,33 @@
 <title id="t">Who calls target inside the stored lambda?</title>
 <desc id="d">register passes the lambda to Steps.step. Steps.run invokes the stored block later. A checked declared effect lets Kast name Steps.run as the caller.</desc>
 <style>
-  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .card { fill: #FFFFFF; stroke: #E4E4DF; }
-  .mut { fill: #575D68; }
-  .acc { fill: #3154C7; }
-  .acc-s { stroke: #3154C7; }
-  .acc-soft { fill: #EEF2FF; }
-  .warn { fill: #B45309; }
-  .warn-s { stroke: #B45309; }
-  .warn-soft { fill: #FDF3E7; }
-  .bad { fill: #B91C1C; }
-  .bad-soft { fill: #FDECEC; }
-  .tick { stroke: #FFFFFF; }
-  .line-s { stroke: #9C9E96; }
-  .panel { fill: #F6F6F3; }
+  text { font-family: Archivo, ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #14161A; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .pen { font-family: "Roboto Slab", Rockwell, "Rockwell Nova", Georgia, serif; }
+  .card { fill: #FEFEFC; stroke: #14161A; stroke-width: 2; }
+  .mut { fill: #474C56; }
+  .ok { fill: #0B7A34; }
+  .no { fill: #D0142C; }
+  .plain { fill: #FFFFFF; }
+  .green { fill: #D6FCDC; }
+  .yellow { fill: #FFF1A8; }
+  .red { fill: #FFD9DD; }
+  .ink-s, .ok-s, .no-s { fill: none; stroke: #14161A; stroke-linecap: round; stroke-linejoin: round; }
+  .ok-s { stroke: #0B7A34; }
+  .no-s { stroke: #D0142C; }
   @media (prefers-color-scheme: dark) {
-    text { fill: #ECECE8; }
-    .card { fill: #1F201E; stroke: #34352F; }
-    .mut { fill: #A3A59C; }
-    .acc { fill: #8FA7FF; }
-    .acc-s { stroke: #8FA7FF; }
-    .acc-soft { fill: #232A45; }
-    .warn { fill: #F0A35E; }
-    .warn-s { stroke: #F0A35E; }
-    .warn-soft { fill: #3A2A1A; }
-    .bad { fill: #F87171; }
-    .bad-soft { fill: #3D1F1F; }
-    .tick { stroke: #171816; }
-    .line-s { stroke: #6B6D66; }
-    .panel { fill: #262724; }
+    text { fill: #F1F3F5; }
+    .card { fill: #1B1E24; stroke: #F1F3F5; }
+    .mut { fill: #B4BAC5; }
+    .ok { fill: #52F56C; }
+    .no { fill: #FF6B78; }
+    .plain { fill: #111317; }
+    .green { fill: #17361F; }
+    .yellow { fill: #453C10; }
+    .red { fill: #4A1C24; }
+    .ink-s { stroke: #F1F3F5; }
+    .ok-s { stroke: #52F56C; }
+    .no-s { stroke: #FF6B78; }
   }
 </style>
 <style>
@@ -44,19 +41,20 @@
     .c2 { fill: #FF678D; }
   }
 </style>
-<rect class="card" x="0.5" y="0.5" width="503" height="281" rx="14"/>
+<rect class="card" x="1" y="1" width="502" height="280" rx="10"/>
 <text x="24" y="34" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Registration</text>
-<rect x="16" y="48" width="472" height="42" rx="9" class="panel"/>
+<path d="M20.5 52.5Q25.0 48.0 32.1 48.0Q39.2 47.9 46.3 47.9Q53.4 47.9 60.5 48.0Q67.6 48.1 74.7 48.2Q81.8 48.3 88.8 48.4Q95.9 48.5 103.0 48.4Q110.1 48.4 117.2 48.3Q124.3 48.1 131.4 47.9Q138.5 47.7 145.6 47.5Q152.7 47.3 159.8 47.2Q166.9 47.2 174.0 47.3Q181.1 47.5 188.2 47.8Q195.3 48.0 202.3 48.3Q209.4 48.6 216.5 48.8Q223.6 49.0 230.7 48.9Q237.8 48.9 244.9 48.6Q252.0 48.4 259.1 48.1Q266.2 47.7 273.3 47.5Q280.4 47.2 287.5 47.1Q294.6 47.0 301.7 47.2Q308.8 47.3 315.8 47.6Q322.9 47.9 330.0 48.1Q337.1 48.4 344.2 48.6Q351.3 48.7 358.4 48.7Q365.5 48.7 372.6 48.5Q379.7 48.4 386.8 48.2Q393.9 48.0 401.0 47.8Q408.1 47.7 415.2 47.6Q422.3 47.6 429.3 47.7Q436.4 47.7 443.5 47.8Q450.6 47.9 457.7 48.0Q464.8 48.0 471.9 48.0Q479.0 48.0 483.5 52.5Q488.0 57.0 488.5 63.0Q489.0 69.0 488.5 75.0Q488.0 81.0 483.5 85.5Q479.0 90.0 471.9 90.0Q464.8 90.1 457.7 90.1Q450.6 90.2 443.5 90.2Q436.4 90.3 429.3 90.2Q422.3 90.2 415.2 90.1Q408.1 89.9 401.0 89.8Q393.9 89.6 386.8 89.5Q379.7 89.4 372.6 89.4Q365.5 89.4 358.4 89.6Q351.3 89.8 344.2 90.0Q337.1 90.3 330.0 90.5Q322.9 90.8 315.8 90.8Q308.8 90.9 301.7 90.8Q294.6 90.6 287.5 90.3Q280.4 90.1 273.3 89.7Q266.2 89.4 259.1 89.2Q252.0 89.0 244.9 89.1Q237.8 89.1 230.7 89.3Q223.6 89.5 216.5 89.9Q209.4 90.2 202.3 90.4Q195.3 90.7 188.2 90.8Q181.1 90.9 174.0 90.8Q166.9 90.7 159.8 90.4Q152.7 90.2 145.6 90.0Q138.5 89.7 131.4 89.6Q124.3 89.4 117.2 89.4Q110.1 89.5 103.0 89.6Q95.9 89.7 88.8 89.8Q81.8 90.0 74.7 90.1Q67.6 90.2 60.5 90.2Q53.4 90.2 46.3 90.1Q39.2 90.1 32.1 90.0Q25.0 90.0 20.5 85.5Q16.0 81.0 15.6 75.0Q15.3 69.0 15.6 63.0Q16.0 57.0 20.5 52.5Z" class="plain"/><path d="M20.5 52.5Q25.0 48.0 32.1 48.0Q39.2 47.9 46.3 47.9Q53.4 47.9 60.5 48.0Q67.6 48.1 74.7 48.2Q81.8 48.3 88.8 48.4Q95.9 48.5 103.0 48.4Q110.1 48.4 117.2 48.3Q124.3 48.1 131.4 47.9Q138.5 47.7 145.6 47.5Q152.7 47.3 159.8 47.2Q166.9 47.2 174.0 47.3Q181.1 47.5 188.2 47.8Q195.3 48.0 202.3 48.3Q209.4 48.6 216.5 48.8Q223.6 49.0 230.7 48.9Q237.8 48.9 244.9 48.6Q252.0 48.4 259.1 48.1Q266.2 47.7 273.3 47.5Q280.4 47.2 287.5 47.1Q294.6 47.0 301.7 47.2Q308.8 47.3 315.8 47.6Q322.9 47.9 330.0 48.1Q337.1 48.4 344.2 48.6Q351.3 48.7 358.4 48.7Q365.5 48.7 372.6 48.5Q379.7 48.4 386.8 48.2Q393.9 48.0 401.0 47.8Q408.1 47.7 415.2 47.6Q422.3 47.6 429.3 47.7Q436.4 47.7 443.5 47.8Q450.6 47.9 457.7 48.0Q464.8 48.0 471.9 48.0Q479.0 48.0 483.5 52.5Q488.0 57.0 488.5 63.0Q489.0 69.0 488.5 75.0Q488.0 81.0 483.5 85.5Q479.0 90.0 471.9 90.0Q464.8 90.1 457.7 90.1Q450.6 90.2 443.5 90.2Q436.4 90.3 429.3 90.2Q422.3 90.2 415.2 90.1Q408.1 89.9 401.0 89.8Q393.9 89.6 386.8 89.5Q379.7 89.4 372.6 89.4Q365.5 89.4 358.4 89.6Q351.3 89.8 344.2 90.0Q337.1 90.3 330.0 90.5Q322.9 90.8 315.8 90.8Q308.8 90.9 301.7 90.8Q294.6 90.6 287.5 90.3Q280.4 90.1 273.3 89.7Q266.2 89.4 259.1 89.2Q252.0 89.0 244.9 89.1Q237.8 89.1 230.7 89.3Q223.6 89.5 216.5 89.9Q209.4 90.2 202.3 90.4Q195.3 90.7 188.2 90.8Q181.1 90.9 174.0 90.8Q166.9 90.7 159.8 90.4Q152.7 90.2 145.6 90.0Q138.5 89.7 131.4 89.6Q124.3 89.4 117.2 89.4Q110.1 89.5 103.0 89.6Q95.9 89.7 88.8 89.8Q81.8 90.0 74.7 90.1Q67.6 90.2 60.5 90.2Q53.4 90.2 46.3 90.1Q39.2 90.1 32.1 90.0Q25.0 90.0 20.5 85.5Q16.0 81.0 15.6 75.0Q15.3 69.0 15.6 63.0Q16.0 57.0 20.5 52.5Z" class="ink-s" stroke-width="2"/>
 <text x="32" y="75" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">steps.</tspan><tspan class="c1">step</tspan><tspan class="c0"> { </tspan><tspan class="c1">target</tspan><tspan class="c0">() }</tspan></text>
 <text x="472" y="75" font-size="15" text-anchor="end" xml:space="preserve" style="white-space:pre">in register()</text>
-<path d="M48 94 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M48 94c1 5 -1 10 0 15m-5 -6c2 2 4 4 5 6c1 -2 3 -4 5 -6" class="ok-s" stroke-width="2.5"/>
 <text x="68" y="108" font-size="15" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Steps.step stores the lambda</text>
 <text x="24" y="146" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Invocation</text>
-<rect x="16" y="160" width="472" height="42" rx="9" class="acc-soft"/>
+<path d="M20.5 164.5Q25.0 160.0 32.1 160.0Q39.2 160.0 46.3 160.1Q53.4 160.1 60.5 160.2Q67.6 160.3 74.7 160.3Q81.8 160.3 88.8 160.3Q95.9 160.2 103.0 160.0Q110.1 159.9 117.2 159.7Q124.3 159.5 131.4 159.4Q138.5 159.3 145.6 159.3Q152.7 159.4 159.8 159.6Q166.9 159.8 174.0 160.1Q181.1 160.4 188.2 160.6Q195.3 160.8 202.3 160.9Q209.4 160.9 216.5 160.8Q223.6 160.6 230.7 160.3Q237.8 160.0 244.9 159.7Q252.0 159.4 259.1 159.2Q266.2 159.0 273.3 159.1Q280.4 159.1 287.5 159.4Q294.6 159.6 301.7 159.9Q308.8 160.2 315.8 160.5Q322.9 160.7 330.0 160.8Q337.1 160.8 344.2 160.7Q351.3 160.6 358.4 160.4Q365.5 160.1 372.6 159.9Q379.7 159.7 386.8 159.6Q393.9 159.5 401.0 159.5Q408.1 159.5 415.2 159.7Q422.3 159.8 429.3 159.9Q436.4 160.0 443.5 160.1Q450.6 160.1 457.7 160.1Q464.8 160.1 471.9 160.0Q479.0 160.0 483.5 164.5Q488.0 169.0 488.2 175.0Q488.5 181.0 488.2 187.0Q488.0 193.0 483.5 197.5Q479.0 202.0 471.9 202.0Q464.8 202.1 457.7 202.1Q450.6 202.1 443.5 202.1Q436.4 202.0 429.3 201.9Q422.3 201.8 415.2 201.7Q408.1 201.6 401.0 201.5Q393.9 201.5 386.8 201.6Q379.7 201.7 372.6 201.9Q365.5 202.1 358.4 202.3Q351.3 202.6 344.2 202.7Q337.1 202.8 330.0 202.8Q322.9 202.7 315.8 202.5Q308.8 202.3 301.7 202.0Q294.6 201.7 287.5 201.4Q280.4 201.2 273.3 201.1Q266.2 201.0 259.1 201.2Q252.0 201.3 244.9 201.6Q237.8 201.9 230.7 202.2Q223.6 202.5 216.5 202.7Q209.4 202.9 202.3 202.9Q195.3 202.9 188.2 202.7Q181.1 202.4 174.0 202.2Q166.9 201.9 159.8 201.7Q152.7 201.4 145.6 201.4Q138.5 201.3 131.4 201.4Q124.3 201.5 117.2 201.7Q110.1 201.8 103.0 202.0Q95.9 202.2 88.8 202.3Q81.8 202.3 74.7 202.3Q67.6 202.3 60.5 202.2Q53.4 202.1 46.3 202.1Q39.2 202.0 32.1 202.0Q25.0 202.0 20.5 197.5Q16.0 193.0 15.5 187.0Q15.1 181.0 15.5 175.0Q16.0 169.0 20.5 164.5Z" class="green"/><path d="M20.5 164.5Q25.0 160.0 32.1 160.0Q39.2 160.0 46.3 160.1Q53.4 160.1 60.5 160.2Q67.6 160.3 74.7 160.3Q81.8 160.3 88.8 160.3Q95.9 160.2 103.0 160.0Q110.1 159.9 117.2 159.7Q124.3 159.5 131.4 159.4Q138.5 159.3 145.6 159.3Q152.7 159.4 159.8 159.6Q166.9 159.8 174.0 160.1Q181.1 160.4 188.2 160.6Q195.3 160.8 202.3 160.9Q209.4 160.9 216.5 160.8Q223.6 160.6 230.7 160.3Q237.8 160.0 244.9 159.7Q252.0 159.4 259.1 159.2Q266.2 159.0 273.3 159.1Q280.4 159.1 287.5 159.4Q294.6 159.6 301.7 159.9Q308.8 160.2 315.8 160.5Q322.9 160.7 330.0 160.8Q337.1 160.8 344.2 160.7Q351.3 160.6 358.4 160.4Q365.5 160.1 372.6 159.9Q379.7 159.7 386.8 159.6Q393.9 159.5 401.0 159.5Q408.1 159.5 415.2 159.7Q422.3 159.8 429.3 159.9Q436.4 160.0 443.5 160.1Q450.6 160.1 457.7 160.1Q464.8 160.1 471.9 160.0Q479.0 160.0 483.5 164.5Q488.0 169.0 488.2 175.0Q488.5 181.0 488.2 187.0Q488.0 193.0 483.5 197.5Q479.0 202.0 471.9 202.0Q464.8 202.1 457.7 202.1Q450.6 202.1 443.5 202.1Q436.4 202.0 429.3 201.9Q422.3 201.8 415.2 201.7Q408.1 201.6 401.0 201.5Q393.9 201.5 386.8 201.6Q379.7 201.7 372.6 201.9Q365.5 202.1 358.4 202.3Q351.3 202.6 344.2 202.7Q337.1 202.8 330.0 202.8Q322.9 202.7 315.8 202.5Q308.8 202.3 301.7 202.0Q294.6 201.7 287.5 201.4Q280.4 201.2 273.3 201.1Q266.2 201.0 259.1 201.2Q252.0 201.3 244.9 201.6Q237.8 201.9 230.7 202.2Q223.6 202.5 216.5 202.7Q209.4 202.9 202.3 202.9Q195.3 202.9 188.2 202.7Q181.1 202.4 174.0 202.2Q166.9 201.9 159.8 201.7Q152.7 201.4 145.6 201.4Q138.5 201.3 131.4 201.4Q124.3 201.5 117.2 201.7Q110.1 201.8 103.0 202.0Q95.9 202.2 88.8 202.3Q81.8 202.3 74.7 202.3Q67.6 202.3 60.5 202.2Q53.4 202.1 46.3 202.1Q39.2 202.0 32.1 202.0Q25.0 202.0 20.5 197.5Q16.0 193.0 15.5 187.0Q15.1 181.0 15.5 175.0Q16.0 169.0 20.5 164.5Z" class="ink-s" stroke-width="2"/>
 <text x="32" y="187" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">for</tspan><tspan class="c0"> (block </tspan><tspan class="c2">in</tspan><tspan class="c0"> blocks) </tspan><tspan class="c1">block</tspan><tspan class="c0">()</tspan></text>
-<text x="472" y="187" font-size="15" text-anchor="end" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">in Steps.run()</text>
-<path d="M48 206 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<text x="472" y="187" font-size="15" text-anchor="end" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">in Steps.run()</text>
+<path d="M48 206c1 5 -1 10 0 15m-5 -6c2 2 4 4 5 6c1 -2 3 -4 5 -6" class="ok-s" stroke-width="2.5"/>
 <text x="68" y="220" font-size="15" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">The stored lambda calls target()</text>
 <text x="24" y="260" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Caller with the checked rule</text>
-<text x="472" y="260" font-size="16" text-anchor="end" class="mono acc" font-weight="600" xml:space="preserve" style="white-space:pre">Steps.run</text>
+<g transform="translate(357 246) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="472" y="260" font-size="16" text-anchor="end" class="mono ok" font-weight="600" xml:space="preserve" style="white-space:pre">Steps.run</text>
 </svg>

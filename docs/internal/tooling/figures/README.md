@@ -1,7 +1,16 @@
 # Overview figures
 
-`render.mjs` draws the six SVG figures for the overview, usage and callback guides into `docs/public/images/value`.
+`render.mjs` draws the SVG figures of the public guides into `docs/public/images/value`.
 The figures are generated files. Edit `render.mjs`, never an SVG.
+
+Each mark has one meaning in every figure:
+
+| Mark | Meaning |
+| --- | --- |
+| Green tick | Proven or correct |
+| Red cross or strike line | Wrong or missed |
+| Red ring | An item that someone forgot |
+| Yellow note or question mark | Open, or needs a look |
 
 From the repository root, regenerate and check them:
 

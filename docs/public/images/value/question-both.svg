@@ -1,17 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="t">
 <title id="t">Two sets overlap. The answer is the overlap.</title>
 <style>
-  .node { fill: #FFFFFF; stroke: #1B1C1A; stroke-width: 4; }
-  .quiet { fill: #E4E4DF; stroke: #1B1C1A; stroke-width: 4; }
-  .answer { fill: #8FA7FF; stroke: #1B1C1A; stroke-width: 4; }
-  .edge { fill: none; stroke: #1B1C1A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-  .mark { fill: none; stroke: #3154C7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
+  .quiet { fill: #E9EBEF; stroke: #14161A; stroke-width: 4; }
+  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
+  .open { fill: #FFE03D; stroke: #14161A; stroke-width: 4; }
+  .edge, .found, .pen { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .found { stroke: #0B7A34; }
+  .pen { stroke: #D0142C; }
   @media (prefers-color-scheme: dark) {
-    .node { fill: #1F201E; stroke: #ECECE8; }
-    .quiet { fill: #43453E; stroke: #ECECE8; }
-    .answer { fill: #3154C7; stroke: #ECECE8; }
-    .edge { stroke: #ECECE8; }
-    .mark { stroke: #8FA7FF; }
+    .node { fill: #1B1E24; stroke: #F1F3F5; }
+    .quiet { fill: #3A3F49; stroke: #F1F3F5; }
+    .answer, .open { stroke: #F1F3F5; }
+    .edge { stroke: #F1F3F5; }
+    .found { stroke: #52F56C; }
+    .pen { stroke: #FF6B78; }
   }
 </style>
 <circle cx="200" cy="64" r="58" class="node"/>

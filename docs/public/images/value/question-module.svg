@@ -1,24 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="t">
 <title id="t">Two uses go from app to legacy.</title>
 <style>
-  .node { fill: #FFFFFF; stroke: #1B1C1A; stroke-width: 4; }
-  .quiet { fill: #E4E4DF; stroke: #1B1C1A; stroke-width: 4; }
-  .answer { fill: #8FA7FF; stroke: #1B1C1A; stroke-width: 4; }
-  .edge { fill: none; stroke: #1B1C1A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-  .mark { fill: none; stroke: #3154C7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
+  .quiet { fill: #E9EBEF; stroke: #14161A; stroke-width: 4; }
+  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
+  .open { fill: #FFE03D; stroke: #14161A; stroke-width: 4; }
+  .edge, .found, .pen { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .found { stroke: #0B7A34; }
+  .pen { stroke: #D0142C; }
   @media (prefers-color-scheme: dark) {
-    .node { fill: #1F201E; stroke: #ECECE8; }
-    .quiet { fill: #43453E; stroke: #ECECE8; }
-    .answer { fill: #3154C7; stroke: #ECECE8; }
-    .edge { stroke: #ECECE8; }
-    .mark { stroke: #8FA7FF; }
+    .node { fill: #1B1E24; stroke: #F1F3F5; }
+    .quiet { fill: #3A3F49; stroke: #F1F3F5; }
+    .answer, .open { stroke: #F1F3F5; }
+    .edge { stroke: #F1F3F5; }
+    .found { stroke: #52F56C; }
+    .pen { stroke: #FF6B78; }
   }
 </style>
-<rect x="4" y="8" width="150" height="112" rx="9" class="node"/>
-<rect x="326" y="8" width="150" height="112" rx="9" class="quiet"/>
+<path d="M8.5 12.5Q13.0 8.0 20.3 8.2Q27.7 8.3 35.0 8.5Q42.3 8.6 49.7 8.5Q57.0 8.3 64.3 8.0Q71.7 7.7 79.0 7.4Q86.3 7.2 93.7 7.2Q101.0 7.1 108.3 7.4Q115.7 7.6 123.0 7.8Q130.3 8.0 137.7 8.0Q145.0 8.0 149.5 12.5Q154.0 17.0 153.8 23.7Q153.6 30.4 153.5 37.1Q153.5 43.9 153.7 50.6Q153.9 57.3 154.2 64.0Q154.5 70.7 154.6 77.4Q154.7 84.1 154.6 90.9Q154.4 97.6 154.2 104.3Q154.0 111.0 149.5 115.5Q145.0 120.0 137.7 120.1Q130.3 120.2 123.0 120.4Q115.7 120.6 108.3 120.7Q101.0 120.8 93.7 120.6Q86.3 120.4 79.0 120.1Q71.7 119.8 64.3 119.5Q57.0 119.3 49.7 119.3Q42.3 119.4 35.0 119.6Q27.7 119.8 20.3 119.9Q13.0 120.0 8.5 115.5Q4.0 111.0 4.0 104.3Q4.0 97.6 3.7 90.9Q3.5 84.1 3.3 77.4Q3.0 70.7 3.1 64.0Q3.1 57.3 3.4 50.6Q3.6 43.9 3.8 37.1Q4.1 30.4 4.0 23.7Q4.0 17.0 8.5 12.5Z" class="node"/>
+<path d="M330.5 12.5Q335.0 8.0 342.3 8.1Q349.7 8.2 357.0 8.4Q364.3 8.6 371.7 8.7Q379.0 8.8 386.3 8.6Q393.7 8.5 401.0 8.1Q408.3 7.8 415.7 7.6Q423.0 7.3 430.3 7.3Q437.7 7.4 445.0 7.6Q452.3 7.7 459.7 7.9Q467.0 8.0 471.5 12.5Q476.0 17.0 475.8 23.7Q475.6 30.4 475.4 37.1Q475.2 43.9 475.2 50.6Q475.2 57.3 475.5 64.0Q475.7 70.7 476.0 77.4Q476.3 84.1 476.3 90.9Q476.4 97.6 476.2 104.3Q476.0 111.0 471.5 115.5Q467.0 120.0 459.7 120.0Q452.3 119.9 445.0 120.1Q437.7 120.3 430.3 120.6Q423.0 120.8 415.7 120.9Q408.3 120.9 401.0 120.7Q393.7 120.5 386.3 120.2Q379.0 119.9 371.7 119.7Q364.3 119.5 357.0 119.6Q349.7 119.7 342.3 119.8Q335.0 120.0 330.5 115.5Q326.0 111.0 326.1 104.3Q326.3 97.6 326.2 90.9Q326.1 84.1 325.8 77.4Q325.5 70.7 325.3 64.0Q325.1 57.3 325.2 50.6Q325.2 43.9 325.5 37.1Q325.7 30.4 325.9 23.7Q326.0 17.0 330.5 12.5Z" class="quiet"/>
 <circle cx="110" cy="38" r="17" class="node"/>
 <circle cx="110" cy="90" r="17" class="node"/>
 <circle cx="372" cy="64" r="17" class="node"/>
-<path d="M132 40L348 58M333.5 47.3L348 58L331.9 66.1" class="mark"/>
-<path d="M132 90L348 72M331.9 63.9L348 72L333.5 82.7" class="mark"/>
+<path d="M132 40Q239.8 38.4 346 54M331.3 43.6L346 54L330.1 62.4" class="found"/>
+<path d="M132 90Q238.2 74.4 346 76M330.1 67.6L346 76L331.3 86.4" class="found"/>
 </svg>
