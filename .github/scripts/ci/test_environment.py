@@ -65,6 +65,17 @@ class EnvironmentTest(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), Path(path).name)
                 self.assertEqual(self.calls.read_text(), "")
 
+    def test_trust_store_makes_each_directory_of_the_store_private(self) -> None:
+        shutil.copy2(ROOT / "config/cloud-seed/kast-cloud-seed", self.checkout / "config/cloud-seed/kast-cloud-seed")
+        option = "-Djavax.net.ssl.trustStore=/session/cacerts"
+        result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store", JAVA_TOOL_OPTIONS=option)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        store = self.data / "kast-workspaces"
+        for directory in (store, store / "shared", store / "shared/gradle"):
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700, directory)
+        properties = (store / "shared/gradle/gradle.properties").read_text()
+        self.assertIn("systemProp.javax.net.ssl.trustStore=/session/cacerts", properties)
+
     def test_only_preflight_rejection_can_fall_back_to_a_cold_install(self) -> None:
         for code, mode in [("3", "required"), ("1", "auto"), ("2", "auto")]:
             with self.subTest(code=code, mode=mode):
@@ -123,9 +134,10 @@ class EnvironmentTest(unittest.TestCase):
                     [
                         "tools install",
                         "install --channel preview",
-                        f"kast workspace prepare --baseline {mode}",
                         "seed trust-store",
                         "tools gradle",
+                        "tools properties",
+                        f"kast workspace prepare --baseline {mode}",
                         "tools prepare",
                         f"kast workspace wait --workspace {self.checkout}",
                         f"kast stop --workspace {self.checkout} ",
@@ -141,7 +153,7 @@ class EnvironmentTest(unittest.TestCase):
         (self.home / ".config/kast/environment.sh").touch()
         self.command(
             self.links / "kast",
-            'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]] || { mkdir -p "$HOME/.local/share/kast-workspaces/shared/gradle"; exit 4; }',
+            'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]] || { mkdir -p "$HOME/.local/share/kast-workspaces/shared/gradle/caches"; exit 4; }',
         )
         for mode, code, summary in (("auto", 0, "restore=baseline gradle=passed"), ("required", 1, "restore=failed")):
             with self.subTest(mode=mode):
@@ -159,8 +171,22 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("restore=failed gradle=skipped", result.stdout)
         self.assertEqual(
             self.calls.read_text().splitlines(),
-            ["tools install", "install --channel preview", "kast workspace prepare"],
+            [
+                "tools install",
+                "install --channel preview",
+                "seed trust-store",
+                "tools gradle",
+                "tools properties",
+                "kast workspace prepare",
+            ],
         )
+        self.calls.write_text("")
+        self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"')
+        self.command(self.tools, 'echo "tools $*" >> "$HOME/calls"; [[ $1 != install ]]')
+        result = self.invoke("config/cloud-session/setup")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tools=failed restore=baseline", result.stdout)
+        self.assertNotIn("tools properties", self.calls.read_text())
         self.calls.write_text("")
         result = self.invoke("config/cloud-session/setup", CLOUD_SESSION_STATE="other")
         self.assertEqual(result.returncode, 2)
