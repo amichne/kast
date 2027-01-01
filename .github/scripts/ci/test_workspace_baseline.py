@@ -1045,6 +1045,56 @@ class MacTest(unittest.TestCase):
             )
         self.assertEqual(result.stdout.split(), ["alive", "ended", "alive"])
 
+    def test_the_filter_never_takes_the_network_from_the_runner_service(self) -> None:
+        """GitHub loses a job when its machine keeps no address or cannot reach a new address of the service."""
+        with tempfile.TemporaryDirectory() as directory:
+            tools, state = Path(directory, "tools"), Path(directory, "state")
+            tools.mkdir()
+            state.mkdir()
+            connections, commands = state / "connections", state / "commands"
+            connections.write_text("p7\nn10.0.0.2:5000->192.0.2.1:443\nn127.0.0.1:1->127.0.0.1:2\n")
+            for name, body in {
+                "sudo": 'exec "$@"',
+                # Each program of GitHub on a hosted Mac has one connection.
+                "lsof": f'''cat "{connections}"
+                    case "$*" in *"-c Runner "*) echo "n10.0.0.2:1->192.0.2.2:443" ;; esac
+                    case "$*" in *"-c hosted-compute "*) echo "n10.0.0.2:2->192.0.2.3:443" ;; esac
+                    case "$*" in *"-c provjobd "*) echo "n10.0.0.2:3->192.0.2.4:443" ;; esac''',
+                "pfctl": f'echo "$*" >> "{commands}"; case "$*" in *"-f -") cat > "{state}/rules" ;; esac',
+                "sleep": "exec /bin/sleep 0.05",
+            }.items():
+                (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+                (tools / name).chmod(0o755)
+            script = """
+                set -euo pipefail; source=/x; source "$1"
+                trap restore_machine EXIT
+                disconnect
+                echo "n10.0.0.2:5001->192.0.2.9:443" >> "$2"
+                for attempt in $(seq 100); do ! grep -q 192.0.2.9 "$3" || break; /bin/sleep 0.05; done
+                echo "$follower"
+            """
+            result = subprocess.run(
+                ["bash", "-c", script, "test", ROOT / "config/workspace-baseline/mac.sh", connections, commands],
+                env={"PATH": f"{tools}:{os.environ['PATH']}", "BASELINE_HOME": "/Users/Shared/kast"},
+                capture_output=True,
+                text=True,
+                check=True,
+                # The follower must not hold the output of the step open, or the job never ends.
+                timeout=30,
+            )
+            rules, seen = (state / "rules").read_text().splitlines(), commands.read_text().splitlines()
+        self.assertIn("table <runner> persist { 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 }", rules)
+        self.assertLess(
+            rules.index("pass out quick proto udp from any to any port { 53, 67 }"),
+            rules.index("block return out quick proto udp from any to ! <runner>"),
+        )
+        # An attempt that is refused at once ends before anything can see its address.
+        self.assertIn("block drop out quick proto tcp from any to ! <runner>", rules)
+        self.assertIn("-q -t runner -T add 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 192.0.2.9", seen)
+        self.assertEqual(seen[-1], "-q -d")
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(result.stdout), 0)
+
 
 class WorkflowTest(unittest.TestCase):
     def test_no_job_takes_a_program_from_the_cache_of_the_caller(self) -> None:
