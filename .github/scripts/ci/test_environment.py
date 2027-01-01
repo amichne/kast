@@ -107,12 +107,16 @@ class EnvironmentTest(unittest.TestCase):
             self.assertEqual(self.calls.read_text(), "")
 
     def test_a_claude_session_restores_the_pinned_baseline_and_the_other_sessions_restore_the_seed(self) -> None:
-        self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"')
+        profile = self.home / ".config/kast/environment.sh"
+        profile.parent.mkdir(parents=True)
+        profile.write_text("export JAVA_HOME=/pinned\n")
+        self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"; echo "java=$JAVA_HOME"')
         for mode in ("auto", "required"):
             with self.subTest(mode=mode):
                 self.calls.write_text("")
-                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode)
+                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode, JAVA_HOME="/older")
                 self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("java=/older", result.stdout)
                 self.assertIn("restore=baseline gradle=passed upgrade=skipped index=passed", result.stdout)
                 self.assertEqual(
                     self.calls.read_text().splitlines(),
@@ -133,6 +137,8 @@ class EnvironmentTest(unittest.TestCase):
         self.assertNotIn("--baseline", self.calls.read_text())
 
     def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
         self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]]')
         result = self.invoke("config/cloud-session/setup")
         self.assertEqual(result.returncode, 1, result.stdout)

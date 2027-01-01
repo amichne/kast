@@ -7,6 +7,7 @@ export PATH="$HOME/.local/bin:$PATH" LC_ALL=C.UTF-8
 tools_command=$here/kast-cloud-tools
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 kast=$HOME/.local/bin/kast
+profile=$HOME/.config/kast/environment.sh
 mode=${DEV_SEED:-auto}
 state=${CLOUD_SESSION_STATE:-seed}
 # A provider can stop a setup that takes too long. The Host continues the work after the wait ends.
@@ -48,6 +49,9 @@ if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; 
 elif [[ $mode == off ]]; then
   cold "seed disabled"
 elif [[ $state == baseline ]]; then
+  # The build cache answers only to the Java release that filled it. The image of a provider can name an older one.
+  # shellcheck disable=SC1090
+  if [[ $tools == passed ]]; then source "$profile"; fi
   # kast-baseline.json pins the baseline. Kast reports a cold start in auto, and refuses changed bytes in each mode.
   if ./install.sh --channel preview && "$kast" workspace prepare --baseline "$mode" \
       && "$here/../cloud-seed/kast-cloud-seed" trust-store; then
