@@ -35,3 +35,4 @@ The mark over class files is fast and sees dead cycles, but it does not see inli
 - Run the tests of each changed module after the compile. Some tests read class files and name a class or a library call as text. When such a test requires a call that only the removed code made, name the call that production makes now.
 - Delete the baseline rows that name the removed code. The checks reject a stale row.
 - Repeat the command after a removal. A private constant or an import can become unused.
+- When you split one tested removal into several pull requests, compile each branch alone. A caller and its callee can land in different branches, and the combined tree hides the missing one.
