@@ -9,9 +9,9 @@ x-slopsentral-claims: |
     in docs/public/baselines.mdx#describe-your-build
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy
     pins symbol config/workspace-baseline/publication.py::Failure
-  claim baseline-workflow-inputs "The workflow takes five inputs, and only `kast` is necessary."
+  claim baseline-workflow-inputs "The workflow takes six inputs, and only `kast` is necessary."
     in docs/public/baselines.mdx#publish-from-github
-    pins lines .github/workflows/workspace-baseline.yml#L15-L35
+    pins lines .github/workflows/workspace-baseline.yml#L17-L41
   claim baseline-mismatch "Kast names a reason for each part that it does not use."
     in docs/public/baselines.mdx#when-it-does-not-work
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch
@@ -118,7 +118,7 @@ git ls-remote https://github.com/amichne/kast refs/tags/vVERSION
 ```
 
 <Warning>
-  GitHub gives the new package the visibility of your repository. In a public repository, the first run publishes the baseline to everyone.
+  GitHub gives the new package the visibility of your repository. In a public repository, the first run publishes the baseline to everyone. Kast 1.1.0 does not ask first. A later version stops until you add `public: true` below `with:`.
 </Warning>
 
 Commit both files to your default branch. The push starts the first run. If your default branch isn’t `main`, change that name here and in the signature check below.
@@ -141,7 +141,7 @@ You don’t need a run for each source change. Start one by hand after you chang
 </Accordion>
 
 <Accordion title="Workflow inputs">
-  The workflow takes five inputs, and only `kast` is necessary.
+  The workflow takes six inputs, and only `kast` is necessary.
 
   | Input | Meaning | Default |
   | --- | --- | --- |
@@ -150,6 +150,7 @@ You don’t need a run for each source change. Start one by hand after you chang
   | `directory` | The Gradle root in the repository | The repository root |
   | `packages` | Ubuntu packages that the build needs. Not possible together with a Mac home | None |
   | `image` | The package for the result. Each Gradle root needs its own, so set it when you set `directory` | `ghcr.io/OWNER/REPOSITORY-kast-baseline` |
+  | `public` | Allows a public repository to publish. Kast 1.1.0 does not have this input | `false` |
 </Accordion>
 
 ## Restore it
@@ -287,6 +288,7 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `BUILD_FAILED` while it verifies offline | Read the Gradle error. Add the missing task to `prepare`, or the missing tool to `packages`. |
 | `EVIDENCE_MISSING` with a number of files | Run the workflow again. If it repeats, [open an issue](https://github.com/amichne/kast/issues) with the list. |
 | `MODEL_NOT_USED` | If Kast names files, write them into a build directory. If it says `GENERATED_SOURCES_ABSENT`, add the tasks that create source to `generate`. Otherwise remove `gradleModel`. |
+| `PUBLIC_NOT_ALLOWED` | Your repository is public. Add `public: true` below `with:` if everyone can read the baseline. |
 | `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings, or set `image` to a new name. |
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
 | `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |

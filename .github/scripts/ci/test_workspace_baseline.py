@@ -49,6 +49,7 @@ INPUTS = {
     "BASELINE_IMAGE": "",
     "BASELINE_DIRECTORY": ".",
     "BASELINE_PACKAGES": "",
+    "BASELINE_PUBLIC": "true",
 }
 
 
@@ -188,6 +189,19 @@ class SelectionTest(unittest.TestCase):
             with self.subTest(event=event, ref=ref):
                 chosen = publication.select({**INPUTS, "GITHUB_EVENT_NAME": event, "GITHUB_REF": ref}, FACTS)
                 self.assertIs(chosen.publish, expected)
+
+    def test_a_public_repository_publishes_only_with_its_consent(self) -> None:
+        silent = {**INPUTS, "BASELINE_PUBLIC": "false"}
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event), self.assertRaises(Rejection) as caught:
+                publication.select({**silent, "GITHUB_EVENT_NAME": event}, FACTS)
+            self.assertEqual(caught.exception.failure, Failure.PUBLIC_NOT_ALLOWED)
+        for readers in ("private", "internal"):
+            self.assertTrue(publication.select(silent, {**FACTS, "visibility": readers}).publish)
+        # The workflow gives the value of the caller, and no consent when the caller is silent.
+        self.assertIs(WORKFLOW[True]["workflow_call"]["inputs"]["public"]["default"], False)
+        step = next(step for step in WORKFLOW["jobs"]["select"]["steps"] if step.get("id") == "select")
+        self.assertEqual(step["env"]["BASELINE_PUBLIC"], "${{ inputs.public }}")
 
     def test_the_defaults_name_the_package_of_the_repository(self) -> None:
         chosen = publication.select({**INPUTS, "BASELINE_HOMES": '["/root", "/home/ubuntu"]'}, FACTS)

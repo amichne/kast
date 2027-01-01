@@ -83,6 +83,7 @@ class Failure(StrEnum):
     INPUT_REJECTED = "INPUT_REJECTED"
     LAYOUT_INVALID = "LAYOUT_INVALID"
     SECRET_FOUND = "SECRET_FOUND"
+    PUBLIC_NOT_ALLOWED = "PUBLIC_NOT_ALLOWED"
     PACKAGE_TOO_VISIBLE = "PACKAGE_TOO_VISIBLE"
     REGISTRY_FAILED = "REGISTRY_FAILED"
     DIGEST_MISMATCH = "DIGEST_MISMATCH"
@@ -255,10 +256,18 @@ def select(environment: Mapping[str, str], repository_facts: Mapping[str, object
     publish = (
         environment["GITHUB_REF"] == f"refs/heads/{branch}" and environment["GITHUB_EVENT_NAME"] in PUBLISHING_EVENTS
     )
+    readers = visibility(repository_facts, repository)
+    # GitHub gives a new package the readers of its repository. A pull request stops too, so the reason shows before the
+    # merge that would publish.
+    if readers is Visibility.PUBLIC and environment["BASELINE_PUBLIC"] != "true":
+        raise Rejection(
+            Failure.PUBLIC_NOT_ALLOWED,
+            f"{repository} is public, so everyone could read its baseline; set 'public: true' below 'with:' to allow that",
+        )
     # A run can call this workflow more than once. Each call then takes only the layouts that it produced and verifies.
     call = json.dumps([directory, image, build, sorted(item.home for item in layouts)])
     key = hashlib.sha256(call.encode()).hexdigest()[:12]
-    return Selection(image, layouts, visibility(repository_facts, repository), publish, key)
+    return Selection(image, layouts, readers, publish, key)
 
 
 class GradleModel(StrEnum):
