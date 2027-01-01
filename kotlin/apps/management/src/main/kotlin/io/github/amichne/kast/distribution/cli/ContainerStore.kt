@@ -242,6 +242,10 @@ internal class ContainerStore(
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
         captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
+    /** The caller holds the container's exclusive lease and has recorded its retirement. */
+    fun captureRetiredHostSnapshot(container: AdmittedContainer) =
+        captureRetiredHostSnapshot(this, container, seedClone.scoped(WorkspaceSeedScope.INDEX))
+
     /** Never infer a retired identity from a progress file. A repeated stop retains the original generation proof. */
     fun recordRetirement(
         container: AdmittedContainer,

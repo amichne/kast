@@ -100,16 +100,43 @@ internal fun captureStoppedHostSnapshot(
     container: AdmittedContainer,
     probe: WorkspaceSeedHostProbe,
     clone: (Path, Path) -> WorkspaceSeedClone,
+): StoppedHostCapture =
+    captureIndexStorage(store, container, clone) {
+        probe.inspect(container.runtime.home, container.state, container.home)
+    }
+
+/**
+ * After an explicit stop, the index storage refreshes the snapshot at once, so the next start does not wait for a copy
+ * of up to a gigabyte. The caller holds the container's exclusive lease, and the recorded retirement proves that the
+ * endpoint is gone. A lock that a lost Host left still prevents the capture.
+ */
+internal fun captureRetiredHostSnapshot(
+    store: ContainerStore,
+    container: AdmittedContainer,
+    clone: (Path, Path) -> WorkspaceSeedClone,
+): StoppedHostCapture =
+    captureIndexStorage(store, container, clone) {
+        when (containerFiles { admitContainerRetirement(container) }) {
+            is Refinement.Rejected -> WorkspaceSeedEndpoint.UNPROVEN
+            is Refinement.Refined -> WorkspaceSeedEndpoint.HOST_UNAVAILABLE
+        }
+    }
+
+private fun captureIndexStorage(
+    store: ContainerStore,
+    container: AdmittedContainer,
+    clone: (Path, Path) -> WorkspaceSeedClone,
+    endpoint: () -> WorkspaceSeedEndpoint,
 ): StoppedHostCapture {
     if (container.owned.dependencySharing != WorkspaceDependencySharing.SHARED) return StoppedHostCapture.NotShared
     if (containerFiles { admitSeedStorage(container, container.runtime) } is Refinement.Rejected)
         return StoppedHostCapture.NotSettled
     if (!ideStopped(container)) return StoppedHostCapture.HostNotProvenStopped
-    if (
-        probe.inspect(container.runtime.home, container.state, container.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
-    )
-        return StoppedHostCapture.HostNotProvenStopped
-    return StoppedHostCapture.Offered(WorkspaceSeedSnapshots(store).capture(container, clone))
+    return when (endpoint()) {
+        WorkspaceSeedEndpoint.UNPROVEN -> StoppedHostCapture.HostNotProvenStopped
+        WorkspaceSeedEndpoint.HOST_UNAVAILABLE ->
+            StoppedHostCapture.Offered(WorkspaceSeedSnapshots(store).capture(container, clone))
+    }
 }
 
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
