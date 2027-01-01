@@ -55,7 +55,6 @@
     <ID>InvalidPackageDeclaration:UnreadSourceFilesAuthority.kt:package support.architecture</ID>
     <ID>InvalidPackageDeclaration:VerifyDistributionTasks.kt:package support.tasks</ID>
     <ID>InvalidPackageDeclaration:WriteJavaProcessOutputTask.kt:package support.tasks</ID>
-    <ID>InvalidPackageDeclaration:WriteProcessOutputTask.kt:package support.tasks</ID>
     <ID>InvalidPackageDeclaration:cli.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:composition.gradle.kts:package kast.role</ID>
     <ID>InvalidPackageDeclaration:contract.gradle.kts:package kast.role</ID>

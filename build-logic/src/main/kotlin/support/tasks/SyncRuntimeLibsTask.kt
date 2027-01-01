@@ -104,48 +104,6 @@ abstract class SyncRuntimeLibsTask : DefaultTask() {
 }
 
 object RuntimeClasspathAssertions {
-    fun entriesMatchingAnyPrefix(
-        classpathEntries: List<String>,
-        jarPrefixes: List<String>,
-    ): List<String> = classpathEntries.filter { entry ->
-        jarPrefixes.any(entry::startsWith)
-    }
-
-    fun missingJarPrefixes(
-        classpathEntries: List<String>,
-        requiredJarPrefixes: List<String>,
-    ): List<String> = requiredJarPrefixes.filterNot { prefix ->
-        classpathEntries.any { entry -> entry.startsWith(prefix) }
-    }
-
-    fun entriesContainingJarEntry(
-        runtimeLibsDirectory: Path,
-        classpathEntries: List<String>,
-        jarEntry: String,
-    ): List<String> = classpathEntries
-        .asSequence()
-        .filter(String::isNotBlank)
-        .filter { entry -> entry.endsWith(".jar") }
-        .filter { entry ->
-            val jarPath = runtimeLibsDirectory.resolve(entry)
-            Files.isRegularFile(jarPath) && jarContainsEntry(jarPath, jarEntry)
-        }
-        .toList()
-
-    fun entriesContainingAnyJarEntry(
-        runtimeLibsDirectory: Path,
-        classpathEntries: List<String>,
-        jarEntries: List<String>,
-    ): List<String> = classpathEntries
-        .asSequence()
-        .filter(String::isNotBlank)
-        .filter { entry -> entry.endsWith(".jar") }
-        .filter { entry ->
-            val jarPath = runtimeLibsDirectory.resolve(entry)
-            Files.isRegularFile(jarPath) && jarContainsAnyEntry(jarPath, jarEntries)
-        }
-        .toList()
-
     fun missingRequiredClassEntries(
         runtimeLibsDirectory: Path,
         classpathEntries: List<String>,
@@ -175,34 +133,6 @@ object RuntimeClasspathAssertions {
         ZipFile(jarPath.toFile()).use { archive ->
             archive.getEntry(entryName) != null
         }
-
-    private fun jarContainsAnyEntry(
-        jarPath: Path,
-        entryNames: List<String>,
-    ): Boolean =
-        ZipFile(jarPath.toFile()).use { archive ->
-            entryNames.any { entryName -> archive.getEntry(entryName) != null }
-        }
-
-    fun filesWithAnySuffix(
-        directory: Path,
-        suffixes: List<String>,
-    ): List<String> {
-        if (suffixes.isEmpty() || !Files.isDirectory(directory)) {
-            return emptyList()
-        }
-
-        return Files.walk(directory).use { paths ->
-            paths
-                .filter(Files::isRegularFile)
-                .filter { path -> suffixes.any { suffix -> path.name.endsWith(suffix) } }
-                .map { path ->
-                    directory.relativize(path).joinToString("/")
-                }
-                .sorted()
-                .toList()
-        }
-    }
 }
 
 private fun copyIfChanged(
