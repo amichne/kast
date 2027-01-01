@@ -10,7 +10,7 @@ internal value class SubmodulePath private constructor(val value: String) {
      * it does not take the repository around it.
      */
     val inside: List<String>
-        get() = listOf("-C", value, OWN_GIT_DATA)
+        get() = listOf("-C", value, "--git-dir=.git")
 
     /** The path from the workspace root of a [file] of this submodule. */
     fun file(file: String): String = "$value/$file"
@@ -19,10 +19,8 @@ internal value class SubmodulePath private constructor(val value: String) {
     fun within(outer: SubmodulePath): SubmodulePath = SubmodulePath(outer.file(value))
 
     companion object {
-        private const val OWN_GIT_DATA = "--git-dir=.git"
-
-        /** Whether git runs with [arguments] in a submodule. */
-        fun isInside(arguments: List<String>): Boolean = arguments.getOrNull(2) == OWN_GIT_DATA
+        /** Whether git runs with [arguments] in a submodule. Every other run is in the workspace root. */
+        fun isInside(arguments: List<String>): Boolean = arguments.firstOrNull() == "-C"
 
         /** The submodule of one index entry of `git ls-files --stage`, or null when the entry is no submodule. */
         fun staged(entry: String): StagedSubmodule? =
@@ -111,7 +109,7 @@ private class AffectedCheckout(
             is Refinement.Rejected ->
                 AffectedSubmodules(
                     listOf(HeldSubmodule(path, SubmoduleIndex.UNREAD)),
-                    listOf(path).filterNot { moved == null && isAbsent(submodule) },
+                    listOf(path).filterNot { moved == null && holdsNoSource(path) },
                 )
             is Refinement.Refined -> {
                 // Without the submodule on both sides, no base exists: its source is new.
@@ -128,11 +126,16 @@ private class AffectedCheckout(
     }
 
     /**
-     * Whether git leaves the directory of a [submodule] that it cannot read empty. Git fails here when the submodule
-     * has Git data that it cannot use, such as a `.git` file with a path of another machine: its source is unknown.
+     * Whether the directory of the submodule at [path], which has no Git data of its own, holds no source, as git
+     * leaves it without a checkout. The repository around it then answers, and exits 1. Git fails when the Git data is
+     * there and leads nowhere, such as to a path of another machine.
      */
-    private fun isAbsent(submodule: StagedSubmodule): Boolean =
-        git.run(options + contentArguments(submodule)).proves(::changedEntries) { it.isEmpty() }
+    private fun holdsNoSource(path: SubmodulePath): Boolean =
+        when (val run = git.run(sourceArguments(path))) {
+            AffectedGitRun.Unavailable,
+            AffectedGitRun.OverLimit -> false
+            is AffectedGitRun.Exited -> run.status == 1
+        }
 
     /** Whether only other files, such as resources, differ. The submodules below this one answer for themselves. */
     private fun keepsSource(entries: Refinement<List<ChangedEntry>, AffectedRefusalReason>): Boolean =
@@ -188,13 +191,13 @@ private fun changedEntries(output: ByteArray): Refinement<List<ChangedEntry>, Af
     }
 
 /** The changes since [commit]. Of a submodule, only another commit counts, whatever the configuration hides. */
-internal fun changedEntryArguments(commit: String): List<String> = rawDiff + listOf("--ignore-submodules=dirty", commit)
+internal fun changedEntryArguments(commit: String): List<String> =
+    listOf("diff", "--raw", "--no-abbrev", "-z", "--no-ext-diff", "--no-renames", "--relative") +
+        listOf("--ignore-submodules=dirty", commit)
 
-/** The change of [submodule] since the commit in the index, with its content. Git fails when it cannot read it. */
-internal fun contentArguments(submodule: StagedSubmodule): List<String> =
-    rawDiff + listOf("--ignore-submodules=none", "--", ":(literal)${submodule.path.value}")
-
-private val rawDiff = listOf("diff", "--raw", "--no-abbrev", "-z", "--no-ext-diff", "--no-renames", "--relative")
+/** Lists the source files in the directory of the submodule at [path], and exits 1 when it holds none. */
+internal fun sourceArguments(path: SubmodulePath): List<String> =
+    listOf("-C", path.value, "grep", "-l", "-z", "--untracked", "--no-color", "-e", "") + sourcePatterns
 
 /** The mode that git gives a submodule, both in the index and in a tree. */
 private const val GITLINK = "160000"

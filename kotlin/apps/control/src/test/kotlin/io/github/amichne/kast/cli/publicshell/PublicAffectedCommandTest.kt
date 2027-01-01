@@ -141,7 +141,8 @@ class PublicAffectedCommandTest {
     fun `installed git names each submodule that it holds and each whose source differs from the base`(
         @TempDir root: Path
     ) {
-        val names = listOf("absent", "broken", "edited", "extended", "inner", "moved", "removed", "resources", "same")
+        val names =
+            listOf("absent", "broken", "copied", "edited", "extended", "inner", "moved", "removed", "resources", "same")
         val top = topWithSubmodules(root, names.map { "workspace/$it" } + "beside")
         val workspace = top.resolve("workspace")
         // Each of these settings hides a change from `git status` and from a plain `git diff` of the top repository.
@@ -150,6 +151,8 @@ class PublicAffectedCommandTest {
         runGit(workspace.resolve("moved"), "config", "submodule.nested.ignore", "all")
         runGit(workspace.resolve("extended"), "config", "status.showUntrackedFiles", "no")
         Files.writeString(workspace.resolve("broken/.git"), "gitdir: ${root.resolve("gone")}\n")
+        // A copy of the files without the Git data. Only the source itself shows that it can differ.
+        Files.delete(workspace.resolve("copied/.git"))
         Files.writeString(workspace.resolve("edited/A.kt"), "fun a() = 2\n")
         Files.writeString(workspace.resolve("extended/New.kt"), "fun new() = 1\n")
         Files.writeString(workspace.resolve("inner/nested/N.kt"), "fun n() = 2\n")
@@ -168,12 +171,13 @@ class PublicAffectedCommandTest {
         assertEquals(
             AffectedSubmodules(
                 held =
-                    listOf("absent", "broken").map { HeldSubmodule(submodule(it), SubmoduleIndex.UNREAD) } +
+                    listOf("absent", "broken", "copied").map { HeldSubmodule(submodule(it), SubmoduleIndex.UNREAD) } +
                         present
                             .flatMap { listOf(it, "$it/nested") }
                             .map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
                 changed =
-                    listOf("broken", "edited", "extended", "inner/nested", "moved/nested", "removed").map(::submodule),
+                    listOf("broken", "copied", "edited", "extended", "inner/nested", "moved/nested", "removed")
+                        .map(::submodule),
             ),
             assertRefined(changes).submodules,
         )
