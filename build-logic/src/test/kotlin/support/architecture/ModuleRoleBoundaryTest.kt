@@ -31,7 +31,6 @@ class ModuleRoleBoundaryTest {
         val expectedPlugins = mapOf(
             ModuleRole.KERNEL to "kast.role.kernel",
             ModuleRole.CONTRACT to "kast.role.contract",
-            ModuleRole.SPI to "kast.role.spi",
             ModuleRole.SERVICE to "kast.role.service",
             ModuleRole.IDE_READ_ONLY to "kast.role.ide-read-only",
             ModuleRole.IDE_HOST to "kast.role.ide-host",
@@ -48,7 +47,6 @@ class ModuleRoleBoundaryTest {
             ModuleRole.COMPOSITION to "kast.role.composition",
             ModuleRole.COORDINATOR to "kast.role.coordinator",
             ModuleRole.CLI to "kast.role.cli",
-            ModuleRole.INDEXER_HOST to "kast.role.indexer-host",
         )
 
         assertEquals(expectedPlugins.keys, ModuleRole.entries.toSet())
