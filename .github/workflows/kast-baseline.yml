@@ -5,14 +5,7 @@ name: Kast baseline
 # Pull requests never start it: the producer runs the build of the repository and needs a commit of main.
 on:
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/kast-baseline.yml
-      - kast-baseline.json
-      - '**/*.gradle.kts'
-      - gradle/**
-      - gradle.properties
-  workflow_dispatch:
+    branches: [experiment/kast-baseline-1.1.0]
 
 permissions: {}
 
