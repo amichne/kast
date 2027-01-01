@@ -61,6 +61,8 @@ type product struct {
 	used bool
 	// users are the processes that this checkout may not stop.
 	users []wire.BaselineUser
+	// scopes are the parts of the machine whose users a replacement asked for.
+	scopes []string
 	// retired are the workspaces that made place for another index, and saved is the donor of the saved index.
 	retired    []string
 	imported   string
@@ -95,15 +97,14 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 		}
 		return json.Marshal(answer)
 	case "vacate":
+		p.scopes = append(p.scopes, arguments[3])
 		return json.Marshal(wire.BaselineVacancy{SchemaVersion: 1, Users: some(p.users)})
 	case "retire":
 		p.retired = append(p.retired, arguments[1])
 		p.workspace.Prepared = false
 		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
 	case "discard":
-		if p.saved != arguments[2] {
-			p.saved, p.workspace.Seedable = "", false
-		}
+		p.saved, p.workspace.Seedable = "", false
 		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
 	case "import":
 		p.imports++

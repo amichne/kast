@@ -306,6 +306,22 @@ func TestAProjectThatUsesTheGradleHomeRefusesTheReplacementByName(t *testing.T) 
 	u.requireFiles(t, held())
 }
 
+// Another project has the files of Gradle open, and never the index of this checkout.
+func TestAChangeOfTheIndexAloneAsksOnlyForThisCheckout(t *testing.T) {
+	u := newUsed(t)
+	reference, _ := u.publish(t, "another index", oldBaseline())
+	u.mustReplace(t, reference)
+	if !slices.Equal(u.product.scopes, []string{"workspace", "workspace"}) || len(u.product.retired) != 1 {
+		t.Errorf("the product was asked for %v and retired %v", u.product.scopes, u.product.retired)
+	}
+	u.requireFiles(t, held())
+	u.product.scopes = nil
+	u.mustReplace(t, u.next)
+	if !slices.Equal(u.product.scopes, []string{"gradle-home", "gradle-home"}) {
+		t.Errorf("the product was asked for %v", u.product.scopes)
+	}
+}
+
 // Every byte is verified before the first change, so a failure leaves the old state and its receipt.
 func TestAFailedTransferLeavesTheOldState(t *testing.T) {
 	for name, damage := range map[string]func(blob string) error{
@@ -479,7 +495,7 @@ func TestAnInterruptedReturnIsFinishedFromEachStep(t *testing.T) {
 		if err := os.RemoveAll(journal.Staging); err != nil {
 			t.Fatal(err)
 		}
-		back := u.undoing(u.store, journal)
+		back := u.undoing(u.store, journal, unknownIndex)
 		if done > len(back) {
 			return
 		}
@@ -584,6 +600,7 @@ func TestWhatAppearsDuringTheDownloadRefusesTheReplacement(t *testing.T) {
 // The product reads the index before anything moves, so a rejection leaves the old state.
 func TestARejectedIndexLeavesTheOldState(t *testing.T) {
 	u := newUsed(t)
+	saved := u.product.saved
 	u.product.importing = func() wire.BaselineImport {
 		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeRejected, Detail: "RUNTIME_MISMATCH"}
 	}
@@ -594,6 +611,9 @@ func TestARejectedIndexLeavesTheOldState(t *testing.T) {
 	}
 	u.requireFiles(t, held())
 	u.requireSettled(t)
+	if u.product.saved != saved || len(u.product.retired) != 0 {
+		t.Errorf("the saved index is from %q, and the product retired %v", u.product.saved, u.product.retired)
+	}
 	if result := u.must(t, wire.BaselineModeRequired); result.plan.Observation != wire.BaselineObservationAlreadyRestored {
 		t.Errorf("the old baseline is %+v", result.plan)
 	}

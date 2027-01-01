@@ -296,8 +296,13 @@ internal object GradleHomeLayout {
             BaselineComponentKind.WORKSPACE_INDEX -> null
         }
 
-    fun occupied(gradleHome: Path, gradle: GradleWrapper.Declared): Set<Path> =
-        BaselineComponentKind.entries
+    /** The targets that exist, except those that a replacement of each [free] kind releases. */
+    fun occupied(
+        gradleHome: Path,
+        gradle: GradleWrapper.Declared,
+        free: Set<BaselineComponentKind> = emptySet(),
+    ): Set<Path> =
+        (BaselineComponentKind.entries - free)
             .mapNotNull { path(it, gradle) }
             .map(gradleHome::resolve)
             .filter { Files.exists(it, NOFOLLOW_LINKS) }

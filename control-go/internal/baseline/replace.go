@@ -113,16 +113,22 @@ func inspect(ctx context.Context, home string, kind wire.BaselineComponentKind, 
 }
 
 // users are the processes that a replacement must not disturb. With "stop", the product first stops the idle ones of
-// this checkout. A change that moves no file of Gradle disturbs nobody else.
+// this checkout, and it proves that the workspace can be removed. A change that moves no file of Gradle disturbs nobody
+// else.
 func (i *invocation) users(ctx context.Context, seen observation, workspace wire.BaselineWorkspace, request string) (
 	[]wire.BaselineUser, error) {
-	if !slices.ContainsFunc(seen.moving(), func(candidate wire.BaselineCandidate) bool {
-		return candidate.Blob.Kind != wire.BaselineComponentKindWorkspaceIndex
-	}) {
+	moving := seen.moving()
+	if len(moving) == 0 {
 		return []wire.BaselineUser{}, nil
 	}
+	scope := "workspace"
+	if slices.ContainsFunc(moving, func(candidate wire.BaselineCandidate) bool {
+		return candidate.Blob.Kind != wire.BaselineComponentKindWorkspaceIndex
+	}) {
+		scope = "gradle-home"
+	}
 	var vacancy wire.BaselineVacancy
-	err := i.ask(ctx, &vacancy, "vacate", workspace.Root, request)
+	err := i.ask(ctx, &vacancy, "vacate", workspace.Root, request, scope)
 	return some(vacancy.Users), err
 }
 
@@ -333,13 +339,13 @@ func wrapped(err error) error {
 }
 
 // change runs a replacement. The caller holds the lock and the journal is durable. An index that the product rejects
-// returns the machine to its old state.
+// returns the machine to its old state, and the saved index is still the old one then.
 func (i *invocation) change(ctx context.Context, s store, journal wire.BaselineJournal, root string) (
 	receipt wire.BaselineReceipt, err error) {
 	err = run(ctx, i.replacing(s, journal, root, &receipt))
 	var rejected *spoiled
 	if errors.As(err, &rejected) {
-		if undone := run(ctx, i.undoing(s, journal)); undone != nil {
+		if undone := run(ctx, i.undoing(s, journal, oldIndex)); undone != nil {
 			return receipt, undone
 		}
 	}
@@ -405,9 +411,19 @@ func (i *invocation) releasing(s store, journal wire.BaselineJournal, carry bool
 	}})
 }
 
+// savedIndexAfter says what a return finds in the place of the saved index.
+type savedIndexAfter int
+
+const (
+	// oldIndex: the product refused the new index, and it writes a saved index in one step.
+	oldIndex savedIndexAfter = iota
+	// unknownIndex: an earlier process can have imported the new index. The old receipt does not describe that one.
+	unknownIndex
+)
+
 // undoing are the steps that return to the old state. They are possible until the receipt is durable, and the old
 // receipt still describes the result. The workspace of the checkout is created again from a saved index or without one.
-func (i *invocation) undoing(s store, journal wire.BaselineJournal) []step {
+func (i *invocation) undoing(s store, journal wire.BaselineJournal, saved savedIndexAfter) []step {
 	steps := []step{{"the record of the return", func(context.Context) error {
 		action := wire.BaselineJournalActionUndo
 		returning := journal
@@ -418,14 +434,10 @@ func (i *invocation) undoing(s store, journal wire.BaselineJournal) []step {
 		e := exchangeOf(journal, move)
 		steps = append(steps, step{"the return of " + string(e.kind), e.giveBack})
 	}
-	if len(journal.Index) > 0 {
+	if len(journal.Index) > 0 && saved == unknownIndex {
 		steps = append(steps, step{"the removal of the new index", func(ctx context.Context) error {
-			receipt, _, err := s.receipt()
-			if err != nil {
-				return err
-			}
 			var retirement wire.BaselineRetirement
-			if err := i.ask(ctx, &retirement, "discard", i.directory, receipt.Donor); err != nil {
+			if err := i.ask(ctx, &retirement, "discard", i.directory); err != nil {
 				return err
 			}
 			return settledRetirement(retirement)
@@ -524,5 +536,5 @@ func (i *invocation) resume(ctx context.Context, s store, journal wire.BaselineJ
 		return err
 	}
 	i.log("the interrupted change to %s cannot be finished; returning to the old state", journal.Receipt.Digest)
-	return run(ctx, i.undoing(s, journal))
+	return run(ctx, i.undoing(s, journal, unknownIndex))
 }

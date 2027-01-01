@@ -4,6 +4,7 @@ import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VER
 import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessment
 import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessmentOutcome
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBuildInputs
+import io.github.amichne.kast.distribution.contract.baseline.BaselineComponentKind
 import io.github.amichne.kast.distribution.contract.baseline.BaselineImport
 import io.github.amichne.kast.distribution.contract.baseline.BaselineImportOutcome
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
@@ -23,8 +24,8 @@ import kotlinx.serialization.SerializationException
 
 /**
  * The private requests that the Go Control makes while it plans, restores or produces a baseline. Each writes one JSON
- * document, and only `import` changes the store. Go moves the bytes; every fact and decision about compatibility comes
- * from here.
+ * document. `import`, `vacate`, `retire` and `discard` change the store. Go moves the bytes of a baseline; every fact
+ * and decision about compatibility comes from here.
  */
 internal fun executeInternalBaseline(arguments: List<String>, environment: Map<String, String>) {
     val answer =
@@ -37,64 +38,20 @@ internal fun executeInternalBaseline(arguments: List<String>, environment: Map<S
     println(answer)
 }
 
-internal sealed interface BaselineRequest {
-    val workspace: Path
-
-    /** Which paths, platform and Gradle does this checkout have? */
-    data class Describe(override val workspace: Path) : BaselineRequest
-
-    /** Which components of the manifest in [document] fit? */
-    data class Assess(override val workspace: Path, val document: Path) : BaselineRequest
-
-    /** What is the manifest for the packed components in [document]? */
-    data class Compose(override val workspace: Path, val document: Path) : BaselineRequest
-
-    /** Install the index archive [document], which expands to [expandedBytes], for new workspaces. */
-    data class Import(override val workspace: Path, val document: Path, val expandedBytes: Long) : BaselineRequest
-
-    /** What did IntelliJ index again in this checkout's workspace? */
-    data class Indexing(override val workspace: Path) : BaselineRequest
-
-    companion object {
-        fun parse(arguments: List<String>): BaselineRequest {
-            val operands = arguments.drop(2).iterator()
-            fun next(): String = if (operands.hasNext()) operands.next() else throw invalid
-            val request =
-                when (arguments.getOrNull(1)) {
-                    "describe" -> Describe(path(next()))
-                    "indexing" -> Indexing(path(next()))
-                    "assess" -> Assess(path(next()), path(next()))
-                    "compose" -> Compose(path(next()), path(next()))
-                    "import" -> Import(path(next()), path(next()), size(next()))
-                    else -> throw invalid
-                }
-            return if (operands.hasNext()) throw invalid else request
-        }
-
-        private val invalid
-            get() = ManagementRejected("baseline-protocol", "invalid request")
-
-        private fun size(argument: String): Long =
-            argument.toLongOrNull()?.takeIf { it >= 0 } ?: throw ManagementRejected("baseline-protocol", "invalid size")
-
-        private fun path(argument: String): Path =
-            when (val admitted = absoluteNormalPath(argument)) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> throw ManagementRejected("baseline-protocol", "invalid path")
-            }
-    }
-}
-
 private fun answerBaseline(request: BaselineRequest, environment: Map<String, String>): String {
     val installation = baselineInstallation(request.workspace, environment)
+    fun shutdown(container: AdmittedContainer) = shutdownContainerHost(container, environment, OwnedChildSession())
     return when (request) {
         is BaselineRequest.Describe -> managementJson.encodeToString(installation.describe())
         is BaselineRequest.Assess ->
-            managementJson.encodeToString(installation.assess(boundedDocument(request.document)))
+            managementJson.encodeToString(installation.assess(boundedDocument(request.document), request.free))
         is BaselineRequest.Compose ->
             managementJson.encodeToString(installation.compose(boundedDocument(request.document)))
         is BaselineRequest.Import -> managementJson.encodeToString(installation.install(request))
         is BaselineRequest.Indexing -> managementJson.encodeToString(installation.indexing())
+        is BaselineRequest.Vacate -> managementJson.encodeToString(installation.vacate(request, ::shutdown))
+        is BaselineRequest.Retire -> managementJson.encodeToString(installation.retire(::shutdown))
+        is BaselineRequest.Discard -> managementJson.encodeToString(installation.discard())
     }
 }
 
@@ -276,7 +233,11 @@ internal fun committedSeeding(
     key: String,
 ): Refinement<BaselineSeeding, ContainerFailure> = withContainerLock(store.root) { baselineSeeding(store, root, key) }
 
-internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
+/** A kind in [free] has its target and its saved index released first, so nothing on this machine occupies it. */
+internal fun BaselineInstallation.assess(
+    document: String,
+    free: Set<BaselineComponentKind> = emptySet(),
+): BaselineAssessment =
     when (val admitted = admitBaseline(document)) {
         is Refinement.Rejected -> unassessed(admitted.failure)
         is Refinement.Refined -> {
@@ -286,8 +247,8 @@ internal fun BaselineInstallation.assess(document: String): BaselineAssessment =
                     index = target,
                     gradle = gradle,
                     buildInputs = buildInputDigest(root),
-                    occupied = GradleHomeLayout.occupied(target.gradleHome, baseline.gradle),
-                    seeding = seeding(),
+                    occupied = GradleHomeLayout.occupied(target.gradleHome, baseline.gradle, free),
+                    seeding = if (BaselineComponentKind.WORKSPACE_INDEX in free) BaselineSeeding.OPEN else seeding(),
                 )
             BaselineAssessment(
                 schemaVersion = BASELINE_SCHEMA_VERSION,
@@ -338,7 +299,7 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
         snapshots().holds(snapshotKey(), source) ->
             importAnswer(BaselineImportOutcome.INSTALLED, "INSTALLED", source.donor)
         else ->
-            when (val seeding = committedSeeding(store, root, snapshotKey())) {
+            when (val seeding = importSeeding(request.existing)) {
                 is Refinement.Rejected -> importAnswer(BaselineImportOutcome.BUSY, seeding.failure.name)
                 is Refinement.Refined ->
                     when (seeding.value) {
@@ -352,13 +313,22 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
                                     runtime = product.runtime,
                                     gradleHome = target.gradleHome,
                                     input = archive,
-                                    terms = IndexImportTerms(ExistingSnapshot.KEEP, request.expandedBytes),
+                                    terms = IndexImportTerms(request.existing, request.expandedBytes),
                                 )
                             )
                     }
             }
     }
 }
+
+/** A replacement takes the place of a saved index, and it removes the workspace of this checkout after the import. */
+private fun BaselineInstallation.importSeeding(
+    existing: ExistingSnapshot
+): Refinement<BaselineSeeding, ContainerFailure> =
+    when (existing) {
+        ExistingSnapshot.KEEP -> committedSeeding(store, root, snapshotKey())
+        ExistingSnapshot.REPLACE -> Refinement.Refined(BaselineSeeding.OPEN)
+    }
 
 private fun importAnswer(outcome: BaselineImportOutcome, detail: String, donor: String = "") =
     BaselineImport(schemaVersion = BASELINE_SCHEMA_VERSION, outcome = outcome, donor = donor, detail = detail)

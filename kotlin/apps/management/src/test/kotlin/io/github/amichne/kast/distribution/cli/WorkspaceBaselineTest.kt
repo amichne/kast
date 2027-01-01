@@ -105,6 +105,8 @@ class WorkspaceBaselineTest {
         Files.createDirectories(home.resolve("caches/modules-2"))
         val modules = Path.of("$STORE/shared/gradle/caches/modules-2")
         assertEquals(setOf(home.resolve("caches/modules-2")), GradleHomeLayout.occupied(home, baseline().gradle))
+        val released = setOf(BaselineComponentKind.GRADLE_MODULES)
+        assertEquals(emptySet<Path>(), GradleHomeLayout.occupied(home, baseline().gradle, released))
         assertEquals(
             mapOf(
                 BaselineComponentKind.GRADLE_MODULES to setOf(BaselineMismatch.TARGET_OCCUPIED),
