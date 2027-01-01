@@ -8,6 +8,7 @@ from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[3] / "config/unused/unused"
 
@@ -49,6 +50,26 @@ class UnusedTest(unittest.TestCase):
     def test_recursion_alone_does_not_keep_a_declaration(self) -> None:
         self.assertEqual(
             {"recursive": ("UNUSED", 1)}, self.states(self.proof("recursive", range(1, 9), ("a/src/main/A.kt", 5)))
+        )
+
+    def test_a_cycle_that_nothing_enters_is_one_wave_with_the_helpers_below_it(self) -> None:
+        states = self.states(
+            self.proof("ping", range(1, 5), ("a/src/main/A.kt", 12)),
+            self.proof("pong", range(10, 15), ("a/src/main/A.kt", 2)),
+            self.proof("helper", range(20, 25), ("a/src/main/A.kt", 13)),
+            self.proof("entered", range(30, 35), ("a/src/main/A.kt", 42), ("a/src/main/B.kt", 3)),
+            self.proof("back", range(40, 45), ("a/src/main/A.kt", 32)),
+        )
+
+        self.assertEqual(
+            {
+                "ping": ("UNUSED", 1),
+                "pong": ("UNUSED", 1),
+                "helper": ("UNUSED", 1),
+                "entered": ("USED", 0),
+                "back": ("USED", 0),
+            },
+            states,
         )
 
     def test_test_source_makes_a_separate_state_for_the_whole_tree(self) -> None:
@@ -101,6 +122,16 @@ class UnusedTest(unittest.TestCase):
 
         self.assertEqual({"Main", "Port", "Used"}, live_classes)
         self.assertEqual({"Main.main", "Port.run", "Used.run"}, {f"{member.owner}.{member.name}" for member in live})
+
+    def test_a_file_of_dead_top_level_functions_gives_its_functions(self) -> None:
+        member = self.unused.Member("io/github/amichne/kast/AKt", "dead", "()V")
+        method = self.unused.Method(member, 1, 3, frozenset(), frozenset())
+        facade = self.unused.ClassFile(member.owner, ("java/lang/Object",), (method,), frozenset(), "A.kt", "kotlin/a")
+        file = "kotlin/a/src/main/kotlin/A.kt"
+        with patch.object(self.unused, "text_of", lambda _: "package a\n\nfun dead() {}\n"):
+            found = self.unused.candidates({member.owner: facade}, [file])
+
+        self.assertEqual([self.unused.Declaration(file, 3, "dead")], found)
 
     def test_a_switch_with_a_negative_bound_keeps_the_instruction_boundaries(self) -> None:
         # tableswitch at 0, padding to 4, default, low=-1, high=0, two offsets, then return.

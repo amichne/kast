@@ -20,7 +20,7 @@ The mark over class files is fast and sees dead cycles, but it does not see inli
 
 | State | Meaning | Action |
 | --- | --- | --- |
-| `UNUSED` | Each use is in an unused declaration. Wave 2 and later are only used by earlier waves. | Remove the whole tree, then compile. |
+| `UNUSED` | Each use is in an unused declaration. A later wave is only used by earlier waves, or by itself in a cycle. | Remove the whole tree, then compile. |
 | `TEST_ONLY` | Production code does not use it, and a test does. | Decide first: it is a test seam, or a dead feature with its tests. |
 | `UNDECIDED` | Kast gave no complete answer. | Ask `kast uses` and read its gaps. |
 
