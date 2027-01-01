@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "releaseTag": "v1.0.2",
-  "runId": 52197097693,
+  "releaseTag": "v1.1.0",
+  "runId": 53065326286,
   "runAttempt": 1,
-  "revision": "24af03e41672f0f108771fa6446679e3b8b4d2f8",
-  "recordSha256": "09aea2dcfad4f0f8ac9eb930c73b5cc2aab6e535839427e474e15ca27ea5c042",
+  "revision": "b053f7bfae4f61ce69a77214b176031d918bc261",
+  "recordSha256": "09d2a98b8419300ec6696211024580a67d0d451346bad16c66d03ca8cc09d728",
   "platformBuild": "263.8311.190"
 }
