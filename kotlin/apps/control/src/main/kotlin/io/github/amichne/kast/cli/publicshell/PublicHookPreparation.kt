@@ -24,9 +24,14 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Starts background preparation only where an earlier query trusted the root or its worktree's checkout. */
-internal fun startEagerPreparation(root: CanonicalRoot): HookEagerPreparation =
-    eagerPreparation(InstalledClientBinding.current(System.getenv()), root)
+/** The binding is read only when a hook asks, because an explicit wait never does. */
+internal fun installedSessionPreparation(): SessionPreparation {
+    val environment = System.getenv()
+    return SessionPreparation(
+        trust = { root -> sessionTrust(InstalledClientBinding.current(environment), root) },
+        start = { root -> eagerPreparation(InstalledClientBinding.current(environment), root) },
+    )
+}
 
 internal fun prepareInstalledHook(
     root: CanonicalRoot,

@@ -86,7 +86,10 @@ sealed interface CanonicalRootsBelow {
 
     /** At least two roots, in path order. */
     data class Several(val first: CanonicalRoot, val second: CanonicalRoot, val rest: List<CanonicalRoot>) :
-        CanonicalRootsBelow
+        CanonicalRootsBelow {
+        val roots: List<CanonicalRoot>
+            get() = listOf(first, second) + rest
+    }
 
     /** The folder's entries could not be listed. */
     data object Unreadable : CanonicalRootsBelow
