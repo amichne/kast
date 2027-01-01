@@ -35,6 +35,16 @@ run = "uv run --locked --project config/knowledge python config/knowledge/spikes
 description = "Report the claims and statistics of the kept experiments: report, check, write, accept"
 run = "python3 experiments/evidence/evidence.py"
 
+[unused]
+description = "List the Kotlin declarations that production code does not reach, proven with the installed Kast: [--in DIR] [--candidates]"
+depends = ["unused:compile"]
+run = "config/unused/unused"
+
+["unused:compile"]
+extends = "fixed"
+hide = true
+run = "./gradlew classes"
+
 [json]
 extends = "fixed"
 description = "Check JSON contract syntax"
