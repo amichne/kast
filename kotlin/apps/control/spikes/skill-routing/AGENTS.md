@@ -20,20 +20,20 @@ An agent sees the description of the skill and the session text of the hook befo
 
 ## What it decides
 
-Issue 1935. Keep one skill. The findings are from 265 Claude Sonnet sessions at medium effort with Kast 0.0.6634, one session for each case and arm. They cost 29.13 USD.
+Issue 1935. Keep one skill. The findings are from 265 read-only Claude Sonnet sessions at medium effort with Kast 0.0.6634, one session for each case and arm. They cost 29.13 USD. 86 edit sessions after them cost 16.26 USD.
 
 - **The session text decides the route.** On 20 Konsist tasks, the shipped plugin loaded its skill 5 times. Five skills with the shipped text loaded one 10 times, and the four reviews gave most of that gain. When the text told the agent to load a skill, each layout loaded one in every task.
-- **No arm gave more correct answers.** On 10 KotlinPoet tasks, every arm gave 10 exact lists, also without Kast.
+- **No arm gave more correct answers.** On 10 KotlinPoet tasks, every arm gave 10 exact lists, also without Kast. They cost 0.79 USD (`none`), 0.58 (`one`), 0.62 (`one-trimmed`), 0.69 (`router-trimmed`) and 0.56 (`split-named`).
 - **Shorter guides cost calls.** Kast refused an argument in 4 of 111 sessions with the shipped skill, and in 23 of 136 with the guides. The guides do not list the values of a flag. The replay gives each form.
-- **Migrations do not separate the arms.** `edits.py` asks for a new function beside an old one and for each call of the old one to move. In a screen with 48 to 258 calls among more calls with the same name, agents got 4 of 4 exact with the shipped plugin and 4 of 4 without Kast. The compiler guides both.
+- **On edits, the shipped plugin is the cheapest arm.** 18 tasks on KotlinPoet, with the rule fixed before the run: 12 migrations of 46 to 195 calls among lookalikes, and 6 tasks that mark each function that can reach a target. The split cost 11% more at the median (p = 0.06 after Holm) and took 48% more time.
+- **A deprecation warning misses calls.** Two sessions without Kast found callers that way. Kotlin gives no warning below `@Suppress("DEPRECATION")`, so they missed 1 and 7 calls and reported a complete change. At level `ERROR`, the compiler gave all 18 main-source calls of the second case.
 
-| KotlinPoet arm | Skill loaded | Direct command | Exact | USD |
+| Edit arm, 18 tasks | Skill loaded | Exact | Median USD | Median seconds |
 | --- | ---: | ---: | ---: | ---: |
-| `none` | 0 | 0 | 10 | 0.79 |
-| `one` (shipped) | 1 | 3 | 10 | 0.58 |
-| `one-trimmed` | 10 | 7 | 10 | 0.62 |
-| `router-trimmed` | 10 | 9 | 10 | 0.69 |
-| `split-named` | 10 | 10 | 10 | 0.56 |
+| `none` | 0 | 16 | 0.225 | 95 |
+| `one` (shipped) | 9 | 18 | 0.131 | 53 |
+| `one-trimmed` | 18 | 18 | 0.166 | 68 |
+| `split-named` | 18 | 18 | 0.164 | 94 |
 
 The first grading called one `split-named` list wrong. It names a line of `test-processor`, which the question does not exclude, so the key now permits that line. No KotlinPoet control ran Kast.
 
@@ -49,8 +49,8 @@ sed -i.old 's/^  public fun isEmpty(): Boolean = formatParts.isEmpty()/  public 
 rm $f.old; git commit -am 'Treat blank parts as empty'; kast find CodeWriter
 ```
 
-`sessions.py` starts the paid sessions of the table, for about 4 USD. Its first lines name the three steps. The grades also need the compiled main classes of `kotlinpoet`, `interop/ksp` and `interop/kotlin-metadata`.
+`sessions.py` starts the paid sessions of the table, for about 4 USD. `edits.py` runs the migrations. The first lines of each name the steps. The code of the reach tasks is not here. The grades also need the compiled main classes of `kotlinpoet`, `interop/ksp` and `interop/kotlin-metadata`.
 
 ## Continue when
 
-A set of tasks exists that agents solve only part of the time. Then compare `one`, `one-trimmed` and `split-named` on correct results, with real edits that must compile.
+Another model or host loads the skill too seldom and then gives wrong answers. Sonnet loaded it for each reach task without a new session text.
