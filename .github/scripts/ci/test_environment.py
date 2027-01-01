@@ -163,6 +163,21 @@ esac""",
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("TOOL_MISMATCH: mint", result.stderr)
 
+    def test_a_task_runner_with_other_bytes_is_never_installed(self) -> None:
+        shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
+        commands = self.home / "bin"
+        self.command(commands / "dpkg-query", "echo 'install ok installed'")
+        self.command(commands / "uname", "echo Linux x86_64")
+        self.command(commands / "docker", "exit 0")
+        for served, reason in (("echo changed > $5", "MISE_REJECTED"), ("exit 22", "MISE_UNAVAILABLE")):
+            with self.subTest(reason=reason):
+                self.command(commands / "curl", f'echo "${{!#}}" >> "$HOME/calls"; {served}')
+                result = self.invoke("config/cloud-session/environment", "tools")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(reason, result.stderr)
+                self.assertFalse((self.links / "mise").exists())
+        self.assertRegex(self.calls.read_text(), "^https://registry.npmjs.org/@jdxcode/mise-linux-x64/-/")
+
     def test_reusing_the_image_needs_no_installer_or_daemon_restart(self) -> None:
         sibling = self.prepare_matching_worktree()
         commands = self.home / "bin"
