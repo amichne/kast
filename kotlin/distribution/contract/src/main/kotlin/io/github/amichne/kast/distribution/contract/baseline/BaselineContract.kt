@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.contract.baseline
 
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -309,6 +310,10 @@ data class BaselineIndexing(
     val queued: List<String>,
     /** Providers of a class that Kast does not know. Their work can be anything, so it is never accepted. */
     val unknown: List<String>,
+    /** What the Host first decided about the Gradle model, in order. An import gives no decision. */
+    val modelReuse: List<ManagedImportReuse>,
+    /** The names of [UncomparedNames][io.github.amichne.kast.distribution.contract.gradle.UncomparedNames]. */
+    val uncompared: List<String>,
 )
 
 /** The result of `kast baseline produce --json`. */

@@ -18,6 +18,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.distribution.contract.gradle.ImportedLibrary
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -355,7 +356,7 @@ internal suspend fun admitManagedImportReuse(
     // A change from here on stays pending, so no file may be listed or read for the comparison before this line.
     val comparison = endpoint.lifecycleModelInputComparison()
     val reuse = managedGradleImportReuse(project, root, gradleHome)
-    Logger.getInstance(IdeLifecycleNative::class.java).info("kast_managed_import_reuse outcome=$reuse")
+    Logger.getInstance(IdeLifecycleNative::class.java).info(reuse.event)
     if (reuse == ManagedImportReuse.CURRENT) adoptArchivedModel(project)
     if (reuse == ManagedImportReuse.CURRENT && comparison is Refinement.Refined) comparison.value.matched()
     return reuse

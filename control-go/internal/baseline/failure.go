@@ -17,6 +17,7 @@ const (
 	// BaselineRefused is a decision about the baseline. The detail begins with its observation.
 	BaselineRefused Failure = "BASELINE_REFUSED"
 	IndexNotUsed    Failure = "INDEX_NOT_USED"
+	ModelNotUsed    Failure = "MODEL_NOT_USED"
 	StoreBusy       Failure = "STORE_BUSY"
 	StoreUnwritable Failure = "STORE_UNWRITABLE"
 	ProductRefused  Failure = "PRODUCT_REFUSED"

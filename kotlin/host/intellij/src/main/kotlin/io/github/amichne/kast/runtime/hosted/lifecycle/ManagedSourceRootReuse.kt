@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
+import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.intellij.IntellijUnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot

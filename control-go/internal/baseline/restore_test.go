@@ -51,6 +51,7 @@ type product struct {
 	importing             func() wire.BaselineImport
 	imports, wrongImports int
 	importedFor           []string
+	modelReuse            []wire.ManagedImportReuse
 }
 
 func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
@@ -82,7 +83,8 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 		return json.Marshal(answer)
 	case "indexing":
 		scan := wire.BaselineScan{Providers: 1, Scanned: 9}
-		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan})
+		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan,
+			ModelReuse: p.modelReuse, Uncompared: []string{".gradle", "__pycache__", "build"}})
 	default:
 		return nil, errors.New("unexpected request " + arguments[0])
 	}
