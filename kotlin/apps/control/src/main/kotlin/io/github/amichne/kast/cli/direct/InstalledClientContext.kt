@@ -192,15 +192,6 @@ internal class InstalledClientContext private constructor(val binding: Installed
                 is Refinement.Refined -> verify(located.value)
             }
 
-        fun admit(
-            payload: Path,
-            environment: Map<String, String>,
-        ): Refinement<InstalledClientContext, ClientInstallationFailure> =
-            when (val located = InstalledClientBinding.locate(payload, environment)) {
-                is Refinement.Rejected -> located
-                is Refinement.Refined -> verify(located.value)
-            }
-
         /** Hashes the complete bound payload; the captured revision must still hold afterward. */
         fun verify(binding: InstalledClientBinding): Refinement<InstalledClientContext, ClientInstallationFailure> =
             try {

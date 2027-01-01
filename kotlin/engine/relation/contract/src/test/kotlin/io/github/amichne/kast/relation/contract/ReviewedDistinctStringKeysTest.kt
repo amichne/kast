@@ -189,7 +189,7 @@ class ReviewedDistinctStringKeysTest {
                     listOf(transfer),
                 )
                 .flowRefined()
-        val shared = step.shareCallableEvidence(listOf(step))
+        val shared = step.shareCallableEvidence(ValueFlowProofSharing(listOf(step)))
         assertEquals(listOf(transfer), shared.reviewedTransfers)
         assertEquals(step.retainedBytes, shared.retainedBytes)
         val changed = ReviewedDistinctStringKeys.admit(f.input(listOf("a", "c")), f.key(), f.receiver).flowRefined()

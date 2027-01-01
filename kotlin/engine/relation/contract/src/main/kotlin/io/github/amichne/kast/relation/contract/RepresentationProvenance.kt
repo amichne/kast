@@ -285,17 +285,6 @@ class RepresentationEvidence private constructor(val site: ValueSite, val branch
             )
         }
 
-        /** Incoming compiler edges must establish arrival at the same exact branch merge site first. */
-        fun merge(
-            incoming: List<RepresentationEvidence>
-        ): Refinement<RepresentationEvidence, RepresentationPropagationFailure> {
-            if (incoming.isEmpty()) return Refinement.Rejected(RepresentationPropagationFailure.EMPTY_MERGE)
-            val site = incoming.first().site
-            if (incoming.any { it.site.identity != site.identity })
-                return Refinement.Rejected(RepresentationPropagationFailure.SITE_MISMATCH)
-            return Refinement.Refined(create(site, incoming.flatMap { it.branches }))
-        }
-
         private fun create(site: ValueSite, branches: Collection<RepresentationBranch>): RepresentationEvidence =
             RepresentationEvidence(site, Collections.unmodifiableSet(branches.toSet()))
     }

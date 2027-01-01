@@ -303,7 +303,7 @@ class HostedReadDiagnosticsTest {
         observation.count(IntellijReadCounter.NAMES_VISITED)
         observation.finish(HostedDiagnosticOutcome.Rejected(HostedQueryFailure.CANCELLED))
         assertEquals(
-            HostedReadDiagnostics.MAX_COUNT,
+            1_000_000_000L,
             receipts.single().counters.single { it.counter == IntellijReadCounter.NAMES_VISITED }.count,
         )
         assertEquals(

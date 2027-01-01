@@ -1,17 +1,16 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.managed.ManagedHeadlessAssemblyRecord
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.util.HexFormat
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
-import org.junit.jupiter.api.Assertions.assertTrue
 
-/** Archive admission fixture only: no executable Host or compiler evidence. */
+/** A published runtime generation in the layout that the installer writes. It holds no executable Host. */
 internal fun containerRuntimeFixture(
     store: ContainerStore,
     hostPayload: String = "fixture-not-a-plugin",
@@ -22,7 +21,7 @@ internal fun containerRuntimeFixture(
 ): AdmittedContainerRuntime {
     Files.createDirectories(
         store.root,
-        java.nio.file.attribute.PosixFilePermissions.asFileAttribute(containerDirectoryMode),
+        PosixFilePermissions.asFileAttribute(containerDirectoryMode),
     )
     val platform = store.platform
     val cpu = if (platform.publicName.endsWith("aarch64")) "aarch64" else "amd64"
@@ -50,20 +49,50 @@ internal fun containerRuntimeFixture(
     }
     val manifest =
         containerRuntimeManifestFixture(platform, records).copy(version = version, distributionSha256 = distribution)
-    val zip = Files.createTempFile(store.root.parent, "payload-", ".zip")
-    ZipOutputStream(Files.newOutputStream(zip)).use { output ->
-        output.putNextEntry(ZipEntry("manifest.json"))
-        output.write(containerJson.encodeToString(manifest).toByteArray())
-        output.closeEntry()
-        for ((path, bytes) in payload) {
-            output.putNextEntry(ZipEntry(path))
-            output.write(bytes)
-            output.closeEntry()
-        }
+    val root = store.publishedRuntime(manifest, payload)
+    return when (val read = AdmittedContainerRuntime.read(root, platform)) {
+        is Refinement.Refined -> read.value
+        is Refinement.Rejected -> error("Runtime fixture rejected: ${read.failure}")
     }
-    val imported = importContainerRuntime(zip, sha256(zip), store.runtimes, version, platform)
-    assertTrue(imported is Refinement.Refined, imported.toString())
-    return (imported as Refinement.Refined).value
+}
+
+/** The generation that holds exactly [manifest]. The same manifest always names the same generation. */
+private fun ContainerStore.publishedRuntime(manifest: RuntimeArchiveManifest, payload: Map<String, ByteArray>): Path {
+    val encoded = containerJson.encodeToString(manifest).toByteArray()
+    val key = digest(encoded)
+    val root = runtimes.resolve(key)
+    if (Files.exists(root)) return root
+    Files.createDirectories(runtimes, PosixFilePermissions.asFileAttribute(containerDirectoryMode))
+    for ((path, bytes) in payload) root.resolve(path).publish(bytes, executable = path.endsWith("/idea"))
+    root.resolve("manifest.json").publish(encoded)
+    val home = root.resolve(manifest.platform.host)
+    val assembly =
+        ManagedHeadlessAssemblyRecord(
+            schemaVersion = 1,
+            installation = home.toString(),
+            distributionSha256 = manifest.distributionSha256,
+            bootstrapSha256 = manifest.bootstrapSha256,
+            platformBuild = manifest.platformBuild,
+            kotlinPluginBuild = manifest.platformBuild + "-IJ",
+        )
+    home.resolve("kast-headless.json").publish(containerJson.encodeToString(assembly).toByteArray())
+    val receipt = ContainerRuntimeReceipt(key, digest(encoded))
+    root.resolve("runtime.json").publish(containerJson.encodeToString(receipt).toByteArray())
+    val directories = Files.walk(root).use { paths -> paths.filter { it != root && Files.isDirectory(it) }.toList() }
+    for (directory in directories) Files.setPosixFilePermissions(
+        directory,
+        PosixFilePermissions.fromString("r-x------"),
+    )
+    return root
+}
+
+private fun Path.publish(bytes: ByteArray, executable: Boolean = false) {
+    Files.createDirectories(parent)
+    Files.write(this, bytes)
+    Files.setPosixFilePermissions(
+        this,
+        PosixFilePermissions.fromString(if (executable) "r-x------" else "r--------"),
+    )
 }
 
 internal fun containerRuntimeManifestFixture(

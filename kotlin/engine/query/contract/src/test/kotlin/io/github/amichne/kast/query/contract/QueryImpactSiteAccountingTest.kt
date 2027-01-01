@@ -57,7 +57,10 @@ class QueryImpactSiteAccountingTest {
             QueryExecutionResult.Complete.create(result, QueryCoverage.Complete(QueryCount.parse(2).value())),
         )
         assertEquals(f.paths, accounting.paths)
-        assertTrue(accounting.retainedStorageBytes() > ledger(f, emptyList()).value().retainedStorageBytes())
+        assertTrue(
+            QueryImpactRetainedGraph().ledger(accounting) >
+                QueryImpactRetainedGraph().ledger(ledger(f, emptyList()).value())
+        )
     }
 
     @Test

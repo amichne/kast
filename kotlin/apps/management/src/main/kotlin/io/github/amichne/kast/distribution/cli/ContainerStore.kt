@@ -53,21 +53,6 @@ internal class ContainerStore(
             }
         }
 
-    fun create(
-        request: ContainerCommand.Create,
-        directory: Path,
-        runtime: AdmittedContainerRuntime,
-    ): Refinement<AdmittedContainer, ContainerFailure> =
-        when (val admitted = admitCreation(request, directory)) {
-            is Refinement.Rejected -> admitted
-            is Refinement.Refined -> create(admitted.value, runtime)
-        }
-
-    fun create(
-        creation: AdmittedContainerCreation,
-        runtime: AdmittedContainerRuntime,
-    ): Refinement<AdmittedContainer, ContainerFailure> = withStagedCreation(creation, runtime, ::publishCreation)
-
     fun <T> withStagedCreation(
         creation: AdmittedContainerCreation,
         runtime: AdmittedContainerRuntime,

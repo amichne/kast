@@ -55,7 +55,7 @@ class PassiveSemanticCoordinatorTest {
     @Test
     fun `running coordinator is observed beside an earlier coordinator epoch`() {
         Files.createDirectories(state.directory)
-        Files.writeString(state.epoch, "left by an earlier coordinator")
+        Files.writeString(state.directory.resolve("epoch.json"), "left by an earlier coordinator")
         publish(ready(started))
         assertEquals(Observation.verified("0.0.4808"), observeRuntime(installation) { _, _ -> reply() }.loadedVersion)
     }
@@ -69,7 +69,7 @@ class PassiveSemanticCoordinatorTest {
     @Test
     fun `an earlier coordinator epoch without a readiness record means the coordinator is not running`() {
         Files.createDirectories(state.directory)
-        Files.writeString(state.epoch, "left by an earlier coordinator")
+        Files.writeString(state.directory.resolve("epoch.json"), "left by an earlier coordinator")
         assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange())
     }
 

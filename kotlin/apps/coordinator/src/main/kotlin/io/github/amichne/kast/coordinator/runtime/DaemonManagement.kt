@@ -26,7 +26,6 @@ internal class DaemonManagement(
     private val projection: () -> io.github.amichne.kast.coordinator.ManagementRuntimeProjection? = { null },
     private val retire: (() -> DaemonRetirementAdmission)? = null,
 ) {
-    fun exchange(raw: String): String = respond(raw).text
 
     fun respond(raw: String): ManagementReply {
         val response =

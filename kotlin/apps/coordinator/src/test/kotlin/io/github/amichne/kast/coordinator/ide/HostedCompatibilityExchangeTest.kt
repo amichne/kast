@@ -1,9 +1,11 @@
 package io.github.amichne.kast.coordinator.ide
 
 import io.github.amichne.kast.coordinator.CoordinatorInstallationState
+import io.github.amichne.kast.coordinator.CoordinatorServiceGeneration
 import io.github.amichne.kast.coordinator.InstalledCoordinatorConfiguration
 import io.github.amichne.kast.coordinator.InstalledWorkspacePreparation
 import io.github.amichne.kast.coordinator.WorkspaceEnrollmentStore
+import io.github.amichne.kast.coordinator.enroll
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
@@ -100,7 +102,10 @@ class HostedCompatibilityExchangeTest {
                     ),
                 ) as Refinement.Refined)
                 .value
-        val owner = (CoordinatorInstallationState.admit(installation) as Refinement.Refined).value
+        val owner =
+            (CoordinatorInstallationState.admitSemantic(installation, CoordinatorServiceGeneration.fresh())
+                    as Refinement.Refined)
+                .value
         return InstalledWorkspacePreparation(options.userHome, options.configuration, owner.installationId.value)
     }
 

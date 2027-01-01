@@ -90,7 +90,7 @@ class IntellijUnimportedSourceRootTest {
     @Test
     fun `disk observer finds source and ignores non-source, build, hidden and excluded files`(@TempDir temp: Path) {
         val root = Files.createDirectories(temp.resolve("src/main/java"))
-        val owned = IntellijUnimportedSourceOwnership.only(root)
+        val owned = IntellijUnimportedSourceOwnership(root, setOf(root))
         val observer = disk { false }
         assertEquals(
             IntellijUnimportedSourcePresence.ABSENT,

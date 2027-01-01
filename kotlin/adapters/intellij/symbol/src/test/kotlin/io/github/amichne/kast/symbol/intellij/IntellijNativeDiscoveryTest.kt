@@ -1030,3 +1030,6 @@ class SymbolDiscoveryTest {
             locals = SymbolLocalDeclarationPolicy.INCLUDE,
         )
 }
+
+private const val MAX_NATIVE_DISCOVERY_NAMES = 10_000
+private const val MAX_NATIVE_DISCOVERY_CANDIDATES = 10_000

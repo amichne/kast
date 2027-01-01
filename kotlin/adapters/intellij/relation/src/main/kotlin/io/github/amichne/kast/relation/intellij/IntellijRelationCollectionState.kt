@@ -71,8 +71,6 @@ internal fun IntellijRelationCollectionState.inventoryCompletion(
         IntellijRelationCollectionState.CONTRACT_REJECTED -> IntellijRelationInventoryCompletion.STOPPED
     }
 
-internal const val MAX_NATIVE_RELATION_CANDIDATES = 10_000
-
 internal fun RelationLimitation.observedTermination(): IntellijReadTermination =
     when (this) {
         RelationLimitation.RESULT_LIMIT_REACHED -> IntellijReadTermination.RESULT_LIMIT

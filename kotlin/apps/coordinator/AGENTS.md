@@ -19,7 +19,6 @@ code_sources:
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/DaemonUpgradeGate.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceDemand.kt
   - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparations.kt
-  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/storage/PrivateRecordFiles.kt
   - path: kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json
   - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionPolicyTest.kt
   - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContractTest.kt
@@ -51,7 +50,6 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 - [HostDocuments.kt](src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostDocuments.kt) - endpoint identity and process ownership admission.
 - [PublicToolContract.kt](src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContract.kt) - public syntax admission and schema identity.
 - [tools.schema.json](src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json) - the authored public schema and examples.
-- [PrivateRecordFiles.kt](src/main/kotlin/io/github/amichne/kast/coordinator/storage/PrivateRecordFiles.kt) - private durable records, locks, and atomic writes.
 
 ## Subdirectories
 

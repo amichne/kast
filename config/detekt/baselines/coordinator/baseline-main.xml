@@ -5,7 +5,6 @@
     <ID>CognitiveComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>ComplexCondition:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$!original.isRegularFile || original.isSymbolicLink || original.fileKey() != fileKey || readServiceState(managed.path) != state</ID>
-    <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun readEpoch: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
     <ID>CyclomaticComplexMethod:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$private fun transition: CoordinatorReadinessTransition</ID>
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
@@ -37,7 +36,6 @@
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>
     <ID>MagicNumber:WorkspaceRelativePath.kt:WorkspaceRelativePath.Companion$1_048_576</ID>
     <ID>MaxLineLength:PublicToolDocuments.kt:internal</ID>
-    <ID>MultilineLambdaItParameter:CoordinatorInstallationState.kt:CoordinatorInstallationState${ val bytes = it.readNBytes(CoordinatorOperationalLimits.maximumEpochBytes + 1) if (bytes.size > CoordinatorOperationalLimits.maximumEpochBytes) return Refinement.Rejected(InstallationStateFailure.EPOCH_REJECTED) Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }</ID>
     <ID>MultilineLambdaItParameter:SemanticServiceLaunch.kt:SemanticServiceLaunch.Companion${ it.declaration().disclosure != ConfigurationDisclosure.SECRET_PRESENCE &amp;&amp; it !in setOf( ConfigurationParameter.CONFIGURATION_FILE, ConfigurationParameter.GRADLE_IMPORT_VARIABLES, ) }</ID>
     <ID>MultilineLambdaItParameter:WorkspacePreparations.kt:WorkspacePreparations${ it.state.value is WorkspacePreparationOutcome.Terminal &amp;&amp; (entries[it.root] !== it || (it.root == root &amp;&amp; it.id == previous)) }</ID>
     <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$CoordinatorStatusDocument( CoordinatorServiceState.READY, owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), coordinatorConfigurationIdentity(configuration), 0, 0, emptyList(), )</ID>
@@ -47,7 +45,6 @@
     <ID>NamedArguments:CoordinatorControl.kt:CoordinatorControl$encode( owner.installationId.value, owner.stateEpoch.value.toString(), generation.value.toString(), coordinatorConfigurationIdentity(configuration), )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$ConfigurationOperationalLimit(key, ":coordinator", value, unit, scope, "CoordinatorOperationalLimits.$property")</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.control.state.maximum_bytes", maximumControlStateBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumControlStateBytes", )</ID>
-    <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.epoch.maximum_bytes", maximumEpochBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumEpochBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.inventory.maximum_bytes", maximumInventoryBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumInventoryBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.launchctl.invocation", launchctlInvocation.value, ConfigurationUnit.MILLISECONDS, ConfigurationScope.INSTALLATION, "launchctlInvocation", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.management.exchange", managementExchange.value, ConfigurationUnit.MILLISECONDS, ConfigurationScope.REQUEST, "managementExchange", )</ID>
@@ -123,13 +120,11 @@
     <ID>NamedArguments:SemanticCoordinatorRetirement.kt:connectCodexUnixWebSocket( publication.socket.path, DaemonManagementProtocol.maximumBytes, CoordinatorOperationalLimits.managementExchange.value, CoordinatorControlRoute.MANAGEMENT, )</ID>
     <ID>NamedArguments:SemanticServiceLaunch.kt:SemanticServiceLaunch.Companion$SemanticServiceLaunch( installation, home, executable, readiness, "io.github.amichne.kast.semantic.${identity.take(SERVICE_LABEL_DIGEST_WIDTH)}", arguments, )</ID>
     <ID>NamedArguments:WorkspacePreparationActivity.kt:WorkspacePreparationActivity( id.value.toString(), when (val value = state.value) { is WorkspacePreparationOutcome.Pending -> WorkspacePreparationActivityOutcome.Pending(value.stage) is WorkspacePreparationOutcome.Complete -> WorkspacePreparationActivityOutcome.Completed is WorkspacePreparationOutcome.Rejected -> WorkspacePreparationActivityOutcome.Rejected(value.failure) is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationActivityOutcome.Blocked(value.reason, value.gradleJvm, value.gradleImport?.cause) }, preparation = timing, exchange = (state.value as? WorkspacePreparationOutcome.Blocked)?.exchange, )</ID>
-    <ID>NestedBlockDepth:CoordinatorInstallationState.kt:CoordinatorInstallationState$fun admit: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>NestedBlockDepth:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>NestedBlockDepth:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>UnreachableCatchBlock:HostedEndpointDocuments.kt:DeclaredHostedEndpoint.Companion$catch (_: kotlinx.serialization.SerializationException) { rejected }</ID>
     <ID>UnreachableCatchBlock:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$catch (_: SecurityException) { return }</ID>
     <ID>UnusedVariable:HostQuery.kt:HostOperation.Plan.Companion$val demand = request.hostedEffect</ID>
-    <ID>WildcardImport:CoordinatorInstallationState.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:InstalledCoordinator.kt:import io.github.amichne.kast.coordinator.runtime.*</ID>
     <ID>WildcardImport:PublicToolContract.kt:import io.github.amichne.kast.coordinator.schema.*</ID>
     <ID>WildcardImport:PublicToolContract.kt:import io.github.amichne.kast.protocol.contract.*</ID>

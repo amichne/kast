@@ -148,7 +148,7 @@ class DaemonManagementTest {
                 sessions = CoordinatorSessions(),
             )
         fun exchange(raw: String) =
-            DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.exchange(raw))
+            DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.respond(raw).text)
         assertEquals(
             rejection(DaemonManagementFailure.CAPACITY_EXCEEDED),
             exchange(" ".repeat(DaemonManagementProtocol.maximumBytes + 1)),
