@@ -52,6 +52,16 @@ Only `produce` and `verify` run the caller's build. Neither can write, and `veri
 - The comparison of a checkout ignores build output, `.gradle`, `.idea`, `.kotlin`, `__pycache__`, the content of `node_modules`, and each file outside the checkout.
 - Update Kast on every machine first. An older Kast refuses a policy file with this field.
 
+## Gradle build cache
+
+`"gradleBuildCache": true` in `kast-baseline.json` also packs `caches/build-cache-1` of the Gradle home, so a new machine copies the outputs of tasks instead of running them. It helps a build that compiles its own build logic, or that runs a `generate` task after such a compilation.
+
+- It has an effect only when the build sets `org.gradle.caching=true`. Otherwise Gradle writes no entry, and the baseline has no such component.
+- An entry holds what a task wrote, such as the compiled classes of the repository. Before you set it, check who can read the registry.
+- The scan for the planted secret also reads the compressed entries.
+- Gradle deletes an entry that no build used for seven days. Gradle then runs the task again.
+- Update Kast on every machine first. An older Kast refuses a policy file with this field, and it refuses manifest version 4, which only a baseline with this component has.
+
 ## Mac
 
 A home below `/Users/Shared` selects a hosted Mac, which has no container. Keep each replacement in [mac.sh](mac.sh):

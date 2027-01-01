@@ -245,13 +245,14 @@ type BaselineWorkspace struct {
 }
 
 type BaselineSettings struct {
-	Baseline    string            `json:"baseline"`
-	Trust       BaselineTrust     `json:"trust"`
-	Prepare     []string          `json:"prepare"`
-	Generate    []string          `json:"generate"`
-	Readiness   BaselineReadiness `json:"readiness"`
-	HostHeapMib int               `json:"hostHeapMib"`
-	GradleModel bool              `json:"gradleModel"`
+	Baseline         string            `json:"baseline"`
+	Trust            BaselineTrust     `json:"trust"`
+	Prepare          []string          `json:"prepare"`
+	Generate         []string          `json:"generate"`
+	Readiness        BaselineReadiness `json:"readiness"`
+	HostHeapMib      int               `json:"hostHeapMib"`
+	GradleModel      bool              `json:"gradleModel"`
+	GradleBuildCache bool              `json:"gradleBuildCache"`
 }
 
 type BaselineTrust string
@@ -320,6 +321,7 @@ const (
 	BaselineComponentKindGradleGeneratedJars BaselineComponentKind = "GRADLE_GENERATED_JARS"
 	BaselineComponentKindGradleJdks          BaselineComponentKind = "GRADLE_JDKS"
 	BaselineComponentKindGradleTransforms    BaselineComponentKind = "GRADLE_TRANSFORMS"
+	BaselineComponentKindGradleBuildCache    BaselineComponentKind = "GRADLE_BUILD_CACHE"
 	BaselineComponentKindWorkspaceIndex      BaselineComponentKind = "WORKSPACE_INDEX"
 )
 
@@ -758,15 +760,16 @@ func NewBaselineRestored(
 }
 
 type BaselinePolicy struct {
-	SchemaVersion int                `json:"schemaVersion"`
-	Baseline      *string            `json:"baseline,omitempty"`
-	Trust         *BaselineTrust     `json:"trust,omitempty"`
-	Prepare       *[]string          `json:"prepare,omitempty"`
-	Generate      *[]string          `json:"generate,omitempty"`
-	Readiness     *BaselineReadiness `json:"readiness,omitempty"`
-	HostHeapMib   *int               `json:"hostHeapMib,omitempty"`
-	GradleModel   *bool              `json:"gradleModel,omitempty"`
-	Retain        *int               `json:"retain,omitempty"`
+	SchemaVersion    int                `json:"schemaVersion"`
+	Baseline         *string            `json:"baseline,omitempty"`
+	Trust            *BaselineTrust     `json:"trust,omitempty"`
+	Prepare          *[]string          `json:"prepare,omitempty"`
+	Generate         *[]string          `json:"generate,omitempty"`
+	Readiness        *BaselineReadiness `json:"readiness,omitempty"`
+	HostHeapMib      *int               `json:"hostHeapMib,omitempty"`
+	GradleModel      *bool              `json:"gradleModel,omitempty"`
+	GradleBuildCache *bool              `json:"gradleBuildCache,omitempty"`
+	Retain           *int               `json:"retain,omitempty"`
 }
 
 // NewBaselinePolicy takes each field that a reader requires.

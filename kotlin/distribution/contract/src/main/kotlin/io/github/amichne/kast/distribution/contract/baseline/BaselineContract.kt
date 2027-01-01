@@ -17,6 +17,9 @@ enum class BaselineComponentKind {
     /** The JDKs that Gradle downloaded for the toolchains of a build. */
     GRADLE_JDKS,
     GRADLE_TRANSFORMS,
+
+    /** The task outputs that Gradle saved for builds with `org.gradle.caching=true`. */
+    GRADLE_BUILD_CACHE,
     WORKSPACE_INDEX,
 }
 

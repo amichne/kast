@@ -202,6 +202,9 @@ func (i *invocation) pack(ctx context.Context, workspace wire.BaselineWorkspace,
 	packed := make([]*wire.BaselineBlob, len(gradleComponents))
 	var transfers []func(context.Context) error
 	for position, kind := range gradleComponents {
+		if kind == wire.BaselineComponentKindGradleBuildCache && !workspace.Settings.GradleBuildCache {
+			continue
+		}
 		selected, err := selection(kind, workspace.GradleVersion)
 		if err != nil {
 			return nil, nil, reject(SourceUnfit, "Add a Gradle wrapper that names a release.", "%v", err)

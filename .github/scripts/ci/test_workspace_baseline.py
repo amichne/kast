@@ -431,7 +431,13 @@ class LayoutTest(unittest.TestCase):
         clean = self.layout("clean", NEW, "/root/store", tar("caches/a.jar", b"library"))
         self.assertGreaterEqual(publication.scan(clean, secret), 3)
         for number, layer in enumerate(
-            (tar("gradle.properties", split), tar(f"caches/{secret}", b""), archived(split), secret.encode())
+            (
+                tar("gradle.properties", split),
+                tar(f"caches/{secret}", b""),
+                tar(f"caches/build-cache-1/{'0a' * 16}", tar("tree-main/Generated.kt", split)),
+                archived(split),
+                secret.encode(),
+            )
         ):
             with self.subTest(number=number), self.assertRaises(Rejection) as caught:
                 publication.scan(self.layout(f"leak{number}", NEW, "/root/store", layer), secret)
