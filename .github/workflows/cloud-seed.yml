@@ -118,6 +118,7 @@ jobs:
         if: steps.published.outputs.skip != 'true'
         env:
           CLOUD_SEED_KAST_COMMIT: ${{ needs.select.outputs.build }}
+          CLOUD_SEED_COLD: 1
           CLOUD_SEED_OUTPUT: ${{ runner.temp }}/cloud-seed
           CLOUD_SEED_WORKSPACE: ${{ steps.workspace.outputs.cache-primary-key && format('{0}/producer-model.zip', runner.temp) || '' }}
         run: mise run cloud-seed:produce
