@@ -50,6 +50,10 @@ produce() {
   python3 -I "$here/publication.py" scan "$output/layout" "$secret"
 }
 
+refuse_network() {
+  ! run "${request[@]}" || { echo "NETWORK_PRESENT: the consumer still reaches the network" >&2; exit 1; }
+}
+
 verify() {
   local layout checkout workspace reference answer request
   layout=$(cd "$1" && pwd -P)
@@ -73,10 +77,7 @@ sys.exit(0 if (plan["decision"], plan.get("digest")) == ("RESTORE", sys.argv[1])
   request=(curl --silent --connect-timeout 5 --output /dev/null https://github.com)
   run "${request[@]}" || { echo "NETWORK_UNPROVEN: github.com does not answer before the disconnection" >&2; exit 1; }
   disconnect
-  if run "${request[@]}"; then
-    echo "NETWORK_PRESENT: the consumer still reaches the network" >&2
-    exit 1
-  fi
+  refuse_network
   run kast baseline verify --workspace "$workspace" --from "$reference"
   # A resume reads only its receipt, and keeps the work of a developer.
   # shellcheck disable=SC2016 # The consumer expands these.
@@ -95,6 +96,8 @@ sys.exit(0 if result["plan"]["decision"] == "REUSE" else "RESUME_REPEATED: " + r
 ' <<< "$answer"
   # shellcheck disable=SC2016
   run bash -euo pipefail -c 'cd "$1"; { git status --porcelain; git diff; cat kast-untracked.txt; } | cmp - /tmp/before' resume "$checkout"
+  # On a Mac, the filter changes during the check.
+  refuse_network
 }
 
 case ${1:-} in

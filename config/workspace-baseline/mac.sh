@@ -66,7 +66,7 @@ run() {
 
 # peers prints each address to which the runner service is connected or tries to connect.
 peers() {
-  sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c provisio -Fn |
+  sudo lsof -nP -a -iTCP -sTCP:ESTABLISHED,SYN_SENT -c Runner -c hosted -Fn |
     sed -nE 's/^n.*->\[?([0-9a-fA-F.:]+)\]?:[0-9]+$/\1/p' | sort -u | grep -vE '^(127\.|::1$)' | paste -s -d ' ' - || true
 }
 
