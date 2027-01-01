@@ -85,6 +85,8 @@ internal class AffectedProcessGit(
                     .apply {
                         environment().clear()
                         environment().putAll(environment)
+                        // In a submodule, these would name the repository around it, as in a hook of `git commit`.
+                        if (SubmodulePath.isInside(arguments)) environment().keys.removeAll(repositoryVariables)
                         environment()["GIT_OPTIONAL_LOCKS"] = "0"
                         environment()["GIT_TERMINAL_PROMPT"] = "0"
                     }
@@ -153,6 +155,21 @@ internal class AffectedProcessGit(
     private companion object {
         /** Windows names the executable git.exe; no other system has a file of that name on its PATH. */
         val executableNames = listOf("git", "git.exe")
+
+        /** What `git rev-parse --local-env-vars` lists, without the configuration, which git also keeps there. */
+        val repositoryVariables =
+            setOf(
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_COMMON_DIR",
+                "GIT_DIR",
+                "GIT_GRAFT_FILE",
+                "GIT_IMPLICIT_WORK_TREE",
+                "GIT_INDEX_FILE",
+                "GIT_OBJECT_DIRECTORY",
+                "GIT_PREFIX",
+                "GIT_SHALLOW_FILE",
+                "GIT_WORK_TREE",
+            )
     }
 }
 

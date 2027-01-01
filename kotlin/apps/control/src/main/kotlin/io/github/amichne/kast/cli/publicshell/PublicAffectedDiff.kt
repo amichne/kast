@@ -54,8 +54,12 @@ internal data class AffectedDiff(
     val edits: List<AffectedEdit> = emptyList(),
 )
 
-/** The changes against one base commit: the diff and the untracked source files that it cannot show. */
-internal data class AffectedChanges(val diff: AffectedDiff, val untracked: List<String>)
+/** The changes against one base commit: the diff, and the untracked source files and the submodules it cannot show. */
+internal data class AffectedChanges(
+    val diff: AffectedDiff,
+    val untracked: List<String>,
+    val submodules: AffectedSubmodules,
+)
 
 internal val sourcePatterns = listOf("--", "*.kt", "*.kts", "*.java")
 
@@ -79,16 +83,19 @@ internal fun affectedChanges(git: AffectedGit, base: String): Refinement<Affecte
             is Refinement.Rejected -> return read
             is Refinement.Refined -> read.value
         }
-    return when (
-        val read = git.run(untrackedArguments).read(AffectedRefusalReason.UNTRACKED_UNREADABLE, ::nulSeparated)
-    ) {
+    val untracked =
+        when (val read = git.run(untrackedArguments).read(AffectedRefusalReason.UNTRACKED_UNREADABLE, ::nulSeparated)) {
+            is Refinement.Rejected -> return read
+            is Refinement.Refined -> read.value
+        }
+    return when (val read = affectedSubmodules(git, commit)) {
         is Refinement.Rejected -> read
-        is Refinement.Refined -> Refinement.Refined(AffectedChanges(diff, read.value))
+        is Refinement.Refined -> Refinement.Refined(AffectedChanges(diff, untracked, read.value))
     }
 }
 
 /** The output of a run that exited 0, read by [parse]; any other run is [unreadable], or git is unavailable. */
-private fun <Value> AffectedGitRun.read(
+internal fun <Value> AffectedGitRun.read(
     unreadable: AffectedRefusalReason,
     parse: (ByteArray) -> Refinement<Value, AffectedRefusalReason>,
 ): Refinement<Value, AffectedRefusalReason> =
