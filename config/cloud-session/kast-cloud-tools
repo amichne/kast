@@ -272,8 +272,11 @@ link_gradle_java() {
 
 # An upgrade of Kast can remove the Java of its earlier build, and Gradle then starts no build.
 check_gradle_java() {
-  [[ ! -L $gradle_java || -x $gradle_java/bin/java ]] \
-    || fail "GRADLE_JAVA_GONE: $(readlink "$gradle_java") has no bin/java; run the setup again"
+  local properties=$HOME/.gradle/gradle.properties java
+  [[ -f $properties ]] || return 0
+  # The home of an earlier setup names the Java itself. The last line of a key applies.
+  java=$(sed -n 's/^org\.gradle\.java\.home=//p' "$properties" | tail -1)
+  [[ -z $java || -x $java/bin/java ]] || fail "GRADLE_JAVA_GONE: $(readlink -m "$java") has no bin/java; run the setup again"
 }
 
 # Kast names the Java of its Gradle import only after the first Host, so this step follows the properties.

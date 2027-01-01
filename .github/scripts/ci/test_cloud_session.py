@@ -585,6 +585,7 @@ class GradleDaemonIdentityTest(unittest.TestCase):
 
     def test_gradle_returns_to_the_java_of_the_tools_when_the_java_of_the_import_is_gone(self) -> None:
         self.assertEqual(self.run_tools("java", str(self.imported)).returncode, 0)
+        self.assertEqual(self.run_tools("properties").returncode, 0)
         self.assertNotIn("GRADLE_JAVA_GONE", self.run_tools("resume").stderr)
         # A Gradle home that names a Java that is gone starts no build. The check of a session reports it.
         shutil.rmtree(self.imported)
@@ -593,6 +594,16 @@ class GradleDaemonIdentityTest(unittest.TestCase):
         result = self.run_tools("properties")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("GRADLE_JAVA_GONE", result.stderr)
+        self.assertEqual(self.gradle_java(), "/opt/java")
+
+    def test_a_home_that_names_the_java_without_the_link_is_still_checked(self) -> None:
+        self.properties.write_text(
+            f"# Kast Gradle import\norg.gradle.java.home={self.imported}\n# End Kast Gradle import\n"
+        )
+        self.assertNotIn("GRADLE_JAVA_GONE", self.run_tools("resume").stderr)
+        shutil.rmtree(self.imported)
+        self.assertIn("GRADLE_JAVA_GONE", self.run_tools("resume").stderr)
+        self.assertEqual(self.run_tools("properties").returncode, 0)
         self.assertEqual(self.gradle_java(), "/opt/java")
 
     def test_a_path_without_a_java_changes_nothing(self) -> None:
