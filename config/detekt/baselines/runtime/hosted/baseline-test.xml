@@ -330,7 +330,6 @@
     <ID>UnsafeCallOnNullableType:HostedRetainedEntryDetailTest.kt:HostedRetainedEntryDetailTest.CommittedDetailReads$((response.semantic as OperationOutcome.Complete).evidence.payload as QueryRunResult).detail!!</ID>
     <ID>UnsafeCallOnNullableType:HostedVfsRefreshTest.kt:HostedVfsRefreshTest$complete!!</ID>
     <ID>UnsafeCallOnNullableType:QuietWorkspaceImportTest.kt:QuietWorkspaceImportTest$spec.callback!!</ID>
-    <ID>UnusedPrivateFunction:HostedConnectionOutcomeTest.kt:HostedConnectionOutcomeTest$private fun &lt;Value> refined: Value</ID>
     <ID>UnusedPrivateProperty:HostedCompletionRejectionCase.kt:HostedCompletionRejectionCase$private val connections: List&lt;io.github.amichne.kast.relation.contract.RelationFact> = emptyList()</ID>
     <ID>UseCheckOrError:WorkspaceRefreshStartBoundaryTest.kt:WorkspaceRefreshStartBoundaryTest.&lt;no name provided>$throw IllegalStateException("Injected document or lookup failure")</ID>
     <ID>UseCheckOrError:WorkspaceRefreshStartBoundaryTest.kt:WorkspaceRefreshStartBoundaryTest.&lt;no name provided>$throw IllegalStateException("Scheduling may already have launched work")</ID>
