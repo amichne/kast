@@ -3,7 +3,6 @@ package support.architecture
 enum class ModuleRole {
     KERNEL,
     CONTRACT,
-    SPI,
     SERVICE,
     IDE_READ_ONLY,
     IDE_HOST,
@@ -20,5 +19,4 @@ enum class ModuleRole {
     TRANSPORT,
     COORDINATOR,
     CLI,
-    INDEXER_HOST,
 }
