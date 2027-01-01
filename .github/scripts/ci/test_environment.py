@@ -34,6 +34,7 @@ class EnvironmentTest(unittest.TestCase):
         self.command(self.tools, 'echo "tools $*" >> "$HOME/calls"')
         self.command(self.links / "kast", 'echo "kast $1" >> "$HOME/calls"')
         self.command(self.checkout / "install.sh", 'echo "install $*" >> "$HOME/calls"')
+        self.command(self.checkout / "gradlew", 'echo "gradlew $*" >> "$HOME/calls"')
         (self.checkout / "kast-baseline.json").write_text(json.dumps({"baseline": f"{IMAGE}@sha256:{'a' * 64}"}))
         # The registry answers a token request, then a request for the digest of the tag.
         self.command(
@@ -130,6 +131,8 @@ esac""",
                         "tools prepare",
                         f"kast workspace wait --workspace {self.checkout}",
                         f"kast stop --workspace {self.checkout} ",
+                        # The daemon that built the generated sources would stay idle beside the one of ./gradlew.
+                        "gradlew --stop",
                     ],
                 )
         self.calls.write_text("")
@@ -238,6 +241,7 @@ esac""",
                 "tools prepare",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",
+                "gradlew --stop",
             ],
         )
         self.assertNotIn("javaHome", result.stdout)
@@ -256,6 +260,24 @@ esac""",
         result = self.invoke("config/cloud-session/setup", DOCUMENT=named)
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("restore=baseline gradle=failed", result.stdout)
+
+    def test_only_the_setup_of_a_new_home_stops_the_gradle_daemons(self) -> None:
+        profile = self.home / ".config/kast/environment.sh"
+        profile.parent.mkdir(parents=True)
+        profile.touch()
+        self.command(self.links / "kast", 'echo "kast $*" >> "$HOME/calls"')
+        self.command(self.checkout / "gradlew", 'echo "gradlew $*" >> "$HOME/calls"; exit 1')
+        result = self.invoke("config/cloud-session/setup")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("restore=baseline gradle=passed index=passed stop=failed", result.stdout)
+        # A second setup finds the home of a session, whose build can use a daemon now.
+        (self.data / "kast").mkdir(parents=True, exist_ok=True)
+        (self.data / "kast/management.json").touch()
+        (self.data / "kast-workspaces").mkdir(exist_ok=True)
+        self.calls.write_text("")
+        result = self.invoke("config/cloud-session/setup")
+        self.assertIn("restore=reused", result.stdout)
+        self.assertNotIn("gradlew", self.calls.read_text())
 
     def test_the_system_trust_store_has_one_password_for_each_gradle_client(self) -> None:
         tools = (ROOT / SESSION / "kast-cloud-tools").read_text()

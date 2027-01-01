@@ -276,6 +276,7 @@ class CloudSessionSetupTest(unittest.TestCase):
             self.bin / "mise": "mise",
             self.bin / "claude": "claude",
             self.checkout / "install.sh": "install",
+            self.checkout / "gradlew": "gradlew",
         }
         for path, name in stubs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -317,6 +318,7 @@ class CloudSessionSetupTest(unittest.TestCase):
                 "tools prepare",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",
+                "gradlew --stop",
                 "kast agent install claude",
             ],
         )
