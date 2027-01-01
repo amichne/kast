@@ -6,15 +6,9 @@ on:
 permissions: {contents: read}
 jobs:
   filter:
-    name: Verify the older baseline (${{ matrix.filter }})
+    name: Verify the older baseline
     runs-on: macos-15
     timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {filter: mac-before, limit: 360}
-          - {filter: mac, limit: 3300}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -32,14 +26,16 @@ jobs:
           git -C source/repository -c user.name=test -c user.email=test@example.invalid commit -qm policy
       - name: Verify
         env:
-          MAC_FILTER: ${{ matrix.filter }}
-          DIAG: ${{ runner.temp }}/diag
-          DIAG_LIMIT: ${{ matrix.limit }}
           BASELINE_SOURCE: ${{ github.workspace }}/source/repository
           BASELINE_HOME: /Users/Shared/kast-baseline
           BASELINE_DIGEST: sha256:a3b8a9b254bc68eadcf4c0976515a9d04200205d0aa382dc04a5d6a61ad47792
           KAST_PRODUCT: ${{ runner.temp }}/inputs/product
         run: config/workspace-baseline/consumer verify "$RUNNER_TEMP/inputs/layout"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: {name: "diag-${{ matrix.filter }}", path: "${{ runner.temp }}/diag", retention-days: 7}
+  current:
+    name: Kast 1.2.0
+    permissions: {contents: read, packages: write, id-token: write, attestations: write}
+    uses: ./.github/workflows/workspace-baseline.yml
+    with:
+      kast: 1.2.0
+      public: true
+      homes: '["/Users/Shared/kast"]'
