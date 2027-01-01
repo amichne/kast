@@ -62,9 +62,11 @@ class PublicAffectedSubmodulesTest {
     fun `the text search reads the part of each submodule that the relation scope meets`() {
         val inside = spelledIn("libs/money", "." to spelling, "libs/" to spelling, "libs/money/" to spelling)
         val below = spelledIn("libs/money", "libs/money/src" to spellingArguments(setOf("old"), sourcesIn("src")))
+        val colon = spelledIn("libs/money", "libs/money/:!d" to spellingArguments(setOf("old"), sourcesIn("./:!d")))
 
         assertEquals(List(3) { listOf("top.kt", "libs/money/A.kt") }, inside)
         assertEquals(listOf(listOf("top.kt", "libs/money/A.kt")), below)
+        assertEquals(below, colon)
         assertEquals(
             listOf(listOf("top.kt"), listOf("top.kt")),
             spelledIn("libs/money", "src" to null, "libs/mon" to null),
@@ -110,17 +112,20 @@ class PublicAffectedSubmodulesTest {
      * source and git answers the [search] for the removed name.
      */
     private fun collect(changed: List<String>, search: AffectedGitRun): AffectedReport {
-        val entries = changed.joinToString("") { ":160000 160000 1111111 1111111 M\u0000$it\u0000" }
-        val edits = changed.map { inSubmodule(it, changedEntryArguments("1111111")) to unread }
+        val edit = if (changed.isEmpty()) "data.yaml" else "A.kt"
         val git =
             ScriptedGit(
                 listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$AFFECTED_COMMIT\n"),
                 diffArguments(AFFECTED_COMMIT) to exited(rename),
                 untrackedArguments to exited(""),
                 stagedArguments to exited(stagedSubmodule("libs/money")),
+                changedEntryArguments(AFFECTED_COMMIT) to exited(""),
                 inSubmodule("libs/money", stagedArguments) to exited("100644 $AFFECTED_COMMIT 0\tA.kt\u0000"),
-                changedEntryArguments(AFFECTED_COMMIT) to exited(entries),
-                *edits.toTypedArray(),
+                inSubmodule("libs/money", changedEntryArguments(AFFECTED_COMMIT)) to
+                    exited(":100644 100644 1111111 0000000 M\u0000$edit\u0000"),
+                *listOf(inSubmodule("libs/money", untrackedArguments) to exited(""))
+                    .filter { changed.isEmpty() }
+                    .toTypedArray(),
                 notSpelled,
                 inSubmodule("libs/money", spelling) to search,
             )

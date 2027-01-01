@@ -530,7 +530,8 @@ kast recipe collect --all --kind function --in services/orders --source-set main
 The report keeps the changed declarations as one result and prints its `Result:` reference. With `--json`, each
 changed declaration also has its own `ref`. The result leaves out overridden members, which the diff does not change,
 and removed declarations, which no query can select. When the listing of a changed file is not complete or a source
-file is untracked or the source of a submodule differs from the base, the report keeps no result and says why. Commit or `git add` the new files, then run it again.
+file is untracked or the source of a submodule differs from the base, the report keeps no result and says why. Commit or `git add`
+the new files, then run it again. For a changed submodule, read its own diff: the report does not map it.
 
 ### Details — Check removed declarations
 

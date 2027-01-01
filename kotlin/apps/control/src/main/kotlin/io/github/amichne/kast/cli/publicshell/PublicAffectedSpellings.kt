@@ -62,7 +62,7 @@ internal class AffectedRemovedScope(private val domain: CliSourceDomain?, privat
         return when {
             patterns == null || patterns == sourcePatterns || "${path.value}/".startsWith("$directory/") ->
                 sourcePatterns
-            directory.startsWith(path.file("")) -> patternsBelow(directory.removePrefix(path.file("")))
+            directory.startsWith(path.file("")) -> patternsBelow(pathspec(directory.removePrefix(path.file(""))))
             else -> null
         }
     }
@@ -93,8 +93,8 @@ private fun search(git: AffectedGit, arguments: List<String>): SpellingSearch =
     }
 
 /**
- * `git grep` for the source files that [patterns] hold, tracked or untracked but not ignored, that spell any of
- * [spellings] as a word.
+ * `git grep` for the source files that [patterns] hold and that git does not ignore, tracked or not, that spell any of
+ * [spellings] as a word. With `--untracked`, git also leaves out a tracked file that an ignore rule matches.
  */
 internal fun spellingArguments(spellings: Set<String>, patterns: List<String> = sourcePatterns): List<String> =
     listOf("-c", "core.quotePath=false", "grep", "-l", "-z", "-w", "-F", "--untracked", "--no-color") +
@@ -116,6 +116,9 @@ internal fun removedPatterns(domain: CliSourceDomain?): List<String>? {
 private fun patternsBelow(directory: String): List<String> = sourcePatterns.map {
     if (it == "--") it else "$directory/$it"
 }
+
+/** A colon at the start gives a pathspec another meaning. */
+private fun pathspec(directory: String): String = if (directory.startsWith(':')) "./$directory" else directory
 
 private fun plainDirectory(directory: String): Boolean =
     directory.none { it in PATHSPEC_SPECIAL } &&

@@ -191,13 +191,13 @@ class PublicAffectedDiffTest {
                     exited("diff --git a/A.kt b/A.kt\n--- a/A.kt\n+++ b/A.kt\n@@ -1 +1 @@\n-a\n+b\n"),
                 untrackedArguments to exited("src/New.kt\u0000src/é.kt\u0000"),
                 stagedArguments to exited("100644 $commit 0\tA.kt\u0000${stagedSubmodule("libs/é money")}"),
-                inSubmodule("libs/é money", stagedArguments) to AffectedGitRun.Exited(128, byteArrayOf()),
                 changedEntryArguments(commit) to
                     exited(
                         ":100644 100644 1111111 0000000 M\u0000A.kt\u0000" +
                             ":160000 000000 1111111 0000000 D\u0000libs/gone\u0000" +
                             ":000000 160000 0000000 1111111 A\u0000libs/é money\u0000"
                     ),
+                inSubmodule("libs/é money", stagedArguments) to AffectedGitRun.Exited(128, byteArrayOf()),
             )
 
         val changes = affectedChanges(git, "main")
@@ -276,7 +276,7 @@ class PublicAffectedDiffTest {
 }
 
 internal fun submodule(path: String): SubmodulePath =
-    checkNotNull(SubmodulePath.staged(stagedSubmodule(path).removeSuffix("\u0000")))
+    checkNotNull(SubmodulePath.staged(stagedSubmodule(path).removeSuffix("\u0000"))).path
 
 /** The run of git with [arguments] in the submodule at [path]. */
 internal fun inSubmodule(path: String, arguments: List<String>): List<String> =

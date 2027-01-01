@@ -10,7 +10,7 @@ internal value class SubmodulePath private constructor(val value: String) {
      * it does not take the repository around it.
      */
     val inside: List<String>
-        get() = listOf("-C", value, "--git-dir=.git")
+        get() = listOf("-C", value, OWN_GIT_DATA)
 
     /** The path from the workspace root of a [file] of this submodule. */
     fun file(file: String): String = "$value/$file"
@@ -19,15 +19,25 @@ internal value class SubmodulePath private constructor(val value: String) {
     fun within(outer: SubmodulePath): SubmodulePath = SubmodulePath(outer.file(value))
 
     companion object {
-        /** The path of one index entry of `git ls-files --stage`, or null when the entry is no submodule. */
-        fun staged(entry: String): SubmodulePath? =
-            entry.takeIf { it.startsWith("$GITLINK ") }?.let { SubmodulePath(it.substringAfter('\t')) }
+        private const val OWN_GIT_DATA = "--git-dir=.git"
+
+        /** Whether git runs with [arguments] in a submodule. */
+        fun isInside(arguments: List<String>): Boolean = arguments.getOrNull(2) == OWN_GIT_DATA
+
+        /** The submodule of one index entry of `git ls-files --stage`, or null when the entry is no submodule. */
+        fun staged(entry: String): StagedSubmodule? =
+            entry
+                .takeIf { it.startsWith("$GITLINK ") }
+                ?.let { StagedSubmodule(SubmodulePath(it.substringAfter('\t')), it.split(' ', limit = 3)[1]) }
 
         /** The path of a changed [entry], or null when it is a submodule on neither side. */
         fun changed(entry: ChangedEntry): SubmodulePath? =
             entry.path.takeIf { GITLINK in entry.modes }?.let(::SubmodulePath)
     }
 }
+
+/** A submodule of one index, and the [commit] that the index holds for it. */
+internal data class StagedSubmodule(val path: SubmodulePath, val commit: String)
 
 /** One submodule of the index, and whether git also listed the submodules that it holds. */
 internal data class HeldSubmodule(val path: SubmodulePath, val index: SubmoduleIndex)
@@ -53,45 +63,97 @@ internal fun affectedSubmodules(
     git: AffectedGit,
     commit: String,
 ): Refinement<AffectedSubmodules, AffectedRefusalReason> {
-    val unreadable = AffectedRefusalReason.SUBMODULES_UNREADABLE
-    val held =
-        when (val read = git.run(stagedArguments).read(unreadable, ::nulSeparated)) {
+    val top = AffectedCheckout(git, emptyList()) { it }
+    val staged =
+        when (val read = top.staged()) {
             is Refinement.Rejected -> return read
-            is Refinement.Refined -> staged(read.value).flatMap { held(git, it) }
+            is Refinement.Refined -> read.value
         }
-    return when (val read = git.run(changedEntryArguments(commit)).read(unreadable, ::changedEntries)) {
+    return when (val read = top.changed(commit)) {
         is Refinement.Rejected -> read
-        is Refinement.Refined -> {
-            val changed =
-                read.value.mapNotNull { entry ->
-                    SubmodulePath.changed(entry)?.takeUnless { keepsSource(git, it, entry) }
-                }
-            Refinement.Refined(AffectedSubmodules(held, changed))
-        }
+        is Refinement.Refined -> Refinement.Refined(top.submodules(staged, read.value))
     }
 }
 
-private fun staged(entries: List<String>): List<SubmodulePath> = entries.mapNotNull(SubmodulePath::staged).distinct()
+/**
+ * One repository of the workspace: its own, or a submodule that git reads with [options]. [locate] gives the path of
+ * its submodules below the workspace root. Each submodule answers for itself, because a repository reports a change
+ * below a submodule only when the configuration of that submodule lets it: `submodule.NAME.ignore`,
+ * `diff.ignoreSubmodules` and `status.showUntrackedFiles` can each hide one.
+ */
+private class AffectedCheckout(
+    private val git: AffectedGit,
+    private val options: List<String>,
+    private val locate: (SubmodulePath) -> SubmodulePath,
+) {
+    fun staged(): Refinement<List<StagedSubmodule>, AffectedRefusalReason> =
+        git.run(options + stagedArguments).read(SUBMODULE_UNREAD, ::stagedSubmodules)
 
-/** The submodule at [path] and then each one inside it. */
-private fun held(git: AffectedGit, path: SubmodulePath): List<HeldSubmodule> =
-    when (val read = git.run(path.inside + stagedArguments).read(SUBMODULE_UNREAD, ::nulSeparated)) {
-        is Refinement.Rejected -> listOf(HeldSubmodule(path, SubmoduleIndex.UNREAD))
-        is Refinement.Refined ->
-            listOf(HeldSubmodule(path, SubmoduleIndex.READ)) + staged(read.value).flatMap { held(git, it.within(path)) }
+    fun changed(base: String): Refinement<List<ChangedEntry>, AffectedRefusalReason> =
+        git.run(options + changedEntryArguments(base)).read(SUBMODULE_UNREAD, ::changedEntries)
+
+    /** The [staged] submodules and each one below them. [entries] are the changes of this repository. */
+    fun submodules(staged: List<StagedSubmodule>, entries: List<ChangedEntry>): AffectedSubmodules {
+        val moved = entries.mapNotNull { entry -> SubmodulePath.changed(entry)?.let { it to entry } }.toMap()
+        val found = staged.map { submodule(it, moved[it.path]) }
+        val gone = moved.keys - staged.map(StagedSubmodule::path).toSet()
+        return AffectedSubmodules(
+            held = found.flatMap(AffectedSubmodules::held),
+            changed = (found.flatMap(AffectedSubmodules::changed) + gone.map(locate)).sortedBy(SubmodulePath::value),
+        )
     }
 
-/**
- * Whether git proves that the source at [path] is that of the base of [entry]: only other files, such as resources,
- * differ. A submodule that only one side has adds or removes its source, and one inside it that differs can hold
- * source.
- */
-private fun keepsSource(git: AffectedGit, path: SubmodulePath, entry: ChangedEntry): Boolean =
-    entry.modes.all { it == GITLINK } &&
-        git.run(path.inside + changedEntryArguments(entry.base)).proves(::changedEntries) { changed ->
-            changed.none { AffectedLanguage.of(it.path) != null || SubmodulePath.changed(it) != null }
-        } &&
-        git.run(path.inside + untrackedArguments).proves(::nulSeparated) { it.isEmpty() }
+    /** What [submodule] holds. [moved] is its change between the base and the commit that it has checked out. */
+    private fun submodule(submodule: StagedSubmodule, moved: ChangedEntry?): AffectedSubmodules {
+        val path = locate(submodule.path)
+        val inside = AffectedCheckout(git, path.inside) { it.within(path) }
+        return when (val staged = inside.staged()) {
+            is Refinement.Rejected ->
+                AffectedSubmodules(
+                    listOf(HeldSubmodule(path, SubmoduleIndex.UNREAD)),
+                    listOf(path).filterNot { moved == null && isAbsent(submodule) },
+                )
+            is Refinement.Refined -> {
+                // Without the submodule on both sides, no base exists: its source is new.
+                val both = moved?.takeIf { entry -> entry.modes.all { it == GITLINK } }
+                val entries = inside.changed(both?.base ?: submodule.commit)
+                val keeps = (moved == null || both != null) && inside.keepsSource(entries)
+                val inner = inside.submodules(staged.value, entries.orEmpty())
+                AffectedSubmodules(
+                    listOf(HeldSubmodule(path, SubmoduleIndex.READ)) + inner.held,
+                    listOf(path).filterNot { keeps } + inner.changed,
+                )
+            }
+        }
+    }
+
+    /**
+     * Whether git leaves the directory of a [submodule] that it cannot read empty. Git fails here when the submodule
+     * has Git data that it cannot use, such as a `.git` file with a path of another machine: its source is unknown.
+     */
+    private fun isAbsent(submodule: StagedSubmodule): Boolean =
+        git.run(options + contentArguments(submodule)).proves(::changedEntries) { it.isEmpty() }
+
+    /** Whether only other files, such as resources, differ. The submodules below this one answer for themselves. */
+    private fun keepsSource(entries: Refinement<List<ChangedEntry>, AffectedRefusalReason>): Boolean =
+        entries is Refinement.Refined &&
+            entries.value.none { AffectedLanguage.of(it.path) != null } &&
+            git.run(options + untrackedArguments).proves(::nulSeparated) { it.isEmpty() }
+}
+
+/** Without its changes, a repository has an unknown source, and its submodules are compared with its index. */
+private fun Refinement<List<ChangedEntry>, AffectedRefusalReason>.orEmpty(): List<ChangedEntry> =
+    when (this) {
+        is Refinement.Rejected -> emptyList()
+        is Refinement.Refined -> value
+    }
+
+private fun stagedSubmodules(output: ByteArray): Refinement<List<StagedSubmodule>, AffectedRefusalReason> =
+    when (val read = nulSeparated(output)) {
+        is Refinement.Rejected -> read
+        is Refinement.Refined ->
+            Refinement.Refined(read.value.mapNotNull(SubmodulePath::staged).distinctBy(StagedSubmodule::path))
+    }
 
 /** Whether git answered and [proof] holds for the output that [parse] reads. */
 private fun <Value> AffectedGitRun.proves(
@@ -125,10 +187,14 @@ private fun changedEntries(output: ByteArray): Refinement<List<ChangedEntry>, Af
         }
     }
 
-/** The option overrides each `submodule.NAME.ignore` setting, which can hide a change from the caller's own diff. */
-internal fun changedEntryArguments(commit: String): List<String> =
-    listOf("diff", "--raw", "--no-abbrev", "-z", "--no-ext-diff", "--no-renames", "--relative") +
-        listOf("--ignore-submodules=none", commit)
+/** The changes since [commit]. Of a submodule, only another commit counts, whatever the configuration hides. */
+internal fun changedEntryArguments(commit: String): List<String> = rawDiff + listOf("--ignore-submodules=dirty", commit)
+
+/** The change of [submodule] since the commit in the index, with its content. Git fails when it cannot read it. */
+internal fun contentArguments(submodule: StagedSubmodule): List<String> =
+    rawDiff + listOf("--ignore-submodules=none", "--", ":(literal)${submodule.path.value}")
+
+private val rawDiff = listOf("diff", "--raw", "--no-abbrev", "-z", "--no-ext-diff", "--no-renames", "--relative")
 
 /** The mode that git gives a submodule, both in the index and in a tree. */
 private const val GITLINK = "160000"

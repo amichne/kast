@@ -141,22 +141,20 @@ class PublicAffectedCommandTest {
     fun `installed git names each submodule that it holds and each whose source differs from the base`(
         @TempDir root: Path
     ) {
-        val nested = repository(root.resolve("nested"), "N.kt", "data.yaml")
-        val library = repository(root.resolve("library"), "A.kt", "data.yaml")
-        submodule(library, nested, "nested")
-        commit(library)
-        val top = Files.createDirectories(root.resolve("top"))
-        val workspace = Files.createDirectories(top.resolve("workspace"))
-        runGit(top, "init", "-q")
-        val names = listOf("absent", "edited", "extended", "inner", "removed", "resources", "same")
-        for (path in names.map { "workspace/$it" } + "beside") submodule(top, library, path)
-        runGit(top, "-c", "protocol.file.allow=always", "submodule", "update", "-q", "--init", "--recursive")
-        commit(top)
-        // The setting hides each of these changes from `git status` and a plain `git diff`.
+        val names = listOf("absent", "broken", "edited", "extended", "inner", "moved", "removed", "resources", "same")
+        val top = topWithSubmodules(root, names.map { "workspace/$it" } + "beside")
+        val workspace = top.resolve("workspace")
+        // Each of these settings hides a change from `git status` and from a plain `git diff` of the top repository.
         for (path in names) runGit(top, "config", "submodule.workspace/$path.ignore", "all")
+        runGit(workspace.resolve("inner"), "config", "submodule.nested.ignore", "all")
+        runGit(workspace.resolve("moved"), "config", "submodule.nested.ignore", "all")
+        runGit(workspace.resolve("extended"), "config", "status.showUntrackedFiles", "no")
+        Files.writeString(workspace.resolve("broken/.git"), "gitdir: ${root.resolve("gone")}\n")
         Files.writeString(workspace.resolve("edited/A.kt"), "fun a() = 2\n")
         Files.writeString(workspace.resolve("extended/New.kt"), "fun new() = 1\n")
         Files.writeString(workspace.resolve("inner/nested/N.kt"), "fun n() = 2\n")
+        Files.writeString(workspace.resolve("moved/nested/N.kt"), "fun n() = 2\n")
+        commit(workspace.resolve("moved/nested"))
         Files.writeString(workspace.resolve("resources/data.yaml"), "a: 2\n")
         Files.writeString(workspace.resolve("resources/new.yaml"), "a: 2\n")
         commit(workspace.resolve("resources"))
@@ -166,18 +164,50 @@ class PublicAffectedCommandTest {
 
         val changes = affectedChanges(AffectedProcessGit(System.getenv()).at(workspace), "HEAD")
 
-        val present = listOf("edited", "extended", "inner", "resources", "same")
+        val present = listOf("edited", "extended", "inner", "moved", "resources", "same")
         assertEquals(
             AffectedSubmodules(
                 held =
-                    listOf(HeldSubmodule(submodule("absent"), SubmoduleIndex.UNREAD)) +
+                    listOf("absent", "broken").map { HeldSubmodule(submodule(it), SubmoduleIndex.UNREAD) } +
                         present
                             .flatMap { listOf(it, "$it/nested") }
                             .map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
-                changed = listOf("edited", "extended", "inner", "removed").map(::submodule),
+                changed =
+                    listOf("broken", "edited", "extended", "inner/nested", "moved/nested", "removed").map(::submodule),
             ),
             assertRefined(changes).submodules,
         )
+    }
+
+    @Test
+    fun `the variables of a git hook do not lead git out of a submodule`(@TempDir root: Path) {
+        val top = topWithSubmodules(root, listOf("lib"))
+        Files.writeString(top.resolve("lib/nested/N.kt"), "fun n() = 2\n")
+        val hook = mapOf("GIT_INDEX_FILE" to "$top/.git/index", "GIT_WORK_TREE" to "$top", "GIT_DIR" to "$top/.git")
+
+        val changes = affectedChanges(AffectedProcessGit(System.getenv() + hook).at(top), "HEAD")
+
+        assertEquals(
+            AffectedSubmodules(
+                listOf("lib", "lib/nested").map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
+                listOf(submodule("lib/nested")),
+            ),
+            assertRefined(changes).submodules,
+        )
+    }
+
+    /** A repository with a submodule at each of [paths]. Each one has source, resources and the submodule "nested". */
+    private fun topWithSubmodules(root: Path, paths: List<String>): Path {
+        val nested = repository(root.resolve("nested"), "N.kt", "data.yaml")
+        val library = repository(root.resolve("library"), "A.kt", "data.yaml")
+        submodule(library, nested, "nested")
+        commit(library)
+        val top = Files.createDirectories(root.resolve("top"))
+        runGit(top, "init", "-q")
+        for (path in paths) submodule(top, library, path)
+        runGit(top, "-c", "protocol.file.allow=always", "submodule", "update", "-q", "--init", "--recursive")
+        commit(top)
+        return top
     }
 
     private fun repository(directory: Path, vararg files: String): Path {
