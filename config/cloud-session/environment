@@ -46,6 +46,7 @@ cold() {
 # failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
 # The store exists before a baseline is accepted, so the pending file makes the next setup ask for the baseline again.
 pending=$data/kast-cloud-baseline.pending
+prepared=$data/kast-cloud-baseline.prepared
 if [[ ! -e $pending && -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
   restore=reused
 elif [[ $mode == off ]]; then
@@ -61,7 +62,7 @@ elif [[ $state == baseline ]]; then
   if ! ./install.sh --channel preview || ! "$here/../cloud-seed/kast-cloud-seed" trust-store \
       || ! "$tools_command" gradle || { [[ $tools == passed ]] && ! "$tools_command" properties; }; then
     restore=failed
-  elif "$kast" workspace prepare --baseline "$mode"; then
+  elif "$kast" workspace prepare --baseline "$mode" --json > "$prepared"; then
     restore=baseline
   elif [[ $mode == auto && -d $data/kast-workspaces/shared/gradle/caches ]]; then
     # A refusal comes before Gradle has files. After that, only a build or the wait ends early, and a step below waits
@@ -92,6 +93,18 @@ if [[ $restore != failed ]]; then
 
   gradle=passed
   if [[ $restore == passed ]] && ! "$tools_command" gradle; then gradle=failed; fi
+  # Gradle starts one daemon for each Java home. Kast names the Java of its Gradle import only after the first Host.
+  # The Java changes the properties, and the Host that runs keeps its model. Stop it, so that the wait below imports
+  # the build here and a new session does not.
+  if [[ $restore == baseline && $tools == passed && -s $prepared ]]; then
+    java=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("javaHome", ""))' "$prepared" 2>/dev/null) || java=
+    if [[ -z $java ]]; then
+      echo "GRADLE_JAVA_UNKNOWN: this Kast names no Java for its Gradle import; ./gradlew keeps a daemon of its own" >&2
+    elif ! "$tools_command" java "$java" || ! "$kast" stop --workspace "$PWD" >/dev/null; then
+      gradle=failed
+    fi
+  fi
+  rm -f "$prepared"
   if ! "$tools_command" prepare; then gradle=failed; fi
   if [[ $restore == passed ]]; then
     if "$kast" upgrade --channel preview >/dev/null; then upgrade=passed; else upgrade=failed; fi
