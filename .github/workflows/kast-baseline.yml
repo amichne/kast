@@ -12,6 +12,8 @@ on:
       - '**/*.gradle.kts'
       - gradle/**
       - gradle.properties
+      # Each checkout compiles these sources before its first build, unless the build cache of the baseline holds them.
+      - 'build-logic/**/src/main/**'
   workflow_dispatch:
 
 permissions: {}

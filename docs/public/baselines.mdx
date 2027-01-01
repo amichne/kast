@@ -136,7 +136,7 @@ Commit both files to your default branch. The push starts the first run. If your
 
 The workflow makes the baseline in a clean container. A second machine restores it, goes offline, builds, and asks for your `readiness` declaration. Only then does the workflow publish. In a pull request it checks and publishes nothing.
 
-You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate`, `readiness`, `gradleModel` or `gradleBuildCache`.
+You don’t need a run for each source change. If your build has its own plugins, such as in `buildSrc`, add their source directory to `paths`, because each checkout compiles them before its first build. Start one by hand after you change `prepare`, `generate`, `readiness`, `gradleModel` or `gradleBuildCache`.
 
 <Accordion title="Try it in a pull request first">
   Without this, the first proof comes after you merge. Add a second trigger below `on:`:
