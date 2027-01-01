@@ -70,6 +70,13 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 **To save more time, add `"gradleModel": true`.** The baseline then also keeps the result of the Gradle import, so a checkout with the same files doesn’t run the import. That result holds repository addresses, paths and compiler arguments. Check who can read the package first.
 
+**If your build compiles its own build logic, such as `buildSrc`, also add `"gradleBuildCache": true`.** Each checkout can then copy the results of many Gradle tasks that ran for the baseline. Update every machine and the workflow to Kast 1.2.0 first, because 1.1.0 stops when the file has this field. You also need:
+
+- `org.gradle.caching=true` in `gradle.properties`
+- the same Java release on both machines. The workflow uses the Java that Kast brings, which is Java 25 in Kast 1.2.0. Run `unset JAVA_HOME` before `kast workspace prepare`, and Kast does the same. Your own Gradle commands need that release too. With another release, Gradle runs most tasks again, and the build is still correct.
+
+These results include the compiled classes of your code. Check who can read the package first.
+
 <Accordion title="Optional fields">
   | Field | What it does | Without it |
   | --- | --- | --- |
@@ -82,7 +89,7 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 ## Publish from GitHub
 
-Add this workflow. Write the Kast version that your team installs in place of `VERSION`, such as `1.1.0`. For a preview build, write its full commit, and use `--commit SHA` in place of `--version VERSION` in each install command on this page.
+Add this workflow. Write the Kast version that your team installs in place of `VERSION`, such as `1.2.0`. For a preview build, write its full commit, and use `--commit SHA` in place of `--version VERSION` in each install command on this page.
 
 ```yaml .github/workflows/kast-baseline.yml
 name: Kast baseline
@@ -118,14 +125,14 @@ git ls-remote https://github.com/amichne/kast refs/tags/vVERSION
 ```
 
 <Warning>
-  GitHub gives the new package the visibility of your repository. In a public repository, the first run publishes the baseline to everyone. Kast 1.1.0 does not ask first. A later version stops until you add `public: true` below `with:`.
+  GitHub gives the new package the visibility of your repository. In a public repository, everyone can read the baseline. The workflow stops there until you add `public: true` below `with:`. The workflow of Kast 1.1.0 doesn’t ask, and it refuses this line.
 </Warning>
 
 Commit both files to your default branch. The push starts the first run. If your default branch isn’t `main`, change that name here and in the signature check below.
 
 The workflow makes the baseline in a clean container. A second machine restores it, goes offline, builds, and asks for your `readiness` declaration. Only then does the workflow publish. In a pull request it checks and publishes nothing.
 
-You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate` or `readiness`.
+You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate`, `readiness`, `gradleModel` or `gradleBuildCache`.
 
 <Accordion title="Try it in a pull request first">
   Without this, the first proof comes after you merge. Add a second trigger below `on:`:
@@ -179,8 +186,11 @@ Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` t
 
     ```shell
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)" -- --version VERSION
+    unset JAVA_HOME
     cd /home/user/REPOSITORY && ~/.local/bin/kast workspace prepare
     ```
+
+    The session can name another Java release in `JAVA_HOME`. Without it, Kast uses its own, as the workflow does. This changes nothing for the Gradle commands that you run later in the session.
   </Accordion>
   <Accordion title="In a GitHub Actions job">
     Add the input `homes: '["/root", "/home/runner"]'` to the workflow above. In your own job, give `packages: read` and put these steps before the first Gradle command:

@@ -58,6 +58,7 @@ Only `produce` and `verify` run the caller's build. Neither can write, and `veri
 `"gradleBuildCache": true` in `kast-baseline.json` also packs `caches/build-cache-1` of the Gradle home, so a new machine copies the outputs of tasks instead of running them. It helps a build that compiles its own build logic, or that runs a `generate` task after such a compilation.
 
 - It has an effect only when the build sets `org.gradle.caching=true`. Otherwise Gradle writes no entry, and the baseline has no such component.
+- Gradle uses most entries only with the same Java release. The producer has no `JAVA_HOME`, so it uses the Java of Kast. A machine whose `JAVA_HOME` names another release gets few entries: 3 of 27 tasks in place of 10 for Kast in a Claude session with Java 21.
 - An entry holds what a task wrote, such as the compiled classes of the repository. Before you set it, check who can read the registry.
 - The scan for the planted secret also reads the compressed entries.
 - Gradle deletes an entry that no build used for seven days. Gradle then runs the task again.
