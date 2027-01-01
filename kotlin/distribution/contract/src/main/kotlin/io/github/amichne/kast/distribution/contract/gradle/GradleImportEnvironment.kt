@@ -25,13 +25,6 @@ value class GradleImportEnvironmentIdentity private constructor(val value: Strin
     }
 
     companion object {
-        fun parse(raw: String): Refinement<GradleImportEnvironmentIdentity, GradleImportEnvironmentFailure> =
-            if (Regex("[0-9a-f]{64}").matches(raw)) {
-                Refinement.Refined(GradleImportEnvironmentIdentity(raw))
-            } else {
-                Refinement.Rejected(GradleImportEnvironmentFailure.INVALID_VALUE)
-            }
-
         fun digest(material: String): GradleImportEnvironmentIdentity =
             GradleImportEnvironmentIdentity(sha256(material))
     }

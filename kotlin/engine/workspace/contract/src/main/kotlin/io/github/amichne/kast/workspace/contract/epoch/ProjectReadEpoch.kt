@@ -167,13 +167,6 @@ private constructor(
                     EnvironmentEvidence.Unobserved
                 }
 
-            /** Both probes belong to this one source; the write probe must enforce its distinct execution boundary. */
-            @JvmSynthetic
-            internal fun <State : Any> create(
-                observer: () -> Refinement<State, ProjectReadEpochObservationFailure>,
-                beforeWriteObserver: () -> Refinement<State, ProjectReadEpochObservationFailure>,
-            ): Source<State> = Source(observer, beforeWriteObserver) { EnvironmentEvidence.Unobserved }
-
             /** The adapter supplies a detached immutable environment snapshot; epochs retain no projection callback. */
             @JvmSynthetic
             internal fun <State : Any, Environment : Any> createWithEnvironment(

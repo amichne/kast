@@ -83,17 +83,6 @@ data class TraversalNode private constructor(val endpoint: RelationEndpoint) : C
                 !plan.admitsEndpoint(endpoint) -> Refinement.Rejected(TraversalNodeFailure.SCOPE_MISMATCH)
                 else -> Refinement.Refined(TraversalNode(endpoint))
             }
-
-        /** Restores a detached node from a verified self-contained exact selector. */
-        fun restore(
-            plan: TraversalPlan,
-            selector: SymbolSelector,
-        ): Refinement<TraversalNode, TraversalNodeFailure> =
-            when {
-                selector.lease != plan.start.lease -> Refinement.Rejected(TraversalNodeFailure.LEASE_MISMATCH)
-                selector.scope != plan.scope -> Refinement.Rejected(TraversalNodeFailure.SCOPE_MISMATCH)
-                else -> Refinement.Refined(TraversalNode(RelationEndpoint.subject(selector)))
-            }
     }
 }
 

@@ -146,11 +146,6 @@
     <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishAdmission: (HostedReadActionStarted) -> Unit = {}</ID>
     <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishCall: (HostedReadCallStarted) -> Unit = {}</ID>
     <ID>UnusedPrivateProperty:HostedReadDiagnostics.kt:HostedReadDiagnostics$private val publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable</ID>
-    <ID>UnusedPrivateProperty:LiveProjectReadEpochObservation.kt:private const val MAX_CACHED_GRADLE_MODELS = 16</ID>
-    <ID>UnusedPrivateProperty:ProjectFileIndexClassification.kt:private const val MAX_FILE_IDENTITY_CHARS = 8_192</ID>
-    <ID>UnusedPrivateProperty:ProjectFileIndexClassification.kt:private const val MAX_MODULE_IDENTITY_CHARS = 512</ID>
-    <ID>UnusedPrivateProperty:ProjectReadEpochIdentity.kt:private const val MAX_ROOT_CHARACTERS = 4_096</ID>
-    <ID>UnusedPrivateProperty:ProjectReadEpochIdentity.kt:private const val MAX_ROOT_UTF8_BYTES = 8_192</ID>
     <ID>UnusedVariable:HostedQueryLifetime.kt:HostedQueryLifetime$val wait = deadline.run { changed.first { it !== previous } }</ID>
     <ID>WildcardImport:HostedQueryService.kt:import io.github.amichne.kast.workspace.contract.*</ID>
     <ID>WildcardImport:HostedReadDiagnostics.kt:import io.github.amichne.kast.workspace.intellij.read.*</ID>

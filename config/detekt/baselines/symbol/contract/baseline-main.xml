@@ -47,12 +47,10 @@
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.MODULE, scope.module.value, null, scope.sourceKinds, scope.generatedSources, null, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.SOURCE_SET, scope.project.buildRoot.value, "${scope.project.projectPath.value}\u0000${scope.sourceSet.value}", scope.sourceKinds, scope.generatedSources, null, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.WORKSPACE, null, null, scope.sourceKinds, scope.generatedSources, scope.libraries, )</ID>
-    <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$restore( root, sourceRoot.owner.module, sourceRoot.owner.project, sourceRoot.owner.sourceSet, captured, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$restore(model.workspaceRoot, owner.module, owner.project, owner.sourceSet, captured)</ID>
     <ID>NamedArguments:SymbolSelector.kt:SymbolSelector.Companion$issue(selection.lease, selection.scope, evidence, selection.constraints)</ID>
     <ID>NamedArguments:SymbolTextMatch.kt:SymbolTextMatch.Companion$SymbolTextMatch(word, lease, file, range, owner, rawContext, contextRange, rawLine)</ID>
     <ID>NamedArguments:SymbolTextMatch.kt:SymbolTextMatch.Companion$contextMatchesWord(rawContext, rawContextStartInclusive, range, word)</ID>
-    <ID>UnusedPrivateProperty:ExactDeclarationFingerprint.kt:private const val HEX_RADIX = 16</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:directory?.containment?.name ?: ""</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:directory?.directory?.value ?: ""</ID>
     <ID>UseOrEmpty:SymbolDiscoveryRequest.kt:packageName?.containment?.name ?: ""</ID>

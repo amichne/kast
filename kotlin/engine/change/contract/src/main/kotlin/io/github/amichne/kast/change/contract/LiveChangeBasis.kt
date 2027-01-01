@@ -2,14 +2,10 @@ package io.github.amichne.kast.change.contract
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadReference
-import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
-import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 
 /** Historical evidence only. Neither variant grants current read or mutation authority. */
 sealed interface ChangePlanningBasis {
-    data class Published(val lease: SemanticReadLease, val state: WorkspaceStateIdentity) : ChangePlanningBasis
-
     data class Live(val observation: LiveChangeBasis) : ChangePlanningBasis
 }
 

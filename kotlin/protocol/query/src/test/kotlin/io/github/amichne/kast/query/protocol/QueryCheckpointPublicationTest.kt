@@ -54,8 +54,6 @@ class QueryCheckpointPublicationTest {
             QueryByteLimit.parse(10000).refined(),
         )
 
-    private val largerGrant = ExecutionBudgetDocument(maxWorkUnits = WorkUnitLimit.parse(200).refined())
-
     @Test
     fun `checkpoint resumes each larger allowance through canonical admission with retained plan`() = runTest {
         val store = QueryStateStore()

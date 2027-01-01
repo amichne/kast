@@ -123,6 +123,3 @@ internal class EpochRootComparisonKey private constructor(private val value: Str
         }
     }
 }
-
-private const val MAX_ROOT_CHARACTERS = 4_096
-private const val MAX_ROOT_UTF8_BYTES = 8_192

@@ -122,8 +122,6 @@ class QueryImpactRetainedGraph private constructor(private val parent: QueryImpa
 
     fun step(value: QueryImpactStep): Long = value.storageBytes(this).scaledStorage()
 
-    fun representation(value: QueryImpactRepresentation): Long = value.storageBytes(this).scaledStorage()
-
     fun representationModel(value: RepresentationRule): Long = value.storageBytes(this).scaledStorage()
 
     fun boundaryModel(value: BoundaryModel): Long = value.storageBytes(this).scaledStorage()
