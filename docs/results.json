@@ -2,8 +2,8 @@
   "format": 1,
   "runs": {
     "uses": {
-      "kast": "1.0.2",
-      "date": "2026-12-28",
+      "kast": "1.1.0",
+      "date": "2027-01-01",
       "report": "experiments/answer-truth/compiler-oracle.md",
       "figures": {
         "declarations": {
@@ -60,8 +60,8 @@
       }
     },
     "lists": {
-      "kast": "1.0.2",
-      "date": "2026-12-28",
+      "kast": "1.1.0",
+      "date": "2027-01-01",
       "report": "experiments/answer-truth/closure-oracle.md",
       "figures": {
         "questions": {
@@ -70,27 +70,27 @@
           "evidence": "| **All** | **{}** |"
         },
         "complete": {
-          "value": 2107,
+          "value": 2113,
           "unit": "complete lists",
           "evidence": "| **All** | **2,802** | **{}** |"
         },
         "wrong": {
           "value": 0,
           "unit": "complete lists",
-          "evidence": "| **All** | **2,802** | **2,107** | **{}** |"
+          "evidence": "| **All** | **2,802** | **2,113** | **{}** |"
         },
         "open": {
-          "value": 695,
+          "value": 689,
           "unit": "incomplete lists",
-          "evidence": "| **All** | **2,802** | **2,107** | **0** | **{}** |"
+          "evidence": "| **All** | **2,802** | **2,113** | **0** | **{}** |"
         },
         "callers": {
-          "value": 536,
+          "value": 538,
           "unit": "complete lists",
           "evidence": "| `callers` | 673 | {} |"
         },
         "callees": {
-          "value": 584,
+          "value": 588,
           "unit": "complete lists",
           "evidence": "| `callees` | 941 | {} |"
         },
@@ -122,8 +122,8 @@
       }
     },
     "edits": {
-      "kast": "1.0.2",
-      "date": "2026-12-28",
+      "kast": "1.1.0",
+      "date": "2027-01-01",
       "report": "experiments/answer-truth/closure-oracle.md",
       "figures": {
         "tried": {

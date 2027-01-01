@@ -22,7 +22,7 @@ A **baseline** holds that work: the Gradle files that your build uses, and the K
 
 ## Before you start
 
-- Kast is newer than release 1.0.2, which has no `kast baseline` command.
+- Each machine has Kast 1.1.0 or a later release.
 - The producer and the consumers use the same platform, the same Kast build and the same home directory path. The platform is Linux on x86-64 or a [Mac with Apple silicon](#on-a-mac). For example, a Claude cloud session uses `/root`, and a GitHub-hosted Linux runner uses `/home/runner`. Set `GRADLE_USER_HOME` on none of them before Kast restores the files. The checkout path can differ.
 - The repository has a Gradle wrapper, and its build needs no credentials to download its dependencies.
 - The build works in a checkout without Git history and without submodules, because the workflow makes such a checkout.
@@ -71,7 +71,7 @@ A task downloads only what it needs. A compile task does not download the librar
 
 ## Publish it from GitHub Actions
 
-Add this workflow. Replace `COMMIT` with a [commit of the Kast repository](https://github.com/amichne/kast/commits/main), and `VERSION` with the Kast release that your team installs. If your default branch is not `main`, change that name too, here and in the signature check below.
+Add this workflow. Replace `VERSION` with the [Kast release](https://github.com/amichne/kast/releases) that your team installs, such as `1.1.0`, and `COMMIT` with the 40 characters of the commit that its tag names. If your default branch is not `main`, change that name too, here and in the signature check below.
 
 For a preview build of Kast, set `kast` to its full commit. In each installation command on this page, then write `--commit SHA` in place of `--version VERSION`.
 
@@ -293,6 +293,7 @@ Push the directory to a registry with a tool for OCI layouts. Give `produce` no 
 | `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. | Change the visibility in the settings of the package, or set `image` to a new name. |
 | `BUILD_FAILED` in **Verify offline** | A task needs a file that no task of `prepare` downloaded, or a tool that a baseline does not hold. | Read the Gradle error above it, then change `prepare` or `packages`. |
 | `EVIDENCE_MISSING` with a number of files | Kast indexed a library or JDK file again on the second machine. | Run the workflow again. If it repeats, report the list of files. |
+| `MODEL_NOT_USED` | The policy has `gradleModel`, but a new clone ran the Gradle import again. The message gives the reason. | If it names files, let the build write them into a build directory. If it gives `GENERATED_SOURCES_ABSENT`, add the tasks that create source files to `generate`. Otherwise remove `gradleModel`. |
 | `STORE_ROOT` or `GRADLE_HOME` | The home directory or `GRADLE_USER_HOME` differs from the producer. | Add the home directory to `homes`, or do not set `GRADLE_USER_HOME`. |
 | `IDE_DISTRIBUTION` or `INDEX_FORMAT` | The consumer has another Kast build. | Install the build that `kast` names in the workflow. |
 | `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast already worked on this machine. | Restore before the first Gradle or Kast command. Kast does not replace existing files. |

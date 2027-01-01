@@ -120,7 +120,7 @@ val order = orders[id]
 
 Search for `get` and you miss this line. A parser sees brackets. Only the compiler, which knows the types of `orders` and `id`, can say **which `get` it calls**.
 
-How often does that matter? We checked <span data-result="uses.declarations">673</span> declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, we asked whether the search found exactly the call sites that the Kotlin compiler reported in that module. We excluded imports and callable references such as `::refund`. The Kast result is for Kast <span data-result="uses.kast">1.0.2</span>.
+How often does that matter? We checked <span data-result="uses.declarations">673</span> declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, we asked whether the search found exactly the call sites that the Kotlin compiler reported in that module. We excluded imports and callable references such as `::refund`. The Kast result is for Kast <span data-result="uses.kast">1.1.0</span>.
 
 | Method | Exact sets of call sites |
 | --- | ---: |
