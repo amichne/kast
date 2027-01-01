@@ -514,11 +514,15 @@ class LayoutTest(unittest.TestCase):
         def method(content: bytearray) -> None:
             content[8] = content[content.index(b"PK\x01\x02") + 10] = 9
 
+        def lose(content: bytearray) -> None:
+            del content[content.index(b"library")]
+
         packed = gzip.compress(b"x" * 600 + secret.encode() * 40)
         cases = {
             "encrypted": jar(zipfile.ZIP_STORED, encrypt),
             "checksum": jar(zipfile.ZIP_STORED, spoil),
             "method": jar(zipfile.ZIP_STORED, method),
+            "lost byte": jar(zipfile.ZIP_STORED, lose),
             "bzip2": jar(zipfile.ZIP_BZIP2, lambda content: None),
             "download": jar(zipfile.ZIP_STORED, lambda content: None, name="wrapper/dists/b.class"),
             "text after gzip": packed + b"junk",

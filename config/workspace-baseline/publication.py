@@ -551,7 +551,8 @@ class Scan:
     def _entry(self, archive: zipfile.ZipFile, entry: zipfile.ZipInfo, depth: int, place: Place) -> None:
         """One entry that does not open must not hide the entries after it."""
         self.named(entry.filename)
-        if entry.compress_type not in JAR_METHODS:
+        # A ZIP that lost bytes places its first entries before its own start.
+        if entry.compress_type not in JAR_METHODS or entry.header_offset < 0:
             self.unread += 1
             return
         try:
