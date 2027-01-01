@@ -43,6 +43,8 @@ GENERATED = re.compile(
     r"component\d+|copy|values|valueOf|getEntries|serializer|main"
     r"|childSerializers|typeParametersSerializers|write\$Self.*|.*<.*|.*-impl0?"
 )
+# Java serialization reads this constant by name.
+SERIAL_VERSION = "serialVersionUID"
 
 
 class UnusedError(Exception):
@@ -419,7 +421,9 @@ def untraced(files: list[str], lines: dict[str, list[str]]) -> set[Declaration]:
         Declaration(file, at, match[2])
         for file, content in lines.items()
         for at, text in enumerate(content, 1)
-        if (match := pattern.match(text)) and (own[file] if "private" in match[1].split() else words)[match[2]] == 1
+        if (match := pattern.match(text))
+        and match[2] != SERIAL_VERSION
+        and (own[file] if "private" in match[1].split() else words)[match[2]] == 1
     }
 
 

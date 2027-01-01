@@ -70,7 +70,11 @@ class UnusedTest(unittest.TestCase):
     def test_a_private_constant_is_searched_in_its_own_file_only(self) -> None:
         lines = {
             "a/src/main/A.kt": ["private const val RADIX = 16", "const val SHARED = 1", "const val ALONE = 2"],
-            "a/src/main/B.kt": ["private const val RADIX = 10", "val digit = RADIX + SHARED"],
+            "a/src/main/B.kt": [
+                "private const val RADIX = 10",
+                "val digit = RADIX + SHARED",
+                "private const val serialVersionUID = 1L",
+            ],
         }
         found = self.unused.untraced(list(lines), lines)
         self.assertEqual(
