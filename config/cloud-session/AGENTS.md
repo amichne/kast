@@ -33,6 +33,7 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud ses
 - Set `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when the provider has no deadline. Keep `GRADLE_USER_HOME` unset.
 - `CLOUD_SESSION_STATE` selects `baseline` or `seed`. Use `seed` to compare them, or when the home is not `/root`: a baseline works only at the paths that `.github/workflows/kast-baseline.yml` lists.
 - `CLOUD_SESSION_AGENT` names the agent that gets the Kast plugin. The setup of a Claude cloud session selects `claude`. The session hook of the plugin starts the Host with each session. A step that replaces the settings of Claude must run before the setup.
+- Keep the whole setup script of a Claude environment below five minutes. Claude [caches the result](https://code.claude.com/docs/en/claude-code-on-the-web) only of a setup that ends in roughly that time. After a longer one, each new session runs the setup again. `/tmp/env-manager.log` holds the start and end of the script.
 - After `SEED_INCOMPLETE`, start with a fresh home. Never put a seed over an existing cache or edit index paths.
 - Besides the package registries, the network policy must allow `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `dl.google.com`, `tuf-repo-cdn.sigstore.dev`, `deb.debian.org`, `ghcr.io` and `pkg-containers.githubusercontent.com`.
 - A container rebuild can replace the home. Save work first. Keep sibling worktrees under `/workspaces` in Codespaces.
