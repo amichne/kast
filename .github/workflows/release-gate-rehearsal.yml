@@ -1,0 +1,99 @@
+# Experiment only, never for main: gates 2 and 3 of docs/release-checklist.md on one preview build.
+name: Release gate
+on:
+  push:
+    branches: [feature/release-gate-candidate]
+permissions:
+  contents: read
+env:
+  ANSWER_TRUTH_BUILD: developer-v0.0.6608
+  CANDIDATE: b053f7bfae4f61ce69a77214b176031d918bc261
+jobs:
+  oracles:
+    name: ${{ matrix.oracle }} oracle
+    strategy:
+      fail-fast: false
+      matrix:
+        oracle: [compiler, closure, edit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+      - run: mise run answer-truth:install
+      - run: mise run answer-truth:http4k-open
+      - if: matrix.oracle == 'compiler'
+        run: mise run answer-truth:http4k-ask
+      - if: matrix.oracle != 'compiler'
+        env:
+          ORACLE: ${{ matrix.oracle }}
+        run: |
+          set -euo pipefail
+          work=$PWD/build/answer-truth checkout=$PWD/build/answer-truth/http4k truth=$PWD/experiments/answer-truth
+          frozen=$truth/cases/compiler-http4k-core.json kast=$HOME/.local/bin/kast
+          jdks=experiments/site-migration/jdks
+          version=$(mise -C "$jdks" ls --current --json java | jq -er '.[].requested_version | select(startswith("temurin-21."))')
+          JAVA_HOME=$(mise -C "$jdks" where "java@$version"); export JAVA_HOME
+          export GRADLE_USER_HOME=$HOME/.local/share/kast-workspaces/shared/gradle KAST_WORKSPACE_PREPARATION_WAIT=indefinite
+          # The class files of the compiled scope, and no others.
+          python3 -I - "$checkout" "$frozen" <<'PY'
+          import json, shutil, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          scope = {tuple(path.split("/src/")) for path in json.loads(Path(sys.argv[2]).read_text())["scope"]}
+          kept = {(module, rest.strip("/")) for module, rest in scope}
+          for classes in sorted(root.glob("**/build/classes/*/*")):
+              module = str(classes.relative_to(root)).split("/build/classes/")[0]
+              state = "keep" if (module, classes.name) in kept else "delete"
+              print(state, module, classes.name)
+              if state == "delete":
+                  shutil.rmtree(classes)
+          PY
+          "$kast" workspace wait --workspace "$checkout"
+          cd "$truth"
+          mkdir -p "$work/evidence"
+          case $ORACLE in
+            closure)
+              python3 closure_oracle.py ask --inventory "$work/http4k-inventory.json" --frozen "$frozen" --checkout "$checkout" \
+                --relation callers --relation callees --relation implementations --relation supers --relation dispatch \
+                --relation absence --relation boundary --jobs 3 --timeout 120 --kast "$kast" --out "$work/evidence/answers.jsonl"
+              python3 closure_oracle.py report --inventory "$work/http4k-inventory.json" --frozen "$frozen" --checkout "$checkout" \
+                --answers "$work/evidence/answers.jsonl" --out "$work/evidence/rows.json" | tee "$work/evidence/closure-oracle.txt" ;;
+            edit)
+              python3 edit_oracle.py ask --checkout "$checkout" --cases 68 --kast "$kast" --out "$work/evidence/edits.jsonl"
+              (cd "$checkout" && "$kast" stop)
+              python3 edit_oracle.py compile --checkout "$checkout" --cases 68 --task :http4k-core:compileTestKotlin \
+                --task :http4k-core:compileTestJava --out "$work/evidence/compiled.jsonl"
+              python3 edit_oracle.py report --answers "$work/evidence/edits.jsonl" --compiled "$work/evidence/compiled.jsonl" \
+                | tee "$work/evidence/edit-oracle.txt" ;;
+          esac
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-2-${{ matrix.oracle }}
+          path: build/answer-truth/evidence/
+          if-no-files-found: warn
+          retention-days: 90
+  upgrade:
+    name: Upgrade on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+      - run: mise run homebrew:agent-install
+      - run: mise run homebrew:upgrade-check --candidate "$CANDIDATE"
