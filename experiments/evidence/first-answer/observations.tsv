@@ -1,0 +1,97 @@
+id	subject	revision	arm	machine	seconds	after_install_seconds
+linux-x64-kast-base-cold-1	kast	base	cold	AMD EPYC 9V74 80-Core Processor on azure	494.620	473.990
+linux-x64-kast-base-cold-2	kast	base	cold	AMD EPYC 7763 64-Core Processor on azure	452.764	434.246
+linux-x64-kast-base-cold-3	kast	base	cold	Intel(R) Xeon(R) 6975P-C on aws	356.647	340.837
+linux-x64-kast-base-cold-4	kast	base	cold	INTEL(R) XEON(R) PLATINUM 8573C on azure	471.561	445.618
+linux-x64-kast-base-cold-5	kast	base	cold	AMD EPYC 9V74 80-Core Processor on azure	392.667	365.621
+linux-x64-kast-base-cold-6	kast	base	cold	Intel(R) Xeon(R) 6975P-C on aws	331.701	314.675
+linux-x64-kast-base-cold-7	kast	base	cold	Intel(R) Xeon(R) 6975P-C on aws	362.570	346.453
+linux-x64-kast-base-cold-8	kast	base	cold	AMD EPYC 7763 64-Core Processor on azure	475.558	455.544
+linux-x64-kast-base-index-1	kast	base	index	AMD EPYC 9V74 80-Core Processor on azure	266.867	19.501
+linux-x64-kast-base-index-2	kast	base	index	AMD EPYC 9V45 96-Core Processor on azure	200.288	13.167
+linux-x64-kast-base-index-3	kast	base	index	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz on azure	278.498	19.682
+linux-x64-kast-base-index-4	kast	base	index	Intel(R) Xeon(R) 6975P-C on aws	211.511	14.515
+linux-x64-kast-base-index-5	kast	base	index	AMD EPYC 9V45 96-Core Processor on azure	207.325	13.615
+linux-x64-kast-base-index-6	kast	base	index	INTEL(R) XEON(R) PLATINUM 8573C on azure	242.296	15.512
+linux-x64-kast-base-index-7	kast	base	index	AMD EPYC 9V45 96-Core Processor on azure	209.023	13.728
+linux-x64-kast-base-index-8	kast	base	index	Intel(R) Xeon(R) 6975P-C on aws	210.132	15.177
+linux-x64-kast-base-restored-1	kast	base	restored	AMD EPYC 7763 64-Core Processor on azure	240.250	8.696
+linux-x64-kast-base-restored-2	kast	base	restored	Intel(R) Xeon(R) 6975P-C on aws	168.721	6.338
+linux-x64-kast-base-restored-3	kast	base	restored	AMD EPYC 7763 64-Core Processor on azure	236.334	8.696
+linux-x64-kast-base-restored-4	kast	base	restored	AMD EPYC 9V45 96-Core Processor on azure	180.247	5.985
+linux-x64-kast-base-restored-5	kast	base	restored	AMD EPYC 9V74 80-Core Processor on azure	196.607	6.586
+linux-x64-kast-base-restored-6	kast	base	restored	Intel(R) Xeon(R) 6973P-C on azure	197.624	6.443
+linux-x64-kast-base-restored-7	kast	base	restored	AMD EPYC 9V74 80-Core Processor on azure	222.779	14.161
+linux-x64-kast-base-restored-8	kast	base	restored	Intel(R) Xeon(R) 6975P-C on aws	176.497	5.836
+linux-x64-kast-edit-cold-1	kast	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	370.273	347.490
+linux-x64-kast-edit-cold-2	kast	edit	cold	AMD EPYC 9V74 80-Core Processor on azure	403.744	379.163
+linux-x64-kast-edit-cold-3	kast	edit	cold	INTEL(R) XEON(R) PLATINUM 8573C on azure	442.562	416.571
+linux-x64-kast-edit-cold-4	kast	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	343.269	320.000
+linux-x64-kast-edit-cold-5	kast	edit	cold	AMD EPYC 7763 64-Core Processor on azure	488.358	470.343
+linux-x64-kast-edit-cold-6	kast	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	332.922	309.045
+linux-x64-kast-edit-cold-7	kast	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	367.261	331.502
+linux-x64-kast-edit-cold-8	kast	edit	cold	INTEL(R) XEON(R) PLATINUM 8573C on azure	464.305	435.957
+linux-x64-kast-edit-index-1	kast	edit	index	AMD EPYC 9V74 80-Core Processor on azure	266.444	20.503
+linux-x64-kast-edit-index-2	kast	edit	index	AMD EPYC 9V74 80-Core Processor on azure	275.166	18.789
+linux-x64-kast-edit-index-3	kast	edit	index	AMD EPYC 9V74 80-Core Processor on azure	270.073	19.303
+linux-x64-kast-edit-index-4	kast	edit	index	AMD EPYC 9V74 80-Core Processor on azure	254.598	17.273
+linux-x64-kast-edit-index-5	kast	edit	index	Intel(R) Xeon(R) 6975P-C on aws	219.571	14.662
+linux-x64-kast-edit-index-6	kast	edit	index	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz on azure	272.724	19.546
+linux-x64-kast-edit-index-7	kast	edit	index	Intel(R) Xeon(R) 6973P-C on azure	226.969	13.807
+linux-x64-kast-edit-index-8	kast	edit	index	Intel(R) Xeon(R) 6975P-C on aws	208.837	14.972
+linux-x64-kast-edit-restored-1	kast	edit	restored	INTEL(R) XEON(R) PLATINUM 8573C on azure	233.644	7.692
+linux-x64-kast-edit-restored-2	kast	edit	restored	Intel(R) Xeon(R) 6975P-C on aws	180.167	6.187
+linux-x64-kast-edit-restored-3	kast	edit	restored	AMD EPYC 7763 64-Core Processor on azure	210.309	8.398
+linux-x64-kast-edit-restored-4	kast	edit	restored	AMD EPYC 7763 64-Core Processor on azure	210.691	8.896
+linux-x64-kast-edit-restored-5	kast	edit	restored	Intel(R) Xeon(R) 6973P-C on azure	188.993	6.032
+linux-x64-kast-edit-restored-6	kast	edit	restored	Intel(R) Xeon(R) 6975P-C on aws	167.082	5.835
+linux-x64-kast-edit-restored-7	kast	edit	restored	Intel(R) Xeon(R) 6973P-C on azure	184.458	6.595
+linux-x64-kast-edit-restored-8	kast	edit	restored	AMD EPYC 7763 64-Core Processor on azure	219.192	8.106
+linux-x64-kotlinpoet-base-cold-1	kotlinpoet	base	cold	AMD EPYC 9V45 96-Core Processor on azure	112.667	90.417
+linux-x64-kotlinpoet-base-cold-2	kotlinpoet	base	cold	AMD EPYC 9V74 80-Core Processor on azure	140.194	110.305
+linux-x64-kotlinpoet-base-cold-3	kotlinpoet	base	cold	Intel(R) Xeon(R) 6975P-C on aws	114.232	98.828
+linux-x64-kotlinpoet-base-cold-4	kotlinpoet	base	cold	AMD EPYC 9V45 96-Core Processor on azure	105.558	83.158
+linux-x64-kotlinpoet-base-cold-5	kotlinpoet	base	cold	AMD EPYC 9V74 80-Core Processor on azure	141.854	113.318
+linux-x64-kotlinpoet-base-cold-6	kotlinpoet	base	cold	Intel(R) Xeon(R) 6975P-C on aws	114.755	99.654
+linux-x64-kotlinpoet-base-cold-7	kotlinpoet	base	cold	AMD EPYC 9V74 80-Core Processor on azure	136.217	109.838
+linux-x64-kotlinpoet-base-cold-8	kotlinpoet	base	cold	INTEL(R) XEON(R) PLATINUM 8573C on azure	157.494	128.962
+linux-x64-kotlinpoet-base-index-1	kotlinpoet	base	index	INTEL(R) XEON(R) PLATINUM 8573C on azure	114.594	14.661
+linux-x64-kotlinpoet-base-index-2	kotlinpoet	base	index	Intel(R) Xeon(R) 6973P-C on azure	90.163	11.394
+linux-x64-kotlinpoet-base-index-3	kotlinpoet	base	index	Intel(R) Xeon(R) 6975P-C on aws	80.832	11.148
+linux-x64-kotlinpoet-base-index-4	kotlinpoet	base	index	AMD EPYC 9V45 96-Core Processor on azure	90.171	10.399
+linux-x64-kotlinpoet-base-index-5	kotlinpoet	base	index	Intel(R) Xeon(R) 6975P-C on aws	79.584	11.596
+linux-x64-kotlinpoet-base-index-6	kotlinpoet	base	index	Intel(R) Xeon(R) 6975P-C on aws	81.691	12.206
+linux-x64-kotlinpoet-base-index-7	kotlinpoet	base	index	AMD EPYC 9V74 80-Core Processor on azure	99.596	12.456
+linux-x64-kotlinpoet-base-index-8	kotlinpoet	base	index	AMD EPYC 9V74 80-Core Processor on azure	100.710	15.632
+linux-x64-kotlinpoet-base-restored-1	kotlinpoet	base	restored	AMD EPYC 9V45 96-Core Processor on azure	59.079	7.590
+linux-x64-kotlinpoet-base-restored-2	kotlinpoet	base	restored	INTEL(R) XEON(R) PLATINUM 8573C on azure	75.367	10.196
+linux-x64-kotlinpoet-base-restored-3	kotlinpoet	base	restored	Intel(R) Xeon(R) 6975P-C on aws	53.740	10.705
+linux-x64-kotlinpoet-base-restored-4	kotlinpoet	base	restored	AMD EPYC 9V74 80-Core Processor on azure	70.129	9.494
+linux-x64-kotlinpoet-base-restored-5	kotlinpoet	base	restored	AMD EPYC 9V74 80-Core Processor on azure	66.689	10.496
+linux-x64-kotlinpoet-base-restored-6	kotlinpoet	base	restored	INTEL(R) XEON(R) PLATINUM 8573C on azure	73.483	12.206
+linux-x64-kotlinpoet-base-restored-7	kotlinpoet	base	restored	AMD EPYC 9V74 80-Core Processor on azure	67.240	9.846
+linux-x64-kotlinpoet-base-restored-8	kotlinpoet	base	restored	AMD EPYC 7763 64-Core Processor on azure	66.071	14.013
+linux-x64-kotlinpoet-edit-cold-1	kotlinpoet	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	111.639	92.693
+linux-x64-kotlinpoet-edit-cold-2	kotlinpoet	edit	cold	Intel(R) Xeon(R) 6975P-C on aws	121.387	105.024
+linux-x64-kotlinpoet-edit-cold-3	kotlinpoet	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	109.064	84.663
+linux-x64-kotlinpoet-edit-cold-4	kotlinpoet	edit	cold	Intel(R) Xeon(R) 6975P-C on aws	117.415	101.357
+linux-x64-kotlinpoet-edit-cold-5	kotlinpoet	edit	cold	AMD EPYC 9V45 96-Core Processor on azure	114.570	93.263
+linux-x64-kotlinpoet-edit-cold-6	kotlinpoet	edit	cold	Intel(R) Xeon(R) 6975P-C on aws	115.532	100.431
+linux-x64-kotlinpoet-edit-cold-7	kotlinpoet	edit	cold	Intel(R) Xeon(R) 6975P-C on aws	115.478	99.718
+linux-x64-kotlinpoet-edit-cold-8	kotlinpoet	edit	cold	AMD EPYC 9V74 80-Core Processor on azure	138.406	111.426
+linux-x64-kotlinpoet-edit-index-1	kotlinpoet	edit	index	AMD EPYC 9V74 80-Core Processor on azure	109.145	12.002
+linux-x64-kotlinpoet-edit-index-2	kotlinpoet	edit	index	Intel(R) Xeon(R) 6975P-C on aws	82.440	11.911
+linux-x64-kotlinpoet-edit-index-3	kotlinpoet	edit	index	Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz on azure	105.950	15.818
+linux-x64-kotlinpoet-edit-index-4	kotlinpoet	edit	index	AMD EPYC 7763 64-Core Processor on azure	103.682	16.570
+linux-x64-kotlinpoet-edit-index-5	kotlinpoet	edit	index	Intel(R) Xeon(R) 6975P-C on aws	83.603	12.208
+linux-x64-kotlinpoet-edit-index-6	kotlinpoet	edit	index	AMD EPYC 9V45 96-Core Processor on azure	89.370	10.454
+linux-x64-kotlinpoet-edit-index-7	kotlinpoet	edit	index	AMD EPYC 7763 64-Core Processor on azure	104.455	16.375
+linux-x64-kotlinpoet-edit-index-8	kotlinpoet	edit	index	AMD EPYC 9V45 96-Core Processor on azure	81.604	10.148
+linux-x64-kotlinpoet-edit-restored-1	kotlinpoet	edit	restored	AMD EPYC 9V74 80-Core Processor on azure	68.928	9.642
+linux-x64-kotlinpoet-edit-restored-2	kotlinpoet	edit	restored	AMD EPYC 9V74 80-Core Processor on azure	69.995	9.691
+linux-x64-kotlinpoet-edit-restored-3	kotlinpoet	edit	restored	Intel(R) Xeon(R) 6973P-C on azure	60.525	8.589
+linux-x64-kotlinpoet-edit-restored-4	kotlinpoet	edit	restored	AMD EPYC 9V45 96-Core Processor on azure	63.103	7.847
+linux-x64-kotlinpoet-edit-restored-5	kotlinpoet	edit	restored	AMD EPYC 7763 64-Core Processor on azure	61.479	12.957
+linux-x64-kotlinpoet-edit-restored-6	kotlinpoet	edit	restored	AMD EPYC 9V45 96-Core Processor on azure	65.444	9.750
+linux-x64-kotlinpoet-edit-restored-7	kotlinpoet	edit	restored	INTEL(R) XEON(R) PLATINUM 8573C on azure	79.805	12.164
+linux-x64-kotlinpoet-edit-restored-8	kotlinpoet	edit	restored	AMD EPYC 7763 64-Core Processor on azure	73.872	16.833

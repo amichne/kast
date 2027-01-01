@@ -1,5 +1,5 @@
 # Cloud seed: after each developer release, prepare its commit as a Claude cloud session would, and
-# publish the Gradle home and index as ghcr.io/amichne/kast-cloud-seed. config/cloud-seed/README.md
+# publish the Gradle home and index as ghcr.io/amichne/kast-cloud-seed. config/cloud-seed/AGENTS.md
 # describes the seed and the setup script that restores it.
 name: Cloud seed
 

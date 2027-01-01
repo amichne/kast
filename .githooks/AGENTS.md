@@ -18,7 +18,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Keep the push check aligned with the [ship procedure](../.github/scripts/ci/README.md#ship-committed-work-to-main).
+Keep the push check aligned with the [ship procedure](../.github/scripts/ci/AGENTS.md#ship-committed-work-to-main).
 
 The pre-push hook rejects every update to `refs/heads/main` except a deletion, because the ruleset on `main` accepts no direct push.
 

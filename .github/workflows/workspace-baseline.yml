@@ -6,7 +6,7 @@
 #       uses: amichne/kast/.github/workflows/workspace-baseline.yml@COMMIT
 #       with: {kast: X.Y.Z}
 #
-# docs/public/baselines.mdx is the guide for a caller. config/workspace-baseline/README.md describes the trust boundary.
+# docs/public/baselines.mdx is the guide for a caller. config/workspace-baseline/AGENTS.md describes the trust boundary.
 # On the default branch the workflow publishes. For each other event it only produces and verifies.
 name: Workspace baseline
 

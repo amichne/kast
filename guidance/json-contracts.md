@@ -7,7 +7,7 @@ tags: [kast, guidance]
 timestamp: "2026-12-16T18:40:00Z"
 source_revision: 07f92a9ab7b43fcd52859af6ed4f4ad06e99b7d3
 code_sources:
-  - path: config/json-contracts/README.md
+  - path: config/json-contracts/AGENTS.md
 ---
 
 # JSON contracts
@@ -25,4 +25,4 @@ Read this guide before you change a fixed JSON request, response, record or fixt
 - Declare a JSON file that Go and the JVM share once, as a Kotlin serializer. Add it to [GoContracts.kt](../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/wire/GoContracts.kt) under the process that writes it, then run `mise run generated --write go-contracts`. Go uses only the generated types in [`internal/wire`](../control-go/internal/wire/), and Kotlin declares no partial copy.
   A document that the JVM writes has no optional field. A document that Go writes has a generated constructor, so a new required field stops the Go build.
   Give a quantity a value class that names its unit, so a changed unit changes the Go type.
-- Run `mise run json`; the Gradle `check` and `productBuildGate` require it. Its [syntax guard and exact baseline](../config/json-contracts/README.md) reject new, changed, duplicated, and stale manual JSON expressions. Do not expand legacy allowances to pass a check. This guard supplements the encoded-shape and schema tests above; it does not replace them.
+- Run `mise run json`; the Gradle `check` and `productBuildGate` require it. Its [syntax guard and exact baseline](../config/json-contracts/AGENTS.md) reject new, changed, duplicated, and stale manual JSON expressions. Do not expand legacy allowances to pass a check. This guard supplements the encoded-shape and schema tests above; it does not replace them.

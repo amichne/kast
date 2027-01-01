@@ -102,7 +102,7 @@ internal data class AffectedReport(
 ) {
     /**
      * The measured part of this report's value: reviews given it found every omitted call they were shown, and the same
-     * lists without it found three in four (experiments/answer-truth, run d5).
+     * lists without it found three in four.
      */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val request: String = AFFECTED_REQUEST
 }

@@ -30,6 +30,6 @@ Edit `agent-tools/skills/kast` and run `mise run generated --write checkout-skil
 `mise run generated`, which `mise run ship` runs before it opens a pull request, rejects a copy that differs from its source.
 `.gitignore` tracks only `.claude/skills` under the root `.claude`. Other Claude state stays local.
 
-For shipped content, follow [agent tools](../agent-tools/AGENTS.md). For external tools, see [marketplace setup and ledger checks](marketplaces.md).
+For shipped content, follow [agent tools](../agent-tools/AGENTS.md).
 
-Edit [repository surfaces](repository-surfaces.json) to change which paths discovery exposes. Test both default and internal listings using the [navigation cases](../docs/internal/AGENTS.md).
+Edit [repository surfaces](repository-surfaces.json) to change which paths discovery exposes. Then compare `bin/kast-repo list` with `bin/kast-repo list --internal`.

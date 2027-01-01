@@ -38,7 +38,7 @@ jobs:
         with:
           install_args: uv node
 
-      - name: Verify parser and glossary contracts
+      - name: Verify pages, links, claims and numbers
         run: mise run docs:contracts
 
       - name: Install locked Mintlify CLI

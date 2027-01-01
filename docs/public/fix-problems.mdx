@@ -1,0 +1,67 @@
+---
+title: "What went wrong, and what do I do?"
+sidebarTitle: "Fix a problem"
+description: "Find your symptom, then do the step beside it."
+icon: "life-buoy"
+type: Page
+x-slopsentral-claims: |
+  claim fix-import-causes "Kast names one cause for a failed Gradle import."
+    in docs/public/fix-problems.mdx#the-first-question-fails
+    pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/GradleImportRejection.kt::GradleImportFailureCause
+  claim fix-heap-setting "The memory setting takes 1024 to 32768 MiB."
+    in docs/public/fix-problems.mdx#a-question-does-not-finish
+    pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostMaxHeap.kt::HostMaxHeap
+---
+
+Run `kast status` in the project root first. It shows the installation and the project, and it starts nothing.
+
+## My agent doesn’t use Kast
+
+1. Name Kast in your question.
+2. Start a new session. A session that was open during the installation doesn’t have the plugin.
+3. In Codex, run `/hooks` and approve the Kast hook. In Copilot, trust the folder.
+4. Run `kast agent refresh`.
+5. Run `kast find NAME` yourself. If that fails, the agent can’t do it either.
+
+## The first question fails
+
+Kast has to import your Gradle build. If `./gradlew help` fails, fix that first. Kast names one cause for a failed Gradle import.
+
+| Kast says | Do this |
+| --- | --- |
+| `BUILD_FAILED` | Read the message and the file that Kast names. Fix the build script. |
+| `ROOT_MODULE_MISSING` | The root build script doesn’t compile. Fix it. |
+| `PARTIAL_MODEL` | Gradle read only a part of the build. Read the log that Kast names. |
+| `NETWORK_UNREACHABLE` | Set your proxy in `gradle.properties` of the Gradle home that `kast status --json` names. |
+| `TLS_REJECTED` | Give Gradle the trust store of your network, in the same file. |
+| `SOURCE_MODEL_REJECTED` | Kast can’t match a module with Gradle. [Open an issue](https://github.com/amichne/kast/issues) with the message. |
+| `GRADLE_JVM_UNAVAILABLE` | Install a JDK that your Gradle version supports, or set `org.gradle.java.home`. |
+
+## A question does not finish
+
+- The first question indexes the project and its libraries. Give it several minutes.
+- Ask about less code: add `--in DIR` or `--relation-in DIR`.
+- If Kast runs out of memory, run `kast config set KAST_HOST_MAX_HEAP_MIB 8192 --workspace .`, then run `kast stop` and ask again. The memory setting takes 1024 to 32768 MiB.
+
+## The answer isn’t complete
+
+That’s an answer, and it keeps your question open. [Read the gaps and close them](/answers#close-a-gap).
+
+## A reference no longer works
+
+A `ref` ends after a while, or when the source changes. Run `kast find NAME --fields ref` again.
+
+## An upgrade or an edit stopped halfway
+
+| Kast says | Do this |
+| --- | --- |
+| `EDIT_UNFINISHED` | Run `kast edit restore --workspace PATH`. |
+| An update is not finished | Run the command that `kast status` names. |
+| Files are missing or damaged | Run `kast upgrade --repair`. |
+| Nothing else helps | Run `kast reset`. It shows what it would delete. Then run `kast reset --yes` and install again. |
+
+## Tell us
+
+[Open an issue](https://github.com/amichne/kast/issues) with the command, the code that Kast printed and the output of `kast --version`.
+
+For a security problem, [report it privately](https://github.com/amichne/kast/security/advisories/new). Remove passwords and private code from the report.

@@ -1,8 +1,0 @@
-#!/bin/bash
-# Run a script of this directory in the laboratory that `setup` made: run lab.py trial ...
-set -euo pipefail
-: "${LAB:?MISSING_ENV: set LAB}"
-export LAB_HOME=${LAB_HOME:-/home/lab} LAB_LAYERS=${LAB_LAYERS:-$LAB/layers/kast} LAB_SOURCES=${LAB_SOURCES:-$LAB/sources}
-script=${1:?USAGE: run SCRIPT ARGUMENTS}
-shift
-exec python3 "$(dirname "${BASH_SOURCE[0]}")/$script" "$@"

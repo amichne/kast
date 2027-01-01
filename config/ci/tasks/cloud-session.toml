@@ -1,4 +1,4 @@
-# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/README.md.
+# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/AGENTS.md.
 # By default verify HEAD against CLOUD_SEED_IMAGE (latest unless overridden).
 # CLOUD_SESSION_CASE=matching or earlier selects a published commit tag using the Git history.
 

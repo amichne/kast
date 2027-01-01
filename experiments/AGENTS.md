@@ -1,48 +1,72 @@
 ---
 type: Engineering Guide
-title: "Agent evaluations"
-description: "Keep evaluation protocols and observations separate from product fixtures."
+title: "Experiments and evidence"
+description: "Read before you run an experiment, replace its record, or state a result on the site."
 resource: "repo://experiments"
-tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+tags: [kast, navigation, evidence]
+timestamp: "2026-12-31T23:50:00Z"
+source_revision: c0c122b95589164ac2e409edbcdda92f5ff72536
 code_sources:
-  - path: experiments/natural-tasks/protocol.json
+  - path: experiments/evidence/evidence.py
+  - path: experiments/evidence/exact.py
+  - path: experiments/evidence/rank_test.py
+  - path: experiments/evidence/claims.json
+  - path: experiments/answer-truth/tool_suites_run.py
 x-slopsentral-claims: |
-  claim evaluation-guardrail "The natural-task protocol compares paired token use per task and uses verified completion as a guardrail."
-    in experiments/AGENTS.md#scope
-    pins key experiments/natural-tasks/protocol.json#/owner_decisions_applied/primary_measure
+  claim newest-record-only "Each experiment has one record, the newest, and Git holds the older ones."
+    in experiments/AGENTS.md#keep-one-record
+    pins symbol experiments/evidence/evidence.py::accept
+    pins symbol experiments/evidence/evidence.py::read_experiment
 ---
 
-# Agent evaluations
+# Experiments and evidence
 
-## Scope
+An [experiment](../guidance/glossary.md) supports a sentence that Kast states in public, so it needs a plan, an independent answer key and a computed range.
+Work that only helps us decide on a feature is a [spike](../guidance/spikes.md). It has its own name, place and register, and the check refuses it here.
 
-Keep evaluation protocols and observations separate from [product fixtures](../fixtures/AGENTS.md).
+## Keep one record
 
-The natural-task protocol compares paired token use per task and uses verified completion as a guardrail.
+Each experiment has one record, the newest, and Git holds the older ones.
 
-Before you add a case or start an agent run, read [the evaluation corpus](answer-truth/corpus.md). It gives the admission rules.
-For real repairs, read the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
-Keep smoke results separate from analysis data.
+- A record is `evidence/ID/experiment.json` and `evidence/ID/observations.tsv`. One row is one unit, so paired results share a row.
+- [claims.json](evidence/claims.json) holds each sentence that the site states and the measures that must support it.
+- [evidence.py](evidence/evidence.py) computes each number again from the rows. `mise run evidence check` fails when a page, a claim or an input differs. CI runs it for each change.
+- A changed case file makes its record old. Run the experiment again. Do not edit the digest.
+- Do not write a computed number in a file. Mark it on the page with `data-evidence`, then run `mise run evidence write`.
+
+## Improve an experiment
+
+Improve an existing experiment before you add one. An experiment without a claim fails the check.
+
+1. Commit the hypothesis, the test and the number of units before the run. A measure without a plan is `described`: it gets a range and no p-value.
+2. Admit a family of questions only when an agent with source tools can fail it. Exact McNemar needs at least 6 pairs that Kast wins and none that it loses for p < 0.05, two-sided. Discard the sessions that you used for this choice.
+3. Take the answer key from the compiler or the class files, never from Kast.
+4. Update to the latest `main` and install Kast from it. A record names the build and both commits.
+5. Write the rows with the harness, then replace the record:
+
+   ```shell
+   mise run evidence accept agent-answers --observations ROWS.tsv --date 2027-01-31 \
+     --kast VERSION --commit SHA --harness SHA --plan SHA
+   ```
+
+6. Read each value that changed, the bad ones too. When a claim fails, change the sentence on the site.
+
+| Record | Program that writes the rows, in [answer-truth](answer-truth) unless it names another directory |
+| --- | --- |
+| `uses-accuracy` | `compiler_oracle.py report --observations`; the workflow Answer truth runs the questions each day |
+| `lists-accuracy` | `closure_oracle.py report --observations` |
+| `agent-answers` | `tool_suites_run.py run pairs`, then `tool_suites.py observations` |
+| `first-answer` | `first_answer.py report --observations` in [first-answer](first-answer/AGENTS.md); the workflow First answer runs the trials on request |
+
+Each program states its inputs and commands in its own usage text. Agent sessions cost money: get a spending limit from the owner first.
+
+## Read the statistics
+
+- A range is exact and two-sided at 95 percent. It treats the units as a sample of units like them, so it says nothing about another kind of project.
+- Trials that share no unit, such as machines, use the exact rank test of `planned-times`. It compares only equal machines, and the plan gives its limit of p.
+- McNemar reads only the pairs in which the arms differ. Holm adjusts the planned tests of one experiment together.
+- No wrong list in 673 answers still permits a rate below 0.6 percent. State the range with the count.
 
 ## Measure the Host
 
-[Host work](host-work/README.md) counts the work of a Host for a fixed command, and compares it with kept records.
-Use `mise run host-work measure` for a performance change. It starts no agent, and it measures your checkout, so the next rule does not apply to it.
-
-## Measure the first answer
-
-[First answer](first-answer/README.md) measures the time from a fresh checkout to the first correct, complete answer.
-It starts no agent. Its answer keys come from the Kotlin compiler.
-
-## Measure a baseline
-
-[Incremental baselines](incremental-baseline/README.md) shows which parts of a workspace baseline one change of a repository invalidates, and whether the answer stays correct.
-[Index shards](index-shards/README.md) shows why the index stays one archive.
-
-## Run on the latest main
-
-Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older
-build is stale: do not report it as current. Record the `main` commit and `kast --version` with each result.
-When a public page shows a figure of the run, [update its key](../docs/internal/documentation-structure.md#show-an-experiment-result) in the same change.
+Use [host work](host-work/AGENTS.md) for a performance change. It counts work and starts no agent.

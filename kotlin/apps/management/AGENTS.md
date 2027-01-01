@@ -132,7 +132,7 @@ A loaded Host does not establish workspace readiness or compatibility through ve
 `NOT_OBSERVED_BY_COORDINATOR` describes evidence that the coordinator does not collect. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
-Read the [release checklist](../../../docs/release-checklist.md) for the release gates.
+Read the [release guide](../../../guidance/release.md) for the release gates.
 
 Run focused `:distribution:cli:test` selectors first, then affected contract, architecture, JSON, and knowledge guards. Native compilation and acceptance are separate evidence boundaries.
 

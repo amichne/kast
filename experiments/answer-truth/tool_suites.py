@@ -11,6 +11,7 @@ Usage:
   python tool_suites.py plan
   python tool_suites.py controls RESULTS.json   check the grades of `tool-suites/controls.yaml`
   python tool_suites.py report RESULTS.json...
+  python tool_suites.py observations RESULTS.json... --out OBSERVATIONS.tsv   the rows for `mise run evidence accept agent-answers`
 
 Promptfoo calls `generate_tests`, `get_assert` and `call_control` through `tool-suites/entry.py`. `call_control` answers without a
 model, for the check of the grader.
@@ -23,13 +24,18 @@ import hashlib
 import itertools
 import json
 import statistics
+import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import cast
 
-from review_placement import exact_mcnemar
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evidence"))  # The exact statistics have one copy.
+
+from evidence import require_planned, tsv  # noqa: E402
+from exact import sign_test  # noqa: E402
+
 
 Record = dict[str, object]
 SCHEMA = "kast.answer-truth.tool-suites.v1"
@@ -53,6 +59,10 @@ class Suite(Enum):
     UNTESTED = "untested-functions"
     RULE_BASELINE = "rule-baseline"
     CALL_REPLACEMENT = "call-replacement"
+
+
+# The suites of the planned comparison of arms `kast` and `source`.
+PAIRED_SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
 
 
 class Workspace(Enum):
@@ -403,16 +413,41 @@ def _paired(episodes: Sequence[Episode], arm: str, base_arm: str) -> Record:
         "time_ratio": round(sum(mine for mine, _ in times) / sum(base for _, base in times), 3),
         "faster": faster,
         "slower": slower,
-        "time_p": round(exact_mcnemar(faster, slower), 5),
+        "time_p": round(sign_test(faster, slower), 5),
         "only_kast_trusted": only_kast,
         "only_base_trusted": only_base,
-        "trusted_p": round(exact_mcnemar(only_kast, only_base), 5),
+        "trusted_p": round(sign_test(only_kast, only_base), 5),
         "cost_pairs": len(costs),
         **({"cost_ratio": round(sum(mine for mine, _ in costs) / sum(base for _, base in costs), 3)} if costs else {}),
         "costs_less": less,
         "costs_more": more,
-        "cost_p": round(exact_mcnemar(less, more), 5),
+        "cost_p": round(sign_test(less, more), 5),
     }
+
+
+def paired_cases(cases: Sequence[Case]) -> tuple[Case, ...]:
+    """The cases that each arm of the planned comparison answers."""
+    return tuple(case for case in cases if case.suite in PAIRED_SUITES)
+
+
+def observations(episodes: Sequence[Episode], cases: Sequence[Case]) -> str:
+    """One row for each planned case, with the session of arm `kast` beside the session of arm `source`."""
+    by_case: dict[str, dict[str, Episode]] = {}
+    for episode in episodes:
+        arms = by_case.setdefault(episode.case, {})
+        if episode.arm in arms:
+            raise SystemExit(f"REPEATED_SESSION: {episode.case} {episode.arm}; a record holds one pair for each case")
+        arms[episode.arm] = episode
+    require_planned(by_case.keys(), [case.id for case in paired_cases(cases)])
+    rows: list[list[object]] = []
+    for case, arms in sorted(by_case.items()):
+        if arms.keys() != {"kast", "source"}:
+            raise SystemExit(f"NOT_A_PAIR: {case} has {sorted(arms)}")
+        kast, source = arms["kast"], arms["source"]
+        if not (isinstance(kast.cost, Spent) and isinstance(source.cost, Spent)):
+            raise SystemExit(f"UNKNOWN_COST: {case}")
+        rows.append([case, kast.verdict.name, source.verdict.name, kast.cost.usd, source.cost.usd, kast.seconds, source.seconds])
+    return tsv(["id", "kast_verdict", "source_verdict", "kast_usd", "source_usd", "kast_seconds", "source_seconds"], rows)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -421,6 +456,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("plan")
     commands.add_parser("controls").add_argument("results", type=Path)
     commands.add_parser("report").add_argument("results", type=Path, nargs="+")
+    kept = commands.add_parser("observations")
+    kept.add_argument("results", type=Path, nargs="+")
+    kept.add_argument("--out", type=Path, required=True)
     arguments = parser.parse_args(argv)
     if arguments.command == "plan":
         for case in load():
@@ -432,6 +470,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1 if wrong else 0
     read = [read_results(path) for path in arguments.results]
     failed = [text for _, texts in read for text in texts]
+    if arguments.command == "observations":
+        if failed:
+            raise SystemExit("NO_ANSWER: " + "; ".join(failed))
+        arguments.out.write_text(observations([e for found, _ in read for e in found], load()), encoding="utf-8")
+        return 0
     print(json.dumps({"suites": summarize([e for found, _ in read for e in found]), "no_answer": failed}, indent=1))
     return 1 if failed else 0
 

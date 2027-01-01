@@ -78,7 +78,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.
 - When stdout is a terminal and the caller names no format, present results as an outline. `--json`, `--jq`, and a set output setting keep the exact document.
   A pipe always receives the exact document.
-- Run the JVM as a child only for a presented command in `childServed`, and to settle Hosts for an uninstall. Never run `hook` or a private entry as a child.
+- Run the JVM as a child only for a presented command in `childServed`, for `kast baseline` and `kast workspace prepare`, and to settle Hosts for an uninstall. Never run `hook` or a private entry as a child.
 - Verify every installed payload file before an upgrade runs any of it. Anything unexpected stops and names `kast reset`.
 - Verify each composed runtime file and each extracted Control file against the admitted record before any effect on the installation.
 - Unpack and train beside the management root. Retire the installed build only after the new one is complete, then switch by two renames.
@@ -180,7 +180,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Gate: `mise run frontend`. It runs `control-go/check gate` with the generated catalog.
   The gate covers module integrity and tidiness, `gofmt`, `go vet`, `staticcheck`, race tests, and cgo-free builds for every release target.
   It also builds the bootstrap executables from two directories and compares the bytes.
-- Bootstrap: `mise run bootstrap:build --output <directory>` builds the executables. The [publication procedure](../docs/development.md#bootstrap-release) releases them.
+- Bootstrap: `mise run bootstrap:build --output <directory>` builds the executables. The [publication procedure](../guidance/release.md#release-the-bootstrap) releases them.
 - Advisory scan: `mise run ci:frontend-vulnerabilities`. Its result depends on the live Go advisory database.
 - Inner loop: `cd control-go && go test -race ./...`. Set `KAST_FRONTEND_CATALOG` to the generated catalog for the status check.
 - Control payload: `mise run gradle :stageKastControlProduct` stages the binary, `lib`, and `share/kast/frontend.json`.

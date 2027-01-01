@@ -1,0 +1,131 @@
+{
+  "question": "Does `kast uses` give exactly the uses that the Kotlin compiler finds?",
+  "method": "The compiler marks one function and names each use of it. One question asks for the uses in one module, and one for the whole project. Text search for the name reads the same files.",
+  "limits": [
+    "The functions come from one project, http4k.",
+    "Kotlin code calls the functions, and Java code calls some of them.",
+    "The compiler gives no key for a function that is already deprecated."
+  ],
+  "run": {
+    "date": "2027-01-01",
+    "kast": "1.1.0",
+    "commit": "b053f7bfae4f61ce69a77214b176031d918bc261",
+    "harness": "b053f7bfae4f61ce69a77214b176031d918bc261"
+  },
+  "plan": "none",
+  "subjects": [
+    {
+      "repository": "http4k/http4k",
+      "revision": "3200e87303028fd098792f49eca11711aa678037"
+    }
+  ],
+  "inputs": {
+    "experiments/answer-truth/cases/compiler-http4k-core.json": "016396ddf434977dd452e0500f4d6425e9b1de0047e02dc98502e298307483f9"
+  },
+  "measures": {
+    "exact": {
+      "kind": "share",
+      "hit": {
+        "kast_project": [
+          "EXACT_COMPLETE"
+        ],
+        "kast_module": [
+          "EXACT_COMPLETE"
+        ]
+      },
+      "among": {
+        "compiler": [
+          "COMPILED"
+        ]
+      }
+    },
+    "wrong": {
+      "kind": "share",
+      "hit": {
+        "kast_project": [
+          "WRONG_COMPLETE"
+        ]
+      },
+      "among": {
+        "kast_project": [
+          "EXACT_COMPLETE",
+          "WRONG_COMPLETE"
+        ]
+      }
+    },
+    "wrong-module": {
+      "kind": "share",
+      "hit": {
+        "kast_module": [
+          "WRONG_COMPLETE"
+        ]
+      },
+      "among": {
+        "kast_module": [
+          "EXACT_COMPLETE",
+          "WRONG_COMPLETE"
+        ]
+      }
+    },
+    "not-complete": {
+      "kind": "share",
+      "hit": {
+        "kast_project": [
+          "NOT_COMPLETE",
+          "NO_ANSWER"
+        ]
+      },
+      "among": {
+        "compiler": [
+          "COMPILED"
+        ]
+      }
+    },
+    "not-complete-module": {
+      "kind": "share",
+      "hit": {
+        "kast_module": [
+          "NOT_COMPLETE",
+          "NO_ANSWER"
+        ]
+      },
+      "among": {
+        "compiler": [
+          "COMPILED"
+        ]
+      }
+    },
+    "second-key": {
+      "kind": "share",
+      "hit": {
+        "class_files": [
+          "NOT_EXACT"
+        ]
+      },
+      "among": {
+        "compiler": [
+          "COMPILED"
+        ]
+      }
+    },
+    "search": {
+      "kind": "paired-share",
+      "treatment": {
+        "kast_module": [
+          "EXACT_COMPLETE"
+        ]
+      },
+      "baseline": {
+        "text_search": [
+          "EXACT"
+        ]
+      },
+      "among": {
+        "compiler": [
+          "COMPILED"
+        ]
+      },
+      "test": "described"
+    }
+  }
+}

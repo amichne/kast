@@ -1,6 +1,61 @@
 {
   "schemaVersion": 2,
   "claims": {
+    "answers-exit-status": {
+      "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
+        "algorithm": "sha256",
+        "sha256": "b2b77e49e534964acc8d6f49462ca9c657a54ac16d57fb9e9ef693363cb3e6e4"
+      },
+      "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::classifyAnswer": {
+        "algorithm": "sha256",
+        "sha256": "d5612b9a893762bb8cad6a24eb3f9833e0ae847ec2c587d3bacc50f5ea4ba918"
+      }
+    },
+    "answers-gaps": {
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CompletenessGap.kt::CompletenessGap": {
+        "algorithm": "sha256",
+        "sha256": "d4c65b727d708e682315c02b87a0048b6468b8066e5cf9592d280713b7bbae7c"
+      },
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CompletenessGap.kt::pageGaps": {
+        "algorithm": "sha256",
+        "sha256": "41bf5cd1fed06b8f01c7680535ec754a4928136602d8c6314524a6b80758317d"
+      }
+    },
+    "baseline-mismatch": {
+      "file control-go/internal/baseline/failure.go": {
+        "algorithm": "sha256",
+        "sha256": "8baf195a983f665a26205ac4b4c6d01699fb4ee3bee0f4f710e02cc025882d8f"
+      },
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch": {
+        "algorithm": "sha256",
+        "sha256": "2c37bf71c06f3704baedbacafcb810baf0548647457a4d836b53e6e27e606e64"
+      }
+    },
+    "baseline-policy-fields": {
+      "symbol config/workspace-baseline/publication.py::Failure": {
+        "algorithm": "sha256",
+        "sha256": "366b6b63c8a90d1bc560be7a321ad589c7d49e5355c83b2e22b4d54e55615c71"
+      },
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy": {
+        "algorithm": "sha256",
+        "sha256": "0717a297e8ce735692c75974ada7627e9e57be1dadd4ab660518ff8e93953c66"
+      }
+    },
+    "baseline-workflow-inputs": {
+      "lines .github/workflows/workspace-baseline.yml#L15-L35": {
+        "algorithm": "repo-lines-v1",
+        "start": 15,
+        "end": 35,
+        "contentHash": "bef90a34d42740d905b19795efc107d19c2a5cb015da4ecc2b47ea1fd17b80b5",
+        "selectedLineCount": 21,
+        "firstSelectedLineHash": "d57fce1bd0b48436bf5e6ea1506e58cad690eba2db19484dfd395a9a5c130773",
+        "lastSelectedLineHash": "c231c23657ce55f75b56e05ff065da2289c75de7810c200e8e2713f98d115aac",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "bdef72a10a27c6f72f1009666294d8d9182215ca63322ab3adabdcee502a9609",
+        "followingContextLineCount": 3,
+        "followingContextHash": "743e9710667a360c061196e5b17c11b4c17dc2e18ea591a1e4d403a2fcb7ce89"
+      }
+    },
     "call-directions": {
       "symbol kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationRequest.kt::RelationMeaning": {
         "algorithm": "sha256",
@@ -10,16 +65,16 @@
     "change-operations": {
       "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation": {
         "algorithm": "sha256",
-        "sha256": "7d307c8f6956b28e35cd38f0d673bcdb2f659c8754d3a23f7a3e09a4eeed2ab7"
+        "sha256": "563502df8a5392307660433910f0d0d529febc7ce8b672ddbdea5ba5f483042c"
       }
     },
     "child-routing": {
-      "lines control-go/internal/frontend/run.go#L94-L100": {
+      "lines control-go/internal/frontend/run.go#L133-L142": {
         "algorithm": "repo-lines-v1",
-        "start": 94,
-        "end": 100,
-        "contentHash": "26a8b7bdc104a46f671457ea3745a68977058362151c1ebb03e1da666ed1cb92",
-        "selectedLineCount": 7,
+        "start": 133,
+        "end": 142,
+        "contentHash": "a5e4bd8d22c8916ebbcc4882b0b49575f92fbac684cc9037ff0ca4d677bf25ba",
+        "selectedLineCount": 10,
         "firstSelectedLineHash": "84aa12545dd991c8459132d3e17afa5c04b3dbaeeab0cbc63258271d06643c42",
         "lastSelectedLineHash": "67cda82da606238e05e62399569c5ee03993419648ae5d43a2bf8cd6347f8263",
         "precedingContextLineCount": 3,
@@ -28,10 +83,28 @@
         "followingContextHash": "69208eaa66a564dff29351468389f2fa1eda4445854d4d34ca0e8e2c08d88993"
       }
     },
+    "commands-agent-set": {
+      "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicAgentCommandSchema.kt::PublicAgentCommand": {
+        "algorithm": "sha256",
+        "sha256": "5aeef6b56dae162684607051f200b9bb049e182859c9ee7fb388b86ed1254bc8"
+      }
+    },
+    "commands-contract": {
+      "symbol kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt::PUBLIC_TOOL_CONTRACT_VERSION": {
+        "algorithm": "sha256",
+        "sha256": "3af8d3be802d25292eece77ec2a20e06cd6eb520798d57db99976488d38778a9"
+      }
+    },
+    "commands-rule-exit": {
+      "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
+        "algorithm": "sha256",
+        "sha256": "b2b77e49e534964acc8d6f49462ca9c657a54ac16d57fb9e9ef693363cb3e6e4"
+      }
+    },
     "completion-effect-sets": {
       "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryProofModelDocument": {
         "algorithm": "sha256",
-        "sha256": "c01d0908179487b9ef7f522a90501bf1cd6ff201ebc8b252137900475ec7b756"
+        "sha256": "945cf05a3421cc39b730e949fc61ece9acd593d199ad9eec27ca8f5ca051b9a2"
       }
     },
     "control-directory": {
@@ -64,7 +137,7 @@
     "directory-policy": {
       "symbol .github/scripts/ci/directory_toolchains.py::DIRECTORIES": {
         "algorithm": "sha256",
-        "sha256": "f06b0c500c00073142b88ca1063268bf5fb23294a04a1ba63a10c722bf19c416"
+        "sha256": "bc968428fb72176a56b1cb9a251e8a5f75030699e69968b24ed3ca21072308e1"
       },
       "symbol .github/scripts/ci/directory_toolchains.py::admitted": {
         "algorithm": "sha256",
@@ -77,12 +150,6 @@
       "symbol .github/scripts/ci/directory_toolchains.py::violations": {
         "algorithm": "sha256",
         "sha256": "6b310063c22d8643a1350c0b39124eedd59f13afd442fb22d582f0d5471787ed"
-      }
-    },
-    "discovery-defaults": {
-      "symbol docs/internal/navigation.py::parser": {
-        "algorithm": "sha256",
-        "sha256": "8aa629f35a8e1f0b5f9bea5ae40b59fd95e33cff1aa56827eb0319f526953cb1"
       }
     },
     "discovery-kinds": {
@@ -111,10 +178,46 @@
         "sha256": "9ec1a8d75fcef72f9dc97319d2e61d5b787b2a1018877688fa5b621e369bad6a"
       }
     },
-    "evaluation-guardrail": {
-      "key experiments/natural-tasks/protocol.json#/owner_decisions_applied/primary_measure": {
+    "evidence-complete-lists": {
+      "key experiments/evidence/claims.json#/complete-lists-are-exact": {
         "algorithm": "sha256",
-        "sha256": "fd08bc28e46160c37ca614952bd5740e267da3518563d5b0c97effd2e88dd854"
+        "sha256": "82bc9bf10052328d2ea798c987faa9f0adeac4fd4e458af04346840c0d56edeb"
+      }
+    },
+    "evidence-cost": {
+      "key experiments/evidence/claims.json#/sessions-cost-less": {
+        "algorithm": "sha256",
+        "sha256": "49c5faade5038d17e80576a4d564447f7a2a35fd8d6718a0dd7f58dfc686ee5b"
+      }
+    },
+    "evidence-keys-agree": {
+      "key experiments/evidence/claims.json#/keys-agree": {
+        "algorithm": "sha256",
+        "sha256": "18128da4e8958f4ca43eeae7813ce051d67631ff6e888ea8e707a7ea60bd0089"
+      }
+    },
+    "evidence-page-checked": {
+      "symbol experiments/evidence/evidence.py::faults": {
+        "algorithm": "sha256",
+        "sha256": "af53164b5629ec28077165f020f759d248b1162069aac34ae7273c286f037c91"
+      }
+    },
+    "evidence-restored-start": {
+      "key experiments/evidence/claims.json#/restored-start-is-faster": {
+        "algorithm": "sha256",
+        "sha256": "25ecaefdffaff305f83eeae259ede5b52803032ba6baf06cf3edb7e3e3aff8f2"
+      }
+    },
+    "evidence-time": {
+      "key experiments/evidence/claims.json#/no-time-saving-shown": {
+        "algorithm": "sha256",
+        "sha256": "dd8b8f483fcf9cbb2e53fab8005d687788da80b111a6fae6503be54efddd602d"
+      }
+    },
+    "evidence-trusted-answers": {
+      "key experiments/evidence/claims.json#/agents-give-more-trusted-answers": {
+        "algorithm": "sha256",
+        "sha256": "f5e66638adab91e0a5d9b0b007c48ca379540addb47f3dccd86350c8addb5aa1"
       }
     },
     "extractor-dependency": {
@@ -145,11 +248,29 @@
         "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
+    "first-answer-full-only": {
+      "symbol experiments/first-answer/first_answer.py::observations": {
+        "algorithm": "sha256",
+        "sha256": "296cb1c4fb33a1a23dac628b78e56d107ffc79e44f14e364b93c872fedb8282f"
+      }
+    },
+    "fix-heap-setting": {
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostMaxHeap.kt::HostMaxHeap": {
+        "algorithm": "sha256",
+        "sha256": "dd8f9fe08b675c2b8381703b0d1a21587f721b5299a84062c56459c389c5759b"
+      }
+    },
+    "fix-import-causes": {
+      "symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/GradleImportRejection.kt::GradleImportFailureCause": {
+        "algorithm": "sha256",
+        "sha256": "93b2d28840ac4a6021f630a8920cea03ad5363960f4ed71501e509c4a6094471"
+      }
+    },
     "fixture-selection": {
       "lines settings.gradle.kts#L43-L58": {
         "algorithm": "repo-lines-v1",
-        "start": 43,
-        "end": 58,
+        "start": 42,
+        "end": 57,
         "contentHash": "836db9306ddd7495e921158f5a16e5400ddbbf7ba845e3b317eb72a8aeae334b",
         "selectedLineCount": 16,
         "firstSelectedLineHash": "48bb28e7dac7847d7f7837819758b35706c5490eb5fd7dd98d63162b14e507f5",
@@ -172,6 +293,16 @@
       "symbol .github/scripts/ci/generated.py::read_inventory": {
         "algorithm": "sha256",
         "sha256": "083d86914d020f3c5ae83d6eee4e45280add203b9927e4b3724a29127b923b01"
+      }
+    },
+    "github-exceptions": {
+      "symbol config/knowledge/surfaces.py::GITHUB_ACTIONS": {
+        "algorithm": "sha256",
+        "sha256": "923f8254f858967c350240afe4306bba311a52462b7a657e7040a91a96e90904"
+      },
+      "symbol config/knowledge/surfaces.py::link_fault": {
+        "algorithm": "sha256",
+        "sha256": "29141cbaf5da6f35923fb4dfffd31867b289885ee4d78ec30f50a091dc31dac2"
       }
     },
     "ide-roles": {
@@ -217,6 +348,12 @@
         "followingContextHash": "e9954992c9cdacd38772922cc331fb5323670a250d4843ad59716f670d409fb4"
       }
     },
+    "ledger-reads-pages": {
+      "symbol config/knowledge/ledger.py::with_site_pages": {
+        "algorithm": "sha256",
+        "sha256": "e563d6964894025fdbc166d9db9816241d30f3d1a6a322e633e015fd7180b4cf"
+      }
+    },
     "local-plugin": {
       "key .agents/plugins/marketplace.json#/plugins/0/name": {
         "algorithm": "sha256",
@@ -255,7 +392,7 @@
     "management-entry": {
       "symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt::main": {
         "algorithm": "sha256",
-        "sha256": "1786acbcd080f2878f3fbd85a1ecfbd67efbaa18bbb6a6206bee3bd83f42a0af"
+        "sha256": "fc994449501e8520b364642a1cad97e9c12b9e2ebf73004f4fe33c8564de036d"
       }
     },
     "module-scope": {
@@ -297,7 +434,7 @@
         "algorithm": "repo-lines-v1",
         "start": 20,
         "end": 24,
-        "contentHash": "dd9be8ccbeef33b42325db9888b7d8ed2295f2b794540239860872ccf102edc8",
+        "contentHash": "4e349d041f8dc2973d15815f9f4cafaf3334c4a554a8ec69469c9527c4c756f4",
         "selectedLineCount": 5,
         "firstSelectedLineHash": "f486ff5cf9363b4429336803b2c960e73da8c47fa0c6f67658d14b323cd22d34",
         "lastSelectedLineHash": "30c1f188f142ed7a824680b207172c5519bc614a48fda7cf167edb8ddf79956c",
@@ -307,10 +444,26 @@
         "followingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
+    "newest-record-only": {
+      "symbol experiments/evidence/evidence.py::accept": {
+        "algorithm": "sha256",
+        "sha256": "d751c886af3c3054d8be2446f13c8c830dbf566477a7783e57a9cc3e83543a52"
+      },
+      "symbol experiments/evidence/evidence.py::read_experiment": {
+        "algorithm": "sha256",
+        "sha256": "caed6deb9509b185c934bdf505c6a2200444d08786c59056ac13e1fb58f24bab"
+      }
+    },
     "outcome-evidence": {
       "symbol kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome": {
         "algorithm": "sha256",
         "sha256": "2c5db44d3e97b511054b27a530f4155da857f1c4abd9e1971e99cbae452e1f9d"
+      }
+    },
+    "people-surfaces": {
+      "symbol config/knowledge/surfaces.py::reader": {
+        "algorithm": "sha256",
+        "sha256": "1ccc477c09ba01b05597abc88221d8d49575eecb441d3bdc840a4fb825632cc6"
       }
     },
     "pi-extension": {
@@ -329,6 +482,42 @@
       "symbol kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt::SemanticReadAuthority": {
         "algorithm": "sha256",
         "sha256": "644a392307cd1e42d7ff34019d8aa9d1dceafc0d21a1e7cd690bd9148f33cce3"
+      }
+    },
+    "readme-agents": {
+      "lines control-go/internal/agent/harness.go#L11-L42": {
+        "algorithm": "repo-lines-v1",
+        "start": 11,
+        "end": 42,
+        "contentHash": "d2912faf444d28b7682430e0026ca29edf77c73348d860c8fe1ebea44fc58060",
+        "selectedLineCount": 32,
+        "firstSelectedLineHash": "1137acc5da9fafb5a6648352bbec24c1aeb5431de9413af70341e3b235fc3f5f",
+        "lastSelectedLineHash": "485e61acbb16656ecbb2f124bf0e6459fef4c6b19963ffcbb98f058fbbbbf467",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "4d5de67390ce32bffef0de964c1c7200995d68ca3eecadeb3dd09b872a54eb77",
+        "followingContextLineCount": 3,
+        "followingContextHash": "dd9268b3fb2f5df104180be587608df2192f39398801ba18498c4d322b020f4f"
+      }
+    },
+    "readme-first-question": {
+      "symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SessionPreparationTrust.kt::SessionPreparationTrust": {
+        "algorithm": "sha256",
+        "sha256": "ea6099f20e68b5aa98a91e8a51033c9899d07f1be97b96892a01e3ee38c17f23"
+      }
+    },
+    "readme-platforms": {
+      "lines control-go/internal/install/release.go#L43-L44": {
+        "algorithm": "repo-lines-v1",
+        "start": 43,
+        "end": 44,
+        "contentHash": "61ecde25366fd32c2bbf4495ac1bb211117c13dccd0b9146ed231e60c885115b",
+        "selectedLineCount": 2,
+        "firstSelectedLineHash": "76f0406b11cc0184fe5e68a294c2e2e5f5217a4fceb48a15eab94b70f327ddb1",
+        "lastSelectedLineHash": "214d8cef9d683b42d22caf86a168699dd1b1e7c0ef51e9a742178ac32be6fcf5",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "8a1ab52ccf48370a8956694be6c75c9ad5d8b1a5074f5cf09e32627bc6bf1ec1",
+        "followingContextLineCount": 3,
+        "followingContextHash": "012f7338320f1944d867cad03e41b14a62c473591cbf3c0aa8672c9f4f4af60e"
       }
     },
     "recipe-members": {
@@ -382,29 +571,81 @@
     "shell-exits": {
       "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
         "algorithm": "sha256",
-        "sha256": "d0dca73e3f1aac486f5ce0f377984a2c8f7dd88306879996c160b88f2b1504e1"
-      }
-    },
-    "site-pages": {
-      "key docs/public/docs.json#/interaction/drilldown": {
-        "algorithm": "sha256",
-        "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
-      },
-      "key docs/public/docs.json#/navigation/groups": {
-        "algorithm": "sha256",
-        "sha256": "0841f9cd8e790c735290243b8c514d65b117fc29514eaef7f6acc7749667461c"
+        "sha256": "b2b77e49e534964acc8d6f49462ca9c657a54ac16d57fb9e9ef693363cb3e6e4"
       }
     },
     "source-mutations": {
       "symbol kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/SourceTextMutation.kt::SourceTextMutation": {
         "algorithm": "sha256",
-        "sha256": "99bde1a9cf4c8f3ae04df4403b666294e57a5d986eb0eb386b1c21c8fa1ed78d"
+        "sha256": "8b6ac139835975938fc7d0938020a39889f2a297b3b2e172a0c3873a2d4d5f8d"
       }
     },
     "source-regions": {
       "symbol kotlin/engine/source/contract/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelector.kt::SourceRegionKind": {
         "algorithm": "sha256",
         "sha256": "aa8805aedda984fc99432f6c6c4607371703fbcf4c791584ed887d0c8f3012ac"
+      }
+    },
+    "spike-life": {
+      "symbol config/knowledge/spikes.py::LONGEST_LIFE": {
+        "algorithm": "sha256",
+        "sha256": "18e7dff72f4fb3d50fcdfb8ae334f4c4a1b662888975e1b8166e4033fc6408d4"
+      },
+      "symbol config/knowledge/spikes.py::spike": {
+        "algorithm": "sha256",
+        "sha256": "5b99ff3a6f467c9e43686eef1f6d2e227119d6f7940dfbb4f515deffa7018fa9"
+      }
+    },
+    "spike-register": {
+      "symbol config/knowledge/spikes.py::REGISTER": {
+        "algorithm": "sha256",
+        "sha256": "ef82d416729530eea34e02a5aba31c01fce69d06f77f299d8065955e8bd3c8b1"
+      },
+      "symbol config/knowledge/spikes.py::check": {
+        "algorithm": "sha256",
+        "sha256": "1ddc350001fea1a59f972a068ae7c68d53411c9738ca626cbc6f5e284f8192a9"
+      }
+    },
+    "start-agents": {
+      "lines control-go/internal/agent/harness.go#L11-L42": {
+        "algorithm": "repo-lines-v1",
+        "start": 11,
+        "end": 42,
+        "contentHash": "d2912faf444d28b7682430e0026ca29edf77c73348d860c8fe1ebea44fc58060",
+        "selectedLineCount": 32,
+        "firstSelectedLineHash": "1137acc5da9fafb5a6648352bbec24c1aeb5431de9413af70341e3b235fc3f5f",
+        "lastSelectedLineHash": "485e61acbb16656ecbb2f124bf0e6459fef4c6b19963ffcbb98f058fbbbbf467",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "4d5de67390ce32bffef0de964c1c7200995d68ca3eecadeb3dd09b872a54eb77",
+        "followingContextLineCount": 3,
+        "followingContextHash": "dd9268b3fb2f5df104180be587608df2192f39398801ba18498c4d322b020f4f"
+      }
+    },
+    "start-first-query-trust": {
+      "symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SessionPreparationTrust.kt::SessionPreparationTrust": {
+        "algorithm": "sha256",
+        "sha256": "ea6099f20e68b5aa98a91e8a51033c9899d07f1be97b96892a01e3ee38c17f23"
+      }
+    },
+    "start-idle-stop": {
+      "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt::HostIdleShutdown": {
+        "algorithm": "sha256",
+        "sha256": "e9ee36fc92d2a2864b9ba9887ba5133152fef6281b9f7f7db301e0bcaaf4a380"
+      }
+    },
+    "start-platforms": {
+      "lines control-go/internal/install/release.go#L43-L44": {
+        "algorithm": "repo-lines-v1",
+        "start": 43,
+        "end": 44,
+        "contentHash": "61ecde25366fd32c2bbf4495ac1bb211117c13dccd0b9146ed231e60c885115b",
+        "selectedLineCount": 2,
+        "firstSelectedLineHash": "76f0406b11cc0184fe5e68a294c2e2e5f5217a4fceb48a15eab94b70f327ddb1",
+        "lastSelectedLineHash": "214d8cef9d683b42d22caf86a168699dd1b1e7c0ef51e9a742178ac32be6fcf5",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "8a1ab52ccf48370a8956694be6c75c9ad5d8b1a5074f5cf09e32627bc6bf1ec1",
+        "followingContextLineCount": 3,
+        "followingContextHash": "012f7338320f1944d867cad03e41b14a62c473591cbf3c0aa8672c9f4f4af60e"
       }
     },
     "stdlib-alias": {
@@ -464,7 +705,7 @@
     "child-routing": {
       "control-go/AGENTS.md#purpose": {
         "passage": "3a887ca63e1e2197986c7eb507ab18b1fd4dc0383568145d70263ba9c1dc2b4d",
-        "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
+        "statement": "3fb25e030cf8004c3d84f0b81510e6040d26e1be7b26b48e6aca2eb45acd50f8"
       }
     },
     "completion-effect-sets": {
@@ -484,10 +725,6 @@
       }
     },
     "fixture-selection": {
-      ".agents/marketplaces.md#ledger-workflow": {
-        "passage": "db202347e7cb8942a6cdbc759df04cdacf39cf5200f44bbf97446160a57a1e97",
-        "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
-      },
       "config/ci/AGENTS.md#scope": {
         "passage": "68b72d04003adb0e1c92688fb0942c4d1111f536640c08a765c5fc153818418a",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
@@ -497,7 +734,7 @@
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "kotlin/adapters/AGENTS.md#scope": {
-        "passage": "87440439fea4f43b24819f903b6d92d7307fe63b00092a3cd0afaa59cf3f38dd",
+        "passage": "829c7726e128f6b1c291ed614e29e5a6911b938ade96527c12f7098c3f3d8ba2",
         "statement": "cbc34f65a29f831afd873cb7c20b3e544999f2531936c838de84a54b506f4d3c"
       },
       "kotlin/engine/relation/AGENTS.md#entry-points": {
@@ -530,8 +767,8 @@
       }
     },
     "tracked-guides": {
-      "guidance/guide-maintenance.md#rules": {
-        "passage": "92dde543a6dd7ebd86e3b168595282aae500af7eac3c6a897406cff2c316319a",
+      "guidance/guide-maintenance.md#claims": {
+        "passage": "a801e7924ba8ba3fd9b1d65c6e022451ac81f44f27683a866ccbf92de33cf4f9",
         "statement": "a1423b8f7ba28e5979eb2b35640a49416370d1087d4e25c480489166c9d6c474"
       }
     }

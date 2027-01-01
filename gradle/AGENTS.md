@@ -26,4 +26,4 @@ For a move, change the directory column and preserve the ID. Regenerate the [ver
 The `kotlin-stdlib` library alias uses the shared `kotlin` version reference.
 
 Check [catalog consumers](../build-logic/settings.gradle.kts) and [verification metadata](verification-metadata.xml) when updating dependencies.
-For an IDE change, follow the [platform upgrade procedure](../docs/development.md#upgrade-the-intellij-platform). Verify the wrapper distribution checksum before running the build.
+For an IDE change, follow the [platform upgrade procedure](../guidance/development.md#upgrade-the-intellij-platform). Verify the wrapper distribution checksum before running the build.

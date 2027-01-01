@@ -1,7 +1,7 @@
 name: First answer
 
 # Measures the time from a fresh checkout to the first correct, complete Kast answer, on Kast and on KotlinPoet,
-# on Linux and on a Mac (experiments/first-answer/README.md). Each trial has its own runner. A trial counts only when
+# on Linux and on a Mac (experiments/first-answer/AGENTS.md). Each trial has its own runner. A trial counts only when
 # its answer equals a key that the Kotlin compiler made. A pull request that changes the harness runs one trial of each
 # row on Linux. A branch that only takes in main starts nothing. A request runs the number of trials in design.json.
 # The result depends on published builds and the network, so no branch requires it.
@@ -12,8 +12,7 @@ on:
       - .github/workflows/first-answer.yml
       - config/ci/tasks/first-answer.toml
       - experiments/first-answer/**
-      - '!experiments/first-answer/README.md'
-      - '!experiments/first-answer/records/**'
+      - '!experiments/first-answer/AGENTS.md'
   workflow_dispatch:
     inputs:
       build:

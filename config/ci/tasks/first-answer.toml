@@ -1,5 +1,5 @@
 # First-answer tasks for .github/workflows/first-answer.yml. The contract is in config/ci/tasks/ci.toml, and
-# experiments/first-answer/README.md explains the measurement. Each task reads the same settings:
+# experiments/first-answer/AGENTS.md explains the measurement. Each task reads the same settings:
 #   FIRST_ANSWER_BUILD     main commit whose published Kast build every trial installs.
 #   FIRST_ANSWER_TRIALS    trials of each row; default design.json.
 #   FIRST_ANSWER_PLATFORMS only these platforms of design.json, separated by spaces; default each one.

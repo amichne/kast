@@ -7,6 +7,7 @@ import json
 import random
 import shutil
 import socket
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -25,6 +26,7 @@ import tool_suites_freeze as freezer
 import tool_suites_provider as provider
 import tool_suites_run as runner
 import tool_suites_sandbox as sandbox
+from evidence import EvidenceError
 from tool_suites import Case, Control, Suite, Verdict, Workspace
 
 ON_LINUX = unittest.skipUnless(sys.platform == "linux", "/proc is a part of Linux")
@@ -110,6 +112,21 @@ class FrozenCasesTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_a_record_holds_each_planned_pair(self):
+        cases = suites.load()
+        planned = suites.paired_cases(cases)
+        episodes = [
+            suites.Episode(case.id, case.suite, arm, Verdict.TRUSTED, suites.Spent(1.0), 1.0, 0, 0)
+            for case in planned for arm in ("kast", "source")
+        ]
+        kept = [line.split("\t")[0] for line in suites.observations(episodes, cases).splitlines()[1:]]
+        record = Path(suites.__file__).parents[1] / "evidence/agent-answers/observations.tsv"
+        self.assertEqual(kept, [line.split("\t")[0] for line in record.read_text().splitlines()[1:]])
+        with self.assertRaisesRegex(EvidenceError, "NOT_THE_PLANNED_SAMPLE: 1 absent .*, 0 unplanned"):
+            suites.observations(episodes[2:], cases)
+        with self.assertRaisesRegex(EvidenceError, "NOT_THE_PLANNED_SAMPLE: 0 absent .*, 1 unplanned"):
+            suites.observations([*episodes, dataclasses.replace(episodes[0], case="x"), dataclasses.replace(episodes[1], case="x")], cases)
+
     def test_pairs_and_cost(self):
         episode = lambda case, arm, verdict, usd: suites.Episode(case, Suite.UNTESTED, arm, verdict, suites.Spent(usd), 60 * usd, 0, 0)
         summary = suites.summarize([
@@ -582,6 +599,19 @@ class RunTest(unittest.TestCase):
             (out / "a.kast.result.json").write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(agent.SetupError, "RUN_UNKNOWN"):
                 runner.bind(out, now)
+
+    def test_warming_accepts_a_partial_answer_and_refuses_a_failure(self):
+        kast = agent.Kast(Path("kast"), Path("installation"), Path("store"))
+        sessions = [planned for planned in runner.plan(suites.load(), 1)["pairs"] if planned.case.workspace is suites.Workspace.HTTP4K][:1]
+        for code, ready in ((0, True), (10, True), (2, False)):
+            answered = subprocess.CompletedProcess([], code, stdout="{}", stderr="")
+            with self.subTest(code=code), unittest.mock.patch.object(runner, "checkout", lambda _: Path(".")), \
+                    unittest.mock.patch.object(runner.subprocess, "run", lambda *_, **__: answered):
+                if ready:
+                    self.assertEqual({"http4k"}, set(runner.warm(sessions, kast)))
+                else:
+                    with self.assertRaisesRegex(agent.SetupError, "KAST_NOT_READY: http4k"):
+                        runner.warm(sessions, kast)
 
     def test_the_limit_stops_the_run_before_the_next_session(self):
         with tempfile.TemporaryDirectory() as made:

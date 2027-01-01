@@ -119,7 +119,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Enumeration diagnostics record finite outcomes and bounded counts on stderr. They contain no process payloads.
 - Normal stop acknowledgment does not prove process exit. Shutdown separately awaits the exit of the admitted process.
 - These JVM adapters do not change the native public-query path.
-- Read the [release checklist](../../../docs/release-checklist.md) before release qualification.
+- Read the [release guide](../../../guidance/release.md) before release qualification.
 
 - Public shell commands default to `COMPLETE`. Keep explicit `COMMON` restrictions without promotion.
 - Schema discovery uses literal JSON Pointers and bounded direct-child pages. Keep full exports explicit, preserve exact scalar facts, and never imply that a page is a complete validation schema.
@@ -135,6 +135,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation` owns its worker and signal handling.
 - Cancellation requests and child exit do not prove native semantic settlement.
 
+- Follow the [query command rules](../../../guidance/queries.md#the-query-command) for request documents, private reports and [exit statuses](../../../guidance/queries.md#exit-statuses).
 - Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start a coordinator.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
 - Kast serves no MCP. `KastControlMain` refuses the old `--internal-entrypoint=mcp`, as it refuses each unknown entry.

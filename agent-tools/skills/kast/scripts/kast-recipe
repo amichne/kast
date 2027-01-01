@@ -3068,7 +3068,7 @@ function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
     if (left != "" && left + 0 > 0) print plural(left, "more value path is", "more value paths are") " not shown."
 }
 
-# The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
+# The review form, then the request that carries its value.
 function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
     reasons = get(get(root, "completeness"), "reasons")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."

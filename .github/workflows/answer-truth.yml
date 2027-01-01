@@ -1,7 +1,7 @@
 name: Answer truth
 
 # Fails when a published preview build of Kast says that a list is complete and the list is wrong. The expected lists
-# never came from Kast (experiments/answer-truth/README.md#checks-in-ci). Each developer release starts the closure
+# never came from Kast (experiments/AGENTS.md). Each developer release starts the closure
 # cases. A schedule starts the larger comparison with the Kotlin compiler on http4k. A push to a branch that changes
 # this check runs both on the newest build. The result depends on published builds and the network, so no branch
 # requires it.

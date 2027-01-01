@@ -1,0 +1,143 @@
+{
+  "question": "Does a new Linux machine that restores a baseline give its first complete answer sooner than one with nothing prepared?",
+  "method": "Each trial has its own hosted runner, which starts with the JDK of its image and without Kast, a Gradle home or an index. The clock starts before the installation of Kast and stops when the first `kast uses` ends. A trial counts only when the answer equals a key that the Kotlin compiler made. The baseline of a trial holds the index and the result of the Gradle import. Each time is compared only with the times of the same project, the same sources and the same kind of machine.",
+  "limits": [
+    "The trials ran on hosted Linux runners with 4 cores. They show nothing about a Mac.",
+    "Two projects ran, Kast and KotlinPoet, and one question for each.",
+    "The time to make the baseline is not in the result.",
+    "One of the 48 KotlinPoet trials of the first run failed, because Gradle could not download a plugin. The plan says to run all trials again, so the KotlinPoet rows come from a second run. The Kast rows come from the first run, whose Kast trials were all valid. The plan did not say what a failure of one project does to the other, and we decided it after the failure.",
+    "The range of the ratio assumes that one ratio holds for each trial. The test does not need that."
+  ],
+  "run": {
+    "date": "2027-01-01",
+    "kast": "0.0.6605",
+    "commit": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
+    "harness": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62"
+  },
+  "plan": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62",
+  "subjects": [
+    {
+      "repository": "amichne/kast",
+      "revision": "ac5aadc142ed90260b9083a5ad9570f136226f8b"
+    },
+    {
+      "repository": "square/kotlinpoet",
+      "revision": "0f21f81084abc86c406e915137b070936e2e7516"
+    }
+  ],
+  "inputs": {
+    "experiments/first-answer/design.json": "971d9a99f272e375f078fe649ef76c74f563eca0c7236abf2756b7634dbc434d",
+    "experiments/first-answer/subjects/kast/subject.json": "0692bff3a00ea6e9ffec92646dc689184b4f605f83a00ff864bb733902dac906",
+    "experiments/first-answer/subjects/kotlinpoet/subject.json": "97515633fb69b45aabcbbcc35d7926f6cb47c064b085e85f2cd2766eca5a9f97"
+  },
+  "measures": {
+    "kast": {
+      "kind": "planned-times",
+      "treatment": {
+        "rows": {
+          "arm": [
+            "restored"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "baseline": {
+        "rows": {
+          "arm": [
+            "cold"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "among": {
+        "subject": [
+          "kast"
+        ]
+      },
+      "stratum": "revision",
+      "machine": "machine",
+      "limit": "1/160"
+    },
+    "kast-installed": {
+      "kind": "planned-times",
+      "treatment": {
+        "rows": {
+          "arm": [
+            "restored"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "baseline": {
+        "rows": {
+          "arm": [
+            "cold"
+          ]
+        },
+        "seconds": "after_install_seconds"
+      },
+      "among": {
+        "subject": [
+          "kast"
+        ]
+      },
+      "stratum": "revision",
+      "machine": "machine",
+      "limit": "1/160"
+    },
+    "kotlinpoet": {
+      "kind": "planned-times",
+      "treatment": {
+        "rows": {
+          "arm": [
+            "restored"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "baseline": {
+        "rows": {
+          "arm": [
+            "cold"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "among": {
+        "subject": [
+          "kotlinpoet"
+        ]
+      },
+      "stratum": "revision",
+      "machine": "machine",
+      "limit": "1/160"
+    },
+    "kotlinpoet-installed": {
+      "kind": "planned-times",
+      "treatment": {
+        "rows": {
+          "arm": [
+            "restored"
+          ]
+        },
+        "seconds": "seconds"
+      },
+      "baseline": {
+        "rows": {
+          "arm": [
+            "cold"
+          ]
+        },
+        "seconds": "after_install_seconds"
+      },
+      "among": {
+        "subject": [
+          "kotlinpoet"
+        ]
+      },
+      "stratum": "revision",
+      "machine": "machine",
+      "limit": "1/160"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cloud seed: the Gradle home and the exported Kast index that a cloud session restores, so its first
-# query skips the Gradle download and library indexing. README.md in this directory describes it.
+# query skips the Gradle download and library indexing. AGENTS.md in this directory describes it.
 #
 #   kast-cloud-seed produce SOURCE OUTPUT   Inside a fresh container whose HOME is the cloud session's
 #                                           HOME, prepare a copy of the checkout SOURCE, export its
