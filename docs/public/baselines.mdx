@@ -9,9 +9,9 @@ x-slopsentral-claims: |
     in docs/public/baselines.mdx#describe-your-build
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy
     pins symbol config/workspace-baseline/publication.py::Failure
-  claim baseline-workflow-inputs "The workflow takes six inputs, and only `kast` is necessary."
+  claim baseline-workflow-inputs "The workflow takes seven inputs, and only `kast` is necessary."
     in docs/public/baselines.mdx#publish-from-github
-    pins lines .github/workflows/workspace-baseline.yml#L17-L41
+    pins lines .github/workflows/workspace-baseline.yml#L17-L45
   claim baseline-mismatch "Kast names a reason for each part that it does not use."
     in docs/public/baselines.mdx#when-it-does-not-work
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch
@@ -38,7 +38,7 @@ You need all of these:
 - Kast 1.1.0 or newer, on each machine
 - Linux on x86-64, or a Mac with Apple silicon
 - a Gradle wrapper, and dependencies that download without a password
-- a build that works without Git history and without submodules
+- a build that works without Git history
 - the same home directory path on the machine that makes the baseline and on the one that restores it. A Claude cloud session uses `/root`. A GitHub Linux runner uses `/home/runner`.
 
 A baseline holds Gradle, your dependencies, the JDKs that Gradle downloaded, and the index. It doesn’t hold these:
@@ -152,7 +152,7 @@ You don’t need a run for each source change. Start one by hand after you chang
 </Accordion>
 
 <Accordion title="Workflow inputs">
-  The workflow takes six inputs, and only `kast` is necessary.
+  The workflow takes seven inputs, and only `kast` is necessary.
 
   | Input | Meaning | Default |
   | --- | --- | --- |
@@ -162,6 +162,24 @@ You don’t need a run for each source change. Start one by hand after you chang
   | `packages` | Ubuntu packages that the build needs. Not possible together with a Mac home | None |
   | `image` | The package for the result. Each Gradle root needs its own, so set it when you set `directory` | `ghcr.io/OWNER/REPOSITORY-kast-baseline` |
   | `public` | Allows a public repository to publish. Kast 1.1.0 does not have this input | `false` |
+  | `submodules` | Checks out your Git submodules. Kast 1.2.0 does not have this input | `false` |
+</Accordion>
+
+<Accordion title="Git submodules">
+  You need a Kast version after 1.2.0. Add `submodules: true` below `with:`. If your build doesn’t need the files of a submodule, such as one with documents, leave it out.
+
+  The token of the workflow reads only your own repository. For a private submodule, create a token that can read your repository and each submodule, save it as a repository secret, and pass it beside `with:`:
+
+  ```yaml
+  secrets:
+    submodules-token: ${{ secrets.SUBMODULES_TOKEN }}
+  ```
+
+  Your build never sees this token. Kast compares the package only with your own repository. Each person who can read the package can thus read the file names and libraries of a private submodule, and with `gradleBuildCache` its compiled classes.
+
+  Add the path of each submodule to `paths`, so that its next commit starts the workflow too. GitHub gives no secrets to a pull request from a fork, so the checkout of a private submodule fails there.
+
+  On each new machine, clone with `--recurse-submodules`. Kast reads the code of a submodule that `settings.gradle.kts` adds with `include`. It doesn’t read the code of a build that you add with `includeBuild`. Resources work with both.
 </Accordion>
 
 ## Restore it

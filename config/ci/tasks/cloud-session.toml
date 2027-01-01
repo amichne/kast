@@ -1,6 +1,7 @@
 # Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/AGENTS.md.
 # By default verify HEAD against CLOUD_SEED_IMAGE (latest unless overridden).
 # CLOUD_SESSION_CASE=matching or earlier selects a published commit tag using the Git history.
+# CLOUD_SESSION_CASE=baseline restores the baseline that kast-baseline.json of HEAD pins.
 
 ["cloud-session:verify"]
 extends = "fixed"
@@ -14,9 +15,10 @@ if [[ -n ${DEV_IMAGE:-} ]]; then CLOUD_SEED_USER=ubuntu; fi
 source config/cloud-seed/settings.sh
 revision=$(git rev-parse HEAD)
 image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest$CLOUD_SEED_SUFFIX}
-seed=
+seed= state=seed
 case ${CLOUD_SESSION_CASE:-latest} in
   latest) ;;
+  baseline) state=baseline image= ;;
   matching|earlier)
     # A release can lag HEAD, and only recent commits of main keep a seed. Choose by ancestry, not tag order.
     repository=${CLOUD_SEED_REPOSITORY#*/}
@@ -58,7 +60,7 @@ if [[ -n ${DEV_IMAGE:-} ]]; then
 fi
 container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/source:ro" \
   --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "DEV_PROFILE=${DEV_PROFILE:-standard}" \
-  --env "DEV_SEED=${DEV_SEED:-required}" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
+  --env "DEV_SEED=${DEV_SEED:-required}" --env "CLOUD_SESSION_STATE=$state" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 # The host checkout can be private to its owner. Clone as container root, then give the
 # disposable copy to the target user. Use today's adapter even for a historical seed.
@@ -81,7 +83,7 @@ docker exec "$container" bash -euo pipefail -c '
     /mnt/kast/.agents/setup
   fi'
 docker network disconnect bridge "$container"
-if [[ ${DEV_SEED:-required} == required ]]; then
+if [[ ${DEV_SEED:-required} == required && $state == seed ]]; then
   restored=$(docker exec "$container" jq -er .sourceRevision "$manifest")
   echo "cloud-session:verify checkout=$revision seed=$restored"
   if [[ -n $seed && $restored != "$seed" ]]; then

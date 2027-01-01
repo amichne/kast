@@ -204,7 +204,7 @@ subprocess.run(["mint", "--version"], stdout=subprocess.DEVNULL, check=True)
 PY
 }
 
-prepare() {
+properties() {
   # shellcheck disable=SC1090
   source "$profile"
   local workers heap
@@ -228,6 +228,10 @@ org.gradle.workers.max=$workers
 org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
 # End Kast development profile
 PROFILE
+}
+
+prepare() {
+  properties
   python3 packaging/internal/verification/prepare-python-test-environment.py
   # A session can prepare an older commit than the one that this script comes from.
   local project
@@ -275,6 +279,7 @@ case ${1:-} in
   packages) packages ;;
   install) install_tools ;;
   prepare) prepare ;;
+  properties) properties ;;
   gradle) gradle ;;
   check) verify_tools ;;
   resume)
@@ -282,5 +287,5 @@ case ${1:-} in
     kast --version
     echo "kast-cloud-tools resume seconds=$SECONDS"
     ;;
-  *) fail "USAGE: kast-cloud-tools packages | install | prepare | gradle | resume" 2 ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | gradle | resume" 2 ;;
 esac

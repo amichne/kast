@@ -510,7 +510,7 @@ Add `--accepted-completeness=partial` to keep the confirmed uses of a use list t
 list has the completeness state `partial`, and the answer exits 10. The declaration listings, supers lists and
 removed declarations stay complete-only, because each of them must prove that a declaration or a use is absent.
 
-Require complete declarations, complete use lists and no untracked source. The report names files with partial or rejected listings. A rejected listing keeps the reason
+Require complete declarations, complete use lists, no untracked source and no changed submodule. The report names files with partial or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:EXECUTION_REJECTED/DISCOVERY_SOURCE_SET_NOT_IN_MODEL:FILE`, or `unreported`
 when Kast gave none. A partial listing keeps its proven declarations. It counts changed lines outside any declaration
 and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
@@ -530,7 +530,8 @@ kast recipe collect --all --kind function --in services/orders --source-set main
 The report keeps the changed declarations as one result and prints its `Result:` reference. With `--json`, each
 changed declaration also has its own `ref`. The result leaves out overridden members, which the diff does not change,
 and removed declarations, which no query can select. When the listing of a changed file is not complete or a source
-file is untracked, the report keeps no result and says why. Commit or `git add` the new files, then run it again.
+file is untracked or the source of a submodule differs from the base, the report keeps no result and says why. Commit or `git add`
+the new files, then run it again. For a changed submodule, read its own diff: the report does not map it.
 
 ### Details — Check removed declarations
 
@@ -541,7 +542,8 @@ the name into files that need not spell it. A deleted file always gives `REMOVED
 because the compiler cannot list the declarations of a file that is gone. `REMOVED_CENSUS_UNREAD:FILE:LINE` names
 base syntax that the text census does not read, so a removal of that file can be missing. `--relation-in` limits the check of each
 removal to its directory. A source set or source policy flag gives `REMOVED_DOMAIN_UNAPPLIED:NAME`, because the check
-cannot hold a file to it.
+cannot hold a file to it. `REMOVED_SUBMODULES_UNSEARCHED:NAME` says that the scope holds a Git submodule that the
+check cannot search, such as one that is not checked out. Run `git submodule update --init --recursive`, then run it again.
 
 ### Details — Classify scripts outside source roots
 
