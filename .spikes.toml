@@ -1,23 +1,6 @@
 # The spikes: speculative work that helps us decide on a feature. guidance/spikes.md has the rules.
 # `mise run spikes` writes this file. Edit a question, a comparison, a command or an expiry by hand; take results from a replay.
 
-[incremental-baseline]
-domain = "config/workspace-baseline"
-question = "Does a machine that starts from an older baseline give the answer of a cold start?"
-compares = ["start from a baseline of an earlier commit", "cold start in the changed checkout"]
-issue = 2081
-subject = ["control-go/internal/baseline", "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceBaselineProduction.kt", "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline"]
-command = ["replay"]
-environment = []
-minutes = 45
-commit = "299e1a09619929d0176aee7e7ebc9f229e4a80d6"
-measured = 2027-01-01
-expires = 2027-01-31
-
-[incremental-baseline.results]
-"docs.answer" = "SAME"
-"docs.library-files-indexed-again" = "263"
-
 [index-shards]
 domain = "kotlin/host"
 question = "Can read-only shards for the JDK and the libraries replace the single index archive?"

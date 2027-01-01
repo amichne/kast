@@ -9,7 +9,6 @@ on:
       - .github/workflows/workspace-baseline-check.yml
       - config/workspace-baseline/**
       - '!config/workspace-baseline/AGENTS.md'
-      - '!config/workspace-baseline/spikes/**'
       - fixtures/workspace-baseline/**
       - packaging/workspace-tools.Dockerfile
 
