@@ -32,7 +32,7 @@ class PublicAffectedSubmodulesTest {
     private val spelling = spellingArguments(setOf("old"))
 
     @Test
-    fun `a changed submodule leaves the answer incomplete, is listed and retains no set`() {
+    fun `a changed submodule that git cannot compare leaves the answer incomplete, is listed and retains no set`() {
         val report = collect(changed = listOf("libs/money"), search = AffectedGitRun.Exited(1, ByteArray(0)))
 
         assertEquals(listOf("CHANGED_SUBMODULES"), report.completeness.reasons)
@@ -109,7 +109,7 @@ class PublicAffectedSubmodulesTest {
 
     /**
      * The report for [rename] in a repository that holds one submodule, where each of [changed] has a change of its
-     * source and git answers the [search] for the removed name.
+     * source that git cannot show, and git answers the [search] for the removed name.
      */
     private fun collect(changed: List<String>, search: AffectedGitRun): AffectedReport {
         val edit = if (changed.isEmpty()) "data.yaml" else "A.kt"
@@ -123,8 +123,9 @@ class PublicAffectedSubmodulesTest {
                 inSubmodule("libs/money", stagedArguments) to exited("100644 $AFFECTED_COMMIT 0\tA.kt\u0000"),
                 inSubmodule("libs/money", changedEntryArguments(AFFECTED_COMMIT)) to
                     exited(":100644 100644 1111111 0000000 M\u0000$edit\u0000"),
-                *listOf(inSubmodule("libs/money", untrackedArguments) to exited(""))
-                    .filter { changed.isEmpty() }
+                inSubmodule("libs/money", untrackedArguments) to exited(""),
+                *listOf(inSubmodule("libs/money", diffArguments(AFFECTED_COMMIT)) to unread)
+                    .filter { changed.isNotEmpty() }
                     .toTypedArray(),
                 notSpelled,
                 inSubmodule("libs/money", spelling) to search,
