@@ -90,12 +90,12 @@ OWNERS = (
 )
 
 STAGES = (
-    # Entry points: one public command per question.
-    Stage("recipe-impact", Flow.VALUE, "kast impact", RECIPE, "cmd_impact", "private report impact argv",
-          "Checks the seed, flow and path selections, then passes the private `report impact` answer through unchanged.", Form.SHELL),
-    Stage("recipe-collect", Flow.AFFECTED, "kast recipe collect --then=trace", RECIPE, "cmd_collect", "kast query argv",
+    # Entry points: one recipe command per question.
+    Stage("recipe-impact", Flow.VALUE, "kast recipe impact", RECIPE, "cmd_impact", "kast query argv",
+          "Takes the Nth producer seed from a callers query, then starts a forward value-flow query from it.", Form.SHELL),
+    Stage("recipe-collect", Flow.AFFECTED, "kast recipe collect --terminal trace", RECIPE, "cmd_collect", "kast query argv",
           "Runs a retained trace query, reads every page and settles one completeness line.", Form.SHELL),
-    Stage("recipe-affected", Flow.AFFECTED, "kast affected", RECIPE, "cmd_affected", "private report affected argv",
+    Stage("recipe-affected", Flow.AFFECTED, "kast recipe affected", RECIPE, "cmd_affected", "private report affected argv",
           "Passes the private `report affected --base REV` answer through unchanged.", Form.SHELL),
     # Shared transport and admission.
     Stage("control-dispatch", Flow.SHARED, "Go Control dispatch", "control-go/internal/frontend/run.go", "Run", "invocationRequest",
@@ -104,7 +104,7 @@ STAGES = (
           f"{COORDINATOR}/runtime/PublicInvocationOperations.kt", "PublicInvocationOperations", "AdmittedPublicInvocation",
           "Admits the frame, takes an operation lease and runs the public shell."),
     Stage("cli-lowering", Flow.SHARED, "CLI flag lowering", f"{CONTROL}/PublicCliLowering.kt", "lowerFlags", "CliEnvelope",
-          "Lowers query flags to one typed CLI action. A private `report` becomes its own typed command."),
+          "Splits `affected` from query commands and lowers flags to one typed CLI action."),
     Stage("tool-admission", Flow.SHARED, "Public tool admission", f"{COORDINATOR}/query/PublicToolContract.kt", "AdmittedPublicTool",
           "QueryRunRequest.Run", "Checks the tool schema, fills defaults and lowers to a canonical query request."),
     Stage("canonical-protocol", Flow.SHARED, "Canonical query protocol", f"{QUERY_PROTOCOL}/CanonicalQueryProtocol.kt",
@@ -119,8 +119,6 @@ STAGES = (
     Stage("public-reply", Flow.SHARED, "Public reply and exit", f"{CONTROL}/KastPublicCliMain.kt", "preparePublicReply",
           "PublicPreparedOutput", "Maps the reply to its document and a finite exit status."),
     # Value impact investigation.
-    Stage("impact-report", Flow.VALUE, "Impact report", f"{CONTROL}/PublicImpact.kt", "ImpactCollector", "ImpactOutcome",
-          "Reads every callers page, takes the Nth producer seed, starts one retained value-flow run and counts where its paths stop."),
     Stage("seed-issuance", Flow.VALUE, "Producer seed issuance", f"{QUERY_PROTOCOL}/QueryItemProjector.kt", "QueryItemProjector",
           "QueryImpactProducerDocument", "Projects each callers row's producer as a seed or as a named reason it has none."),
     Stage("impact-admission", Flow.VALUE, "Impact source admission", f"{QUERY_PROTOCOL}/QueryImpactSourceAdmission.kt", "admitImpact",
@@ -169,11 +167,9 @@ EDGES = (
     Edge("plan-compiler", "query-service", Flow.SHARED, "AdmittedQueryPlan"),
     Edge("completion-proof", "public-reply", Flow.SHARED, "QueryPublishedPage"),
     # Value impact investigation.
-    Edge("recipe-impact", "control-dispatch", Flow.VALUE, "report impact --ref REF --seed N"),
-    Edge("cli-lowering", "impact-report", Flow.VALUE, "PublicCliCommand.Impact"),
-    Edge("impact-report", "tool-admission", Flow.VALUE, "nested callers query, then nested impact query"),
+    Edge("recipe-impact", "control-dispatch", Flow.VALUE, "callers query, then --impact-seed query"),
     Edge("canonical-protocol", "seed-issuance", Flow.VALUE, "callers rows"),
-    Edge("seed-issuance", "impact-report", Flow.VALUE, "QueryImpactProducerDocument"),
+    Edge("seed-issuance", "recipe-impact", Flow.VALUE, "producerSeed"),
     Edge("canonical-protocol", "impact-admission", Flow.VALUE, "QueryImpactSourceDocument"),
     Edge("impact-admission", "producer-seed", Flow.VALUE, "ValueProducerSeedRequest"),
     Edge("producer-seed", "impact-admission", Flow.VALUE, "ValueProducerSeedRead"),
@@ -186,10 +182,9 @@ EDGES = (
     Edge("impact-ledger", "completion-proof", Flow.VALUE, "QueryRows.ValuePaths"),
     Edge("completion-proof", "path-projection", Flow.VALUE, "QueryRunResult"),
     Edge("path-projection", "public-reply", Flow.VALUE, "ImpactPathDocument"),
-    Edge("public-reply", "impact-report", Flow.VALUE, "nested value-path and findings pages"),
-    Edge("impact-report", "recipe-impact", Flow.VALUE, "ImpactOutcome: report and exit status"),
+    Edge("public-reply", "recipe-impact", Flow.VALUE, "exit 10: frontier summary from retained findings"),
     # Affected-use trace.
-    Edge("recipe-collect", "control-dispatch", Flow.AFFECTED, "query --ref --then=trace --retain"),
+    Edge("recipe-collect", "control-dispatch", Flow.AFFECTED, "query --ref --terminal trace --retain"),
     Edge("canonical-protocol", "plan-compiler", Flow.AFFECTED, "QueryPlanSyntax"),
     Edge("query-service", "trace-fanout", Flow.AFFECTED, "PipelineTask.Symbol(Trace)"),
     Edge("trace-fanout", "relation-read", Flow.AFFECTED, "RelationRequest per meaning"),
@@ -224,8 +219,6 @@ OUTCOMES = (
             "The answer is at most partial: it names what is missing and never claims absence."),
     Outcome("seed-unavailable", Flow.VALUE, "No producer seed", f"{PROTOCOL_CONTRACT}/QueryOccurrenceProducerDocument.kt",
             "QueryProducerSeedUnavailableDocument", Shape.ENUM, "seed-issuance", "The callers row has no seedable producer."),
-    Outcome("impact-outcome", Flow.VALUE, "Impact report outcome", f"{CONTROL}/PublicImpact.kt", "ImpactOutcome", Shape.SEALED,
-            "impact-report", "How one impact command ends: every path proven, a partial run with its stops counted, or a refusal."),
     Outcome("impact-source-failure", Flow.VALUE, "Rejected impact source", f"{PROTOCOL_CONTRACT}/QueryImpactSourceDocument.kt",
             "QueryImpactSourceFailureCode", Shape.ENUM, "impact-admission", "The seed is stale, out of bounds or does not match its anchor."),
     Outcome("seed-rejection", Flow.VALUE, "Seed not proved", f"{RELATION_CONTRACT}/ValueProducerSeed.kt", "ValueProducerSeedRejection",
