@@ -103,30 +103,28 @@ private fun KaSession.companionOfClass(companion: KaClassSymbol): CompanionOfCla
     return if (owner == null || name == null) null else CompanionOfClass(owner, name)
 }
 
-private fun KtReference.writtenName(): String? =
-    when (val site = element) {
-        is KtSimpleNameExpression -> site.getReferencedName()
-        is KDocName -> site.getNameText()
-        else -> null
-    }
+private class WrittenName(val text: String, val isQualified: Boolean)
 
-private fun KtReference.isQualified(): Boolean =
+private fun KtReference.writtenName(): WrittenName? =
     when (val site = element) {
-        is KtSimpleNameExpression -> site.getReceiverExpression() != null
-        is KDocName -> site.getQualifier() != null
-        else -> false
+        is KtSimpleNameExpression -> WrittenName(site.getReferencedName(), site.getReceiverExpression() != null)
+        is KDocName -> WrittenName(site.getNameText(), site.getQualifier() != null)
+        else -> null
     }
 
 /**
  * Whether `import Name.Companion as Alias` gives the companion the [written] name. An alias holds only for a name
  * without a qualifier.
  */
-private fun KtReference.isAliasOfCompanion(written: String, owner: KtClassOrObject, companionName: String?): Boolean {
-    if (isQualified()) return false
-    val companion = companionName?.let { owner.fqName?.child(Name.identifier(it)) } ?: return false
-    val aliased = element.containingKtFile.importDirectives.filter { it.aliasName == written }
-    return aliased.isNotEmpty() && aliased.all { it.importedFqName == companion }
-}
+private fun KtReference.isAliasOfCompanion(written: WrittenName, owner: KtClassOrObject, companionName: String?) =
+    !written.isQualified &&
+        companionName != null &&
+        element.containingKtFile.importDirectives
+            .filter { it.aliasName == written.text }
+            .let { aliased ->
+                val companion = owner.fqName?.child(Name.identifier(companionName))
+                aliased.isNotEmpty() && aliased.all { it.importedFqName == companion }
+            }
 
 private fun IntellijK2RelationProjection.confirmCompanionOwner(
     reference: KtReference,
@@ -135,11 +133,11 @@ private fun IntellijK2RelationProjection.confirmCompanionOwner(
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult? {
     val written = reference.writtenName() ?: return null
-    if (written == companionName && written != owner.name) return null
+    if (written.text == companionName && written.text != owner.name) return null
     if (reference.isAliasOfCompanion(written, owner, companionName)) return null
     return when (val confirmed = confirmDeclaration(owner, subject)) {
         is IntellijReferenceTargetResult.Confirmed ->
-            if (written == companionName) {
+            if (written.text == companionName) {
                 observation.terminated(IntellijReadTermination.K2_COMPANION_NAMED_AS_ITS_CLASS)
                 IntellijReferenceTargetResult.Unresolved
             } else IntellijReferenceTargetResult.Confirmed(confirmed.target, IntellijReferenceNaming.COMPANION)
