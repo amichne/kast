@@ -18,6 +18,14 @@ var decisionText = map[wire.BaselineDecision]string{
 	wire.BaselineDecisionRefuse:  "refuse",
 }
 
+// obstacleText says why no baseline of the build can work, and what a person can do.
+var obstacleText = map[wire.BaselineObstacle]struct{ cause, next string }{
+	wire.BaselineObstacleKotlinNative: {
+		"the build has a Kotlin/Native target, and a baseline cannot hold the Kotlin/Native distribution",
+		"Use no baseline for this build, or remove its Kotlin/Native targets.",
+	},
+}
+
 var indexText = map[wire.BaselineIndexUse]string{
 	wire.BaselineIndexUseUsed:        "the workspace started from a saved index",
 	wire.BaselineIndexUseNotUsed:     "the workspace did not start from the restored index",

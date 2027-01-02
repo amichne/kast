@@ -338,6 +338,13 @@ data class BaselinePreparation(
     val javaHome: String,
 )
 
+/** What a build reads and no component of a baseline holds, so that a baseline of it cannot be produced. */
+@Serializable
+enum class BaselineObstacle {
+    /** The platform libraries of a native target are in the Kotlin/Native distribution, outside the Gradle home. */
+    KOTLIN_NATIVE
+}
+
 /** The files of one provider class that the scans of a workspace saw and queued for indexing. */
 @Serializable data class BaselineScan(val providers: Int, val scanned: Long, val queued: Long)
 
@@ -359,6 +366,7 @@ data class BaselineIndexing(
     val queued: List<String>,
     /** Providers of a class that Kast does not know. Their work can be anything, so it is never accepted. */
     val unknown: List<String>,
+    val obstacles: List<BaselineObstacle>,
     /** What the Host first decided about the Gradle model, in order. An import gives no decision. */
     val modelReuse: List<ManagedImportReuse>,
     /** The names of [UncomparedNames][io.github.amichne.kast.distribution.contract.gradle.UncomparedNames]. */
