@@ -26,7 +26,8 @@ internal fun KtReference.namesDeclarationSet(): Boolean =
 /**
  * A reference that names a declaration set references the subject when one candidate is the subject. It is different
  * only when every candidate is a source-less symbol or another projected declaration; any other candidate keeps the
- * occurrence unresolved. A candidate that a type inherits from two supertypes stands for both declarations.
+ * occurrence unresolved. A candidate that a type inherits from two supertypes stands for both declarations. In
+ * `[Type.member]`, a name that stands for the companion of `Type` is a use of `Type`.
  */
 internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
     reference: KtReference,
@@ -37,7 +38,8 @@ internal fun IntellijK2RelationProjection.confirmDeclarationSetTarget(
             reference.resolveToSymbols().map { IntellijNamedTarget.of(it.psi) }
         }
     return when (val named = confirmCandidates(candidates, subject)) {
-        IntellijReferenceTargetResult.Different -> confirmMergedMember(reference, subject)
+        IntellijReferenceTargetResult.Different ->
+            confirmNamedCompanions(reference, subject) ?: confirmMergedMember(reference, subject)
         is IntellijReferenceTargetResult.Confirmed,
         IntellijReferenceTargetResult.Unresolved -> named
     }
