@@ -470,9 +470,7 @@ kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal
 kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalDispatchTest.kt	ESCAPES_CLOSURE	1
 kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalFixedPointTest.kt	ESCAPES_CLOSURE	1
 kotlin/engine/traversal/service/src/test/kotlin/io/github/amichne/kast/traversal/service/TraversalQualifiedCompositionTest.kt	ESCAPES_CLOSURE	1
-kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/SourceRoot.kt	NESTED_IN_EXPRESSION	1
 kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/SourceRoot.kt	ASSUMES_TYPE	2
-kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/WorkspaceSearchScopeModel.kt	NESTED_IN_EXPRESSION	1
 kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt	ASSUMES_TYPE	1
 kotlin/engine/workspace/contract/src/test/kotlin/io/github/amichne/kast/workspace/contract/SemanticReadAuthorityTest.kt	ERASES_OUTCOME	1
 kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedAutomaticQueryPreview.kt	NESTED_IN_EXPRESSION	1
