@@ -5,6 +5,7 @@ import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileDocumentSynchronizationVetoer
 import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.newvfs.ManagingFS
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 import com.intellij.testFramework.ExtensionTestUtil
@@ -33,6 +34,8 @@ class NativeProjectDocumentsTest : NativeSmartModeFixtureTest() {
             assertTrue("Preparation must synchronize PSI before read admission", manager.isCommitted(document))
             assertEquals("class After\n", psi.text)
         }
+        // The platform writes a saved document to the disk after the save returns.
+        ManagingFS.getInstance().flushPendingUpdates()
         assertEquals("class After\n", Files.readString(path))
     }
 
