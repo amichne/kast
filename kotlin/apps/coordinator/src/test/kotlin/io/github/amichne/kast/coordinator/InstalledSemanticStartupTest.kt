@@ -260,6 +260,23 @@ class StaleCoordinatorSocketTest {
         }
 
     @Test
+    fun `a socket retires after its disk got another device number`() = withCoordinatorPayload { root, _ ->
+        val command = semanticLaunchFixture(root)
+        val socket = bind(root).use { socketPath(root) }
+        val inode = key(socket).substringAfter(",ino=")
+        val _ = writeReady(root, exitedPeer(command.executable).copy(socketKey = "(dev=0,ino=$inode"))
+        var submissions = 0
+        val result =
+            CoordinatorServiceStartLock.submitSemantic(command) {
+                submissions++
+                assertTrue(Files.notExists(socket))
+                Refinement.Refined(Unit)
+            }
+        assertEquals(Refinement.Refined(Unit), result)
+        assertEquals(1, submissions)
+    }
+
+    @Test
     fun `retirement consumes a crashed coordinator's publication and socket at either readiness path`() {
         for (legacy in listOf(false, true)) {
             withFenceableCoordinatorPayload { root, _ ->
