@@ -94,14 +94,17 @@ class NativeCompilation(str, Enum):
 
 
 class Stage(str, Enum):
-    """A review run gives feedback. Only a landing run can qualify the product."""
+    """A draft run selects nothing, and a review run gives feedback. Only a landing run can qualify the product."""
 
+    DRAFT = "draft"
     REVIEW = "review"
     LANDING = "landing"
 
     @classmethod
-    def of(cls, event: str) -> "Stage":
-        return cls.REVIEW if event == "pull_request" else cls.LANDING
+    def of(cls, event: str, *, draft: bool = False) -> "Stage":
+        if event != "pull_request":
+            return cls.LANDING
+        return cls.DRAFT if draft else cls.REVIEW
 
 
 class Scope(str, Enum):
@@ -269,12 +272,20 @@ def main() -> None:
     parser.add_argument("--event", required=True)
     parser.add_argument("--base", default="")
     parser.add_argument("--head", default="")
+    parser.add_argument("--draft", choices=("true", "false"), default="false")
     parser.add_argument("--github-output", type=Path, required=True)
     parser.add_argument("--affected", action="store_true")
     args = parser.parse_args()
     native = NativeCompilation(os.environ.get("KAST_NATIVE_COMPILATION", "true"))
+    stage = Stage.of(args.event, draft=args.draft == "true")
+    if stage is Stage.DRAFT:
+        # No Scope has this name, so the gate that admits a landing rejects the run of a draft.
+        with args.github_output.open("a", encoding="utf-8") as output:
+            output.writelines(f"{check.value}=skip\n" for check in Check)
+            output.write("scope=DRAFT\n")
+        print("validation-scope: none; stage=draft; mark the pull request ready to start its checks", flush=True)
+        return
     selection = select(args.event, args.base, args.head, affected=True) if args.affected else select(args.event, args.base, args.head)
-    stage = Stage.of(args.event)
     selection = selection.with_native_compilation(native).at_stage(stage)
     with args.github_output.open("a", encoding="utf-8") as output:
         for check in Check:

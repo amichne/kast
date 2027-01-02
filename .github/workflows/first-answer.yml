@@ -8,6 +8,7 @@ name: First answer
 # The tasks are in config/ci/tasks/first-answer.toml.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/first-answer.yml
       - config/ci/tasks/first-answer.toml
@@ -55,7 +56,7 @@ concurrency:
 jobs:
   plan:
     name: Select the build and list the trials
-    if: github.repository == 'amichne/kast'
+    if: github.repository == 'amichne/kast' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
