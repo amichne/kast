@@ -41,7 +41,8 @@ class NativeGeneratedCompanionReferenceTest : NativeReferenceFixtureTest() {
         )
         assertEquals(
             listOf(
-                CALLER_SOURCE.indexOf("Box.serializer") to RelationReferenceContext.COMPANION,
+                CALLER_SOURCE.indexOf("Box.serializer]") to RelationReferenceContext.COMPANION,
+                CALLER_SOURCE.indexOf("Box.serializer()") to RelationReferenceContext.COMPANION,
                 CALLER_SOURCE.indexOf("Box.Companion") to RelationReferenceContext.CODE,
             ),
             (compilation as RelationCompilation.Complete)
@@ -81,4 +82,4 @@ private const val TARGET_SOURCE =
     "package proof\nimport kotlinx.serialization.Serializable\n@Serializable\nclass Box(val weight: Int)\n"
 
 private const val CALLER_SOURCE =
-    "package consumer\nfun caller() = proof.Box.serializer()\nfun named() = proof.Box.Companion.serializer()\n"
+    "package consumer\n/** See [proof.Box.serializer]. */\nfun caller() = proof.Box.serializer()\nfun named() = proof.Box.Companion.serializer()\n"

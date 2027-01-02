@@ -49,7 +49,8 @@ Improve an existing experiment before you add one. An experiment without a claim
      --kast VERSION --commit SHA --harness SHA --plan SHA
    ```
 
-6. Read each value that changed, the bad ones too. When a claim fails, change the sentence on the site.
+6. Compare the `run.json` of the harness with `method` and `limits` in the record, and correct them. A run with another `kast_delivery` has another cost.
+   Read each value that changed, the bad ones too. When a claim fails, change the sentence on the site.
 
 | Record | Program that writes the rows, in [answer-truth](answer-truth) unless it names another directory |
 | --- | --- |
