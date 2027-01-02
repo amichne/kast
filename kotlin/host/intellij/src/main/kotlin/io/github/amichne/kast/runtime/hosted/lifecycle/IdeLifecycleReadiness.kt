@@ -64,9 +64,9 @@ internal class IdeLifecycleReadiness(
     }
 
     /**
-     * The file watcher starts to watch the imported roots during the import, and its reports are complete only after one
-     * full scan of these roots. That scan belongs to the preparation: a read allows time for reported changes only. The
-     * scan can find changed files, so readiness settles again after it.
+     * The file watcher starts to watch the imported roots during the import, and its reports are complete only after
+     * one full scan of these roots. That scan belongs to the preparation: a read allows time for reported changes only.
+     * The scan can find changed files, so readiness settles again after it.
      */
     suspend fun awaitScanned(scan: suspend (NativeWorkspacePreparation) -> IdeLifecycleFailure?): IdeLifecycleResult {
         val settled = await()
