@@ -188,6 +188,49 @@ class CoordinatorEndpointAliasTest {
     }
 
     @Test
+    fun `a link that an earlier home at the same path left is taken over`(@TempDir temporary: Path) {
+        val run = privateRun(temporary)
+        val first = (CoordinatorEndpointAliases.prepare(run) as Validation.Validated).value
+        val receipt = run.resolve("endpoint-alias.json")
+        try {
+            Files.delete(receipt)
+            val second = (CoordinatorEndpointAliases.prepare(run) as Validation.Validated).value
+            assertEquals(first.alias, second.alias)
+            assertTrue(CoordinatorEndpointAliases.observe(first.alias.resolve("c.sock")) is Validation.Validated)
+
+            // A mount after a restart can change each device number.
+            val recorded = Files.readString(receipt)
+            Files.writeString(receipt, recorded.replace(Regex("\"device\":\\d+"), "\"device\":1"))
+            assertTrue(CoordinatorEndpointAliases.observe(first.alias.resolve("c.sock")) is Validation.Rejected)
+            assertTrue(CoordinatorEndpointAliases.prepare(run) is Validation.Validated)
+            assertEquals(recorded, Files.readString(receipt))
+
+            // An emptied /tmp leaves the receipt without its link.
+            Files.delete(first.alias)
+            val third = (CoordinatorEndpointAliases.prepare(run) as Validation.Validated).value
+            assertTrue(third.validate() is Validation.Validated)
+            assertTrue(CoordinatorEndpointAliases.observe(first.alias.resolve("c.sock")) is Validation.Validated)
+        } finally {
+            Files.deleteIfExists(first.alias)
+        }
+    }
+
+    @Test
+    fun `a link with another target is not taken over`(@TempDir temporary: Path) {
+        val run = privateRun(temporary)
+        val alias = (CoordinatorEndpointAliases.prepare(run) as Validation.Validated).value.alias
+        val foreign = Files.createDirectory(temporary.resolve("foreign")).toRealPath()
+        Files.delete(alias)
+        Files.createSymbolicLink(alias, foreign)
+        try {
+            assertTrue(CoordinatorEndpointAliases.prepare(run) is Validation.Rejected)
+            assertEquals(foreign, Files.readSymbolicLink(alias))
+        } finally {
+            Files.delete(alias)
+        }
+    }
+
+    @Test
     fun `planned absent alias is observed passively without creation`(@TempDir temporary: Path) {
         val physical = temporary.toRealPath().resolve("version-" + "x".repeat(100))
         val layout = CoordinatorInstallationLayout.from(physical.resolve("bin/kast"))

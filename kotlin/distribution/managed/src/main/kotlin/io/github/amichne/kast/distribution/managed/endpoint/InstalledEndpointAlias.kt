@@ -145,43 +145,79 @@ object InstalledEndpointAliases {
             (path.fileName.toString() in setOf("c.sock", "u.sock") ||
                 path.fileName.toString().matches(Regex("kast-(?:[a-f0-9]{24}|[A-Za-z0-9_-]{43})\\.sock")))
 
+    /**
+     * Gives the alias of a private run directory, with a receipt for the identities that it has now.
+     *
+     * A receipt is stale when the home was made again, when `/tmp` was emptied, or when a mount got another device
+     * number. The link itself is the proof then: the current user owns it and it names exactly this directory. A link
+     * of another user, or one with another target, stays refused.
+     */
     fun prepare(directory: Path): Validation<InstalledEndpointAliasReceipt, InstalledEndpointAliasFailure> =
         try {
+            val physical = physicalDirectoryIdentity(directory)
             if (
-                physicalDirectoryIdentity(directory) == null ||
+                physical == null ||
                     directory.fileName.toString() != "run" ||
                     directory.parent.fileName.toString() != "state"
             )
                 return Validation.rejected(InstalledEndpointAliasFailure.PHYSICAL_DIRECTORY_REJECTED)
             val alias = aliasFor(directory)
-            val receipt = directory.resolve(RECEIPT)
-            if (Files.exists(alias, NOFOLLOW_LINKS)) return observe(alias.resolve("c.sock"))
-            // An old receipt without its alias is an incomplete ownership state, not permission to replace it.
-            if (Files.exists(receipt, NOFOLLOW_LINKS))
-                return Validation.rejected(InstalledEndpointAliasFailure.RECEIPT_REJECTED)
-            try {
-                Files.createSymbolicLink(alias, directory)
-            } catch (_: FileAlreadyExistsException) {
-                return observe(alias.resolve("c.sock"))
-            }
-            val admitted =
-                when (val observed = InstalledEndpointAliasReceipt.capture(alias, directory)) {
-                    is Validation.Validated -> observed.value
-                    is Validation.Rejected -> return observed
+            val origin =
+                try {
+                    Files.createSymbolicLink(alias, directory)
+                    AliasOrigin.CREATED
+                } catch (_: FileAlreadyExistsException) {
+                    AliasOrigin.FOUND
                 }
-            try {
-                Files.writeString(receipt, admitted.document(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
-                Files.setPosixFilePermissions(receipt, privateFile)
-            } catch (_: Exception) {
-                // Delete only the exact alias created here, never a replacement or its target.
-                if (admitted.validate() is Validation.Validated) Files.delete(alias)
-                return Validation.rejected(InstalledEndpointAliasFailure.RECEIPT_REJECTED)
+            when (origin) {
+                AliasOrigin.CREATED -> Unit
+                AliasOrigin.FOUND -> {
+                    val observed = observe(alias.resolve("c.sock"))
+                    if (observed is Validation.Validated) return observed
+                    if (!ownedLink(alias, directory, physical))
+                        return Validation.rejected(InstalledEndpointAliasFailure.ALIAS_REJECTED)
+                }
             }
-            Validation.validated(admitted)
+            when (val captured = InstalledEndpointAliasReceipt.capture(alias, directory)) {
+                is Validation.Rejected -> captured
+                is Validation.Validated -> publish(captured.value, directory.resolve(RECEIPT), origin)
+            }
         } catch (_: IOException) {
             Validation.rejected(InstalledEndpointAliasFailure.FILESYSTEM_REJECTED)
         } catch (_: SecurityException) {
             Validation.rejected(InstalledEndpointAliasFailure.FILESYSTEM_REJECTED)
+        }
+
+    private enum class AliasOrigin {
+        CREATED,
+
+        /** An earlier run of this home made it, so a failure here leaves it. */
+        FOUND,
+    }
+
+    private fun ownedLink(alias: Path, directory: Path, physical: EndpointFileIdentity): Boolean =
+        Files.isSymbolicLink(alias) &&
+            identity(alias)?.owner == physical.owner &&
+            Files.readSymbolicLink(alias) == directory
+
+    /** The private directory holds only receipts of its owner, so a stale one is replaced. */
+    private fun publish(
+        admitted: InstalledEndpointAliasReceipt,
+        receipt: Path,
+        origin: AliasOrigin,
+    ): Validation<InstalledEndpointAliasReceipt, InstalledEndpointAliasFailure> =
+        try {
+            Files.deleteIfExists(receipt)
+            Files.writeString(receipt, admitted.document(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
+            Files.setPosixFilePermissions(receipt, privateFile)
+            Validation.validated(admitted)
+        } catch (_: IOException) {
+            when (origin) {
+                // Delete only the exact alias created here, never a replacement or its target.
+                AliasOrigin.CREATED -> if (admitted.validate() is Validation.Validated) Files.delete(admitted.alias)
+                AliasOrigin.FOUND -> Unit
+            }
+            Validation.rejected(InstalledEndpointAliasFailure.RECEIPT_REJECTED)
         }
 
     fun observe(socket: Path): Validation<InstalledEndpointAliasReceipt, InstalledEndpointAliasFailure> =
