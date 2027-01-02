@@ -268,6 +268,32 @@ func TestProduceRefusesAChangedSubmoduleThatGitIgnores(t *testing.T) {
 	}
 }
 
+// Git reads the ignore setting of an inner submodule from the configuration of the submodule around it.
+func TestProduceRefusesAnInnerSubmoduleThatItsParentIgnores(t *testing.T) {
+	f := newFixture(t)
+	ready(f, &[]string{})
+	withSubmodules(t, f)
+	root := f.product.workspace.Root
+	for directory, arguments := range map[string][]string{
+		root:                       {"remote", "add", "origin", "https://example.com/project"},
+		filepath.Join(root, "lib"): {"config", "submodule.data.ignore", "all"},
+	} {
+		if _, err := f.git(t.Context(), directory, arguments...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plant(t, root, map[string]string{"lib/data/left.txt": "left by a build"})
+	if _, err := f.sourceOf(t.Context(), root); err != nil {
+		t.Errorf("an untracked file of an inner submodule stops the baseline: %v", err)
+	}
+	plant(t, root, map[string]string{"lib/data/data.yaml": "a: 2"})
+	var rejected *Rejection
+	if _, err := f.sourceOf(t.Context(), root); !errors.As(err, &rejected) || rejected.Failure != SourceUnfit ||
+		!strings.Contains(rejected.Detail, "lib/data") {
+		t.Errorf("the error is %v, want %s with the inner submodule", err, SourceUnfit)
+	}
+}
+
 func TestVerifyNamesTheLeftoversBelowTheTopOfTheCheckout(t *testing.T) {
 	f := newFixture(t)
 	f.product.workspace.Settings.Prepare = []string{"classes"}

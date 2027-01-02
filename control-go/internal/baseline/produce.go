@@ -159,11 +159,11 @@ func (i *invocation) ready(ctx context.Context, workspace wire.BaselineWorkspace
 // nameAbsentSubmodules logs each submodule that is not checked out. It does not stop, because a build can do without
 // some of them, such as one with documents.
 func (i *invocation) nameAbsentSubmodules(ctx context.Context, root string) error {
-	top, err := i.git(ctx, root, "rev-parse", "--show-toplevel")
+	top, err := i.top(ctx, root)
 	if err != nil {
 		return err
 	}
-	held, err := i.held(ctx, strings.TrimSpace(top), "")
+	held, err := i.held(ctx, top, "")
 	for _, one := range held {
 		if !one.present {
 			i.log("the submodule %s is not checked out, so the baseline holds nothing for it", one.path)
@@ -187,9 +187,11 @@ func (i *invocation) sourceOf(ctx context.Context, root string) (found wire.Base
 	if err != nil {
 		return found, reject(SourceUnfit, next, "%v", err)
 	}
-	// The option overrides each submodule.NAME.ignore setting, which can hide a changed submodule.
-	changed, err := git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=untracked")
-	if err != nil || changed != "" {
+	changed, err := i.changedFiles(ctx, root)
+	if err != nil {
+		return found, err
+	}
+	if changed != "" {
 		return found, reject(SourceUnfit, next, "the checkout has changed files: %.300s", changed)
 	}
 	remote, err := git("remote", "get-url", "origin")
@@ -198,6 +200,44 @@ func (i *invocation) sourceOf(ctx context.Context, root string) (found wire.Base
 	}
 	return wire.NewBaselineSource(wire.BaselineSourceRepository(withoutCredential(remote)),
 		wire.BaselineSourceRevision(revision)), nil
+}
+
+// changedFiles lists the changed tracked files of the checkout around root, and after them those of each submodule in it.
+// The option overrides submodule.NAME.ignore, which can hide a changed submodule, but only for the submodules of the
+// repository that Git asks. So each repository answers for its own.
+func (i *invocation) changedFiles(ctx context.Context, root string) (string, error) {
+	top, err := i.top(ctx, root)
+	if err != nil {
+		return "", err
+	}
+	held, err := i.held(ctx, top, "")
+	if err != nil {
+		return "", err
+	}
+	var changed []string
+	for _, repository := range append([]submodule{{present: true}}, held...) {
+		if !repository.present {
+			continue
+		}
+		answer, err := i.git(ctx, filepath.Join(top, repository.path), "status", "--porcelain", "--untracked-files=no",
+			"--ignore-submodules=untracked")
+		if err != nil {
+			return "", err
+		}
+		if answer = strings.TrimSpace(answer); answer != "" && repository.path != "" {
+			answer = "in the submodule " + repository.path + ": " + answer
+		}
+		if answer != "" {
+			changed = append(changed, answer)
+		}
+	}
+	return strings.Join(changed, "; "), nil
+}
+
+// top is the root of the Git checkout that holds the Gradle root.
+func (i *invocation) top(ctx context.Context, root string) (string, error) {
+	top, err := i.git(ctx, root, "rev-parse", "--show-toplevel")
+	return strings.TrimSpace(top), err
 }
 
 // withoutCredential keeps an address that people can open. A remote can carry a token in its user part.
