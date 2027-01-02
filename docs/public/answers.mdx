@@ -13,6 +13,14 @@ x-slopsentral-claims: |
     in docs/public/answers.mdx#read-it-in-a-script
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CompletenessGap.kt::CompletenessGap
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CompletenessGap.kt::pageGaps
+  claim answers-build-reads "Kast imports the build again when a file that the build read has changed."
+    in docs/public/answers.mdx#check-what-you-asked
+    pins symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/OtherBuildInputs.kt::OtherBuildInputs
+    pins symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedBuildLogicReuse.kt::buildLogicReuse
+  claim answers-build-reads-unseen "It can’t see a file that only another program read for the build, such as a script that Gradle started, or a file outside your project."
+    in docs/public/answers.mdx#check-what-you-asked
+    pins lines kotlin/host/intellij/src/main/resources/kast-gradle/build-reads.init.gradle#L1-L4
+    pins symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/BuildReads.kt::ObservedReads
 ---
 
 One line of code proves that a function has a use. What would prove that it has none?
@@ -37,7 +45,7 @@ Your agent says that nothing uses `refund`. Ask three things:
 
 1. **Which `refund`?** `refund(Order)` and `refund(Invoice)` have separate answers.
 2. **Used how?** `checkout::refund` refers to the function without calling it there. Ask for uses, and you get both.
-3. **Looked where?** The answer covers the Gradle build that Kast imported, or the directory that you named. Another Android variant, a Groovy file or a build that yours includes can still hold a use.
+3. **Looked where?** The answer covers the Gradle build that Kast imported, or the directory that you named. Another Android variant, a Groovy file or a build that yours includes can still hold a use. Kast imports the build again when a file that the build read has changed. It can’t see a file that only another program read for the build, such as a script that Gradle started, or a file outside your project.
 
 ## Close a gap
 

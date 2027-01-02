@@ -192,7 +192,6 @@
     <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_INPUT_STREAM : HostedReadForbiddenAuthority</ID>
     <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_MANAGER_ASYNC_REFRESH : HostedReadForbiddenAuthority</ID>
     <ID>MaxLineLength:HostedReadForbiddenAuthority.kt:HostedReadForbiddenAuthority$VIRTUAL_FILE_MANAGER_SYNC_REFRESH : HostedReadForbiddenAuthority</ID>
-    <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$BUILDER;"</ID>
     <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;"</ID>
     <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lio/github/amichne/kast/protocol/contract/DeclaredEffectSetGlob;)Lio/github/amichne/kast/protocol/contract/CallbackEffectGlobExpansion;"</ID>
     <ID>MaxLineLength:HostedWorkspaceRefreshAuthority.kt:HostedWorkspaceRefreshAuthority$"(Lio/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost;Ljava/nio/file/Path;)Lio/github/amichne/kast/kernel/Refinement;"</ID>

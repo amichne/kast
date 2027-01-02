@@ -60,6 +60,12 @@ internal class ImportedCheckout(
         generateSequence(root) { it.parent }.firstOrNull { Files.exists(it.resolve(".git"), NOFOLLOW_LINKS) } ?: root
     private val place = top.relativize(root).toString()
 
+    /** Whether a change of [path] can change this reading. */
+    fun counts(path: Path): Boolean = isInput(path) && !CheckoutWalk.isSource(path)
+
+    /** Whether [path] can decide the model when the build itself looked at it. Then source counts too. */
+    fun isInput(path: Path): Boolean = path.startsWith(top) && !isOutput(path) && path.fileName?.toString() != GIT
+
     fun read(): Refinement<CheckoutReading, CheckoutFailure> =
         if (!builds.all { it.startsWith(top) }) Refinement.Rejected(CheckoutFailure.BUILD_OUTSIDE_CHECKOUT)
         else {
@@ -122,6 +128,7 @@ internal class ImportedCheckout(
 
     companion object {
         private const val ROOT = "/"
+        private const val GIT = ".git"
         private const val BUILD = UncomparedNames.BUILD_DIRECTORY
         private val BUILD_SCRIPTS = listOf("build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle")
 

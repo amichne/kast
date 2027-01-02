@@ -15,6 +15,9 @@ internal class OwnedModelImport(
     private val root: CanonicalWorkspaceRoot,
     private val before: BeforeImport,
 ) {
+    val observer: BuildReadObserver
+        get() = before.observer
+
     private val ticket = AtomicReference<HostedGradleRevision.ImportTicket?>(null)
 
     fun started(owned: HostedGradleRevision.ImportTicket) = ticket.set(owned)
@@ -26,9 +29,11 @@ internal class OwnedModelImport(
         complete: (WorkspaceRefreshSettlement) -> Unit,
     ) {
         var buildLogic = ImportedBuildLogicEvidence.UNKNOWN
+        val reads = observer.finish()
         try {
             if (settlement == WorkspaceRefreshEffectResult.SUCCEEDED) {
-                buildLogic = recordManagedGradleImport(project, root, before)
+                buildLogic =
+                    recordManagedGradleImport(project = project, root = root, before = before, observed = reads)
                 if (initial) reindexSeededSources(project)
             }
         } finally {

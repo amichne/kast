@@ -1,6 +1,35 @@
 {
   "schemaVersion": 2,
   "claims": {
+    "answers-build-reads": {
+      "symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedBuildLogicReuse.kt::buildLogicReuse": {
+        "algorithm": "sha256",
+        "sha256": "c9cd4479bb9d9a302ea994e0ff2bc3628b6f3b4752e4600fd8b53edb10c672b6"
+      },
+      "symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/OtherBuildInputs.kt::OtherBuildInputs": {
+        "algorithm": "sha256",
+        "sha256": "c314b5f66fab81014d21023f3b817cc04e6f9db13e57e9296ac78920dc3b5262"
+      }
+    },
+    "answers-build-reads-unseen": {
+      "lines kotlin/host/intellij/src/main/resources/kast-gradle/build-reads.init.gradle#L1-L4": {
+        "algorithm": "repo-lines-v1",
+        "start": 1,
+        "end": 4,
+        "contentHash": "91c17e99b4e35c04e5cffffa3918ba3a1fa90a8736f93f220554640425462217",
+        "selectedLineCount": 4,
+        "firstSelectedLineHash": "3a123a70a8ce943cbb5b966be28221c523364ad158caab3a72a49182d8514012",
+        "lastSelectedLineHash": "d77bac703b71dba5113e4f1f5a2c3f1e400c597b803e6274a373cae62b339fd0",
+        "precedingContextLineCount": 0,
+        "precedingContextHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "followingContextLineCount": 3,
+        "followingContextHash": "8c379375c864ecdc682f0ec27325d799f0c6456f47d5079c629ddb0671f38f57"
+      },
+      "symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/BuildReads.kt::ObservedReads": {
+        "algorithm": "sha256",
+        "sha256": "e1a0e21dc1fdec7d8e88d1abb2fb311bf9eb5220ad36390fec613d0522650d75"
+      }
+    },
     "answers-exit-status": {
       "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
         "algorithm": "sha256",

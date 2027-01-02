@@ -31,6 +31,8 @@ import io.github.amichne.kast.runtime.hosted.workspace.ImportedRootBuild
 import io.github.amichne.kast.runtime.hosted.workspace.IntellijWorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_ARGUMENTS
 import io.github.amichne.kast.runtime.hosted.workspace.MANAGED_GRADLE_IMPORT_REVISION
+import io.github.amichne.kast.runtime.hosted.workspace.ObservedReads
+import io.github.amichne.kast.runtime.hosted.workspace.importedBuildReads
 import io.github.amichne.kast.runtime.hosted.workspace.importedRootBuild
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Files
@@ -104,23 +106,27 @@ internal fun recordManagedGradleImport(
     project: Project,
     root: CanonicalWorkspaceRoot,
     before: BeforeImport,
+    observed: ObservedReads,
 ): ImportedBuildLogicEvidence {
     // The import replaced any moved model, so the donor's checksums no longer describe the saved one.
     RelocatedGradleModels.replaced(root)
     val import = managedImport(project, root) as? ManagedImport.Saved ?: return ImportedBuildLogicEvidence.UNKNOWN
     val gradleHome = gradleHome(project)
-    val logic = ImportedBuildLogic.of(import.structure, root, gradleHome)
+    val reads = ImportedBuildLogic.of(import.structure, root, gradleHome).reads(observed)
+    project.importedBuildReads = reads
+    val logic = ImportedBuildLogic.of(structure = import.structure, root = root, gradleHome = gradleHome, reads = reads)
     val checkout = ImportedCheckout.of(import.structure, root, gradleHome)
     recordImportedCheckout(project, checkout, before) {
         import.libraries.keep(ImportedLibraryPlaces.of(root, gradleHome).libraries(import.structure))
     }
-    return recordImportedBuildLogic(project, logic, before.buildLogic).also {
-        // The identity follows them: with it, an earlier digest would describe the new model.
-        val saved = PropertiesComponent.getInstance(project)
-        saved.setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
-        // Without the mark of an archive and with the earlier identity, nothing would compare the archive's model.
-        saved.setValue(SavedGradleImport.ARCHIVED, null)
-    }
+    return recordImportedBuildLogic(project = project, logic = logic, before = before.buildLogic, observed = observed)
+        .also {
+            // The identity follows them: with it, an earlier digest would describe the new model.
+            val saved = PropertiesComponent.getInstance(project)
+            saved.setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
+            // Without the mark of an archive and with the earlier identity, nothing would compare the archive's model.
+            saved.setValue(SavedGradleImport.ARCHIVED, null)
+        }
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
@@ -256,7 +262,16 @@ private suspend fun compareGradleInputs(
         )
     if (settings != ManagedImportReuse.CURRENT) return settings
     return withContext(Dispatchers.IO) {
-        val logic = buildLogicReuse(project, ImportedBuildLogic.of(structure, root, gradleHome.home))
+        val logic =
+            buildLogicReuse(
+                project,
+                ImportedBuildLogic.of(
+                    structure = structure,
+                    root = root,
+                    gradleHome = gradleHome.home,
+                    reads = project.importedBuildReads,
+                ),
+            )
         if (logic != ManagedImportReuse.CURRENT) return@withContext logic
         val checkout = ImportedCheckout.of(structure, root, gradleHome.home)
         originReuse(project, checkout, asked = BaselinePolicyFile(checkout.root).asksForPortableModel())

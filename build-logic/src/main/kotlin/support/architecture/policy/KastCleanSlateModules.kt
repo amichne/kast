@@ -480,6 +480,7 @@ internal object KastCleanSlateModules {
                 // A seeded sibling model, rewritten in place only inside the Host's private system directory.
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
                 HostedWorkspaceRefreshAuthority.transformedLibraryOwner,
+                HostedWorkspaceRefreshAuthority.buildReadOwner,
             ),
                 // Reads are confined to endpoint ownership; the digest names the canonical root.
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(
@@ -498,6 +499,7 @@ internal object KastCleanSlateModules {
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
                     HostedWorkspaceRefreshAuthority.checkoutOwner,
                     HostedWorkspaceRefreshAuthority.transformedLibraryOwner,
+                    HostedWorkspaceRefreshAuthority.buildReadOwner,
                 ),
                 ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),

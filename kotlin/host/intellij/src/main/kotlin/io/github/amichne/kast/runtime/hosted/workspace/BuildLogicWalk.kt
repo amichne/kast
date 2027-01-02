@@ -33,7 +33,7 @@ internal class BuildLogicWalk(private val isOutput: (Path) -> Boolean) {
      */
     fun scripts(workspace: Path, tracked: Set<Path>) =
         walk(workspace, links = emptySet(), skips = { isOutput(it) || isLinkedWorktree(it) }) { file ->
-            if (file.parent !in tracked && SCRIPT_ENDINGS.any(file.fileName.toString()::endsWith)) found.add(file)
+            if (file.parent !in tracked && isScript(file)) found.add(file)
         }
 
     /** The files of a `gradle` directory. It can hold a build, whose output changes the times of its directories. */
@@ -94,8 +94,8 @@ internal class BuildLogicWalk(private val isOutput: (Path) -> Boolean) {
             LINKED_WORKTREE.containsMatchIn(Files.readString(pointer).trim())
     }
 
-    /** [name] must be the same for the same file of two checkouts. */
-    fun read(name: (Path) -> String): BuildLogicReading {
+    /** [name] must be the same for the same file of two checkouts. [facts] are what else decides the model, by name. */
+    fun read(facts: RecordedFacts, name: (Path) -> String): BuildLogicReading {
         val digest = MessageDigest.getInstance(SHA_256)
         // In the order of the names: the order of the paths depends on where the checkout lies.
         for ((named, file) in found.associateByTo(sortedMapOf(), name)) {
@@ -103,12 +103,13 @@ internal class BuildLogicWalk(private val isOutput: (Path) -> Boolean) {
             digest.update(0)
             digest.update(contentDigest(file))
         }
+        for ((named, fact) in facts.byName) digest.update("$named\u0000$fact\u0000".toByteArray())
         return BuildLogicReading(
             digest = BuildLogicDigest(HexFormat.of().formatHex(digest.digest())),
             files = found,
             // After the content, so that a change before or during the read has its time here. This is the time of the
             // last change, which a tool cannot set back as it can the time of the last write.
-            lastChange = (found + watched).maxOfOrNull(::changeTime) ?: FileTime.fromMillis(0),
+            lastChange = maxOf(facts.lastChange, (found + watched).maxOfOrNull(::changeTime) ?: facts.lastChange),
         )
     }
 
@@ -122,10 +123,12 @@ internal class BuildLogicWalk(private val isOutput: (Path) -> Boolean) {
         return content.digest()
     }
 
-    private companion object {
-        const val SHA_256 = "SHA-256"
-        val FOLLOW = setOf(FileVisitOption.FOLLOW_LINKS)
-        val LINKED_WORKTREE = Regex("/worktrees/[^/]+$")
-        val SCRIPT_ENDINGS = listOf(".gradle", ".gradle.kts")
+    companion object {
+        private const val SHA_256 = "SHA-256"
+        private val FOLLOW = setOf(FileVisitOption.FOLLOW_LINKS)
+        private val LINKED_WORKTREE = Regex("/worktrees/[^/]+$")
+        private val SCRIPT_ENDINGS = listOf(".gradle", ".gradle.kts")
+
+        fun isScript(file: Path): Boolean = SCRIPT_ENDINGS.any(file.fileName.toString()::endsWith)
     }
 }
