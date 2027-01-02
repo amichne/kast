@@ -4,6 +4,7 @@ import io.github.amichne.kast.cli.direct.InstalledClientContext
 import io.github.amichne.kast.cli.direct.ManagedCoordinatorOperations
 import io.github.amichne.kast.cli.publicshell.CoordinatorPublicInvocations
 import io.github.amichne.kast.coordinator.CoordinatorServerFailure
+import io.github.amichne.kast.coordinator.CoordinatorServerRejection
 import io.github.amichne.kast.coordinator.CoordinatorServerRun
 import io.github.amichne.kast.coordinator.CoordinatorServerRunner
 import io.github.amichne.kast.coordinator.InstalledCoordinatorServerRunner
@@ -12,7 +13,6 @@ import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import kotlin.system.exitProcess
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** Private service entry point for the semantic coordinator; no command graph or host qualification runs here. */
@@ -20,14 +20,14 @@ object KastDaemonMain {
     @JvmStatic
     fun main(arguments: Array<String>) {
         if (arguments.toList() == listOf("--semantic")) return presentDaemonRun(runSemanticDaemon(System.getenv()))
-        System.err.println(Json.encodeToString(DaemonBootstrapRejection(CoordinatorServerFailure.ARGUMENTS_REJECTED)))
+        System.err.println(Json.encodeToString(CoordinatorServerRejection(CoordinatorServerFailure.ARGUMENTS_REJECTED)))
         exitProcess(DAEMON_REJECTED_EXIT_CODE)
     }
 }
 
 internal fun presentDaemonRun(result: CoordinatorServerRun) {
     if (result is CoordinatorServerRun.Rejected) {
-        System.err.println(Json.encodeToString(DaemonBootstrapRejection(result.failure)))
+        System.err.println(Json.encodeToString(CoordinatorServerRejection(result.failure)))
         exitProcess(DAEMON_REJECTED_EXIT_CODE)
     }
 }
@@ -79,7 +79,5 @@ private fun daemonIngressFailure(arguments: List<String>, environment: Map<Strin
             environment["BROKER_READINESS_FILE"].isNullOrBlank() -> CoordinatorServerFailure.READINESS_REJECTED
         else -> null
     }
-
-@Serializable private data class DaemonBootstrapRejection(val failure: CoordinatorServerFailure)
 
 private const val DAEMON_REJECTED_EXIT_CODE = 64

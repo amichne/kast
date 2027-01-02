@@ -294,7 +294,6 @@ kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/Coord
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt	ESCAPES_CLOSURE	1
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt	DROPS_OUTCOME	2
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt	DISCARDS_REASON	2
-kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/LinuxPersistentCoordinatorServiceHost.kt	ESCAPES_CLOSURE	2
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/PublicInvocationProtocol.kt	ASSUMES_TYPE	1
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ResetActivationAdmission.kt	ESCAPES_CLOSURE	3
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPeer.kt	DISCARDS_REASON	16
