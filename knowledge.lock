@@ -119,6 +119,21 @@
         "sha256": "3af8d3be802d25292eece77ec2a20e06cd6eb520798d57db99976488d38778a9"
       }
     },
+    "commands-result-line": {
+      "lines agent-tools/skills/kast/recipes.md#L393-L403": {
+        "algorithm": "repo-lines-v1",
+        "start": 393,
+        "end": 403,
+        "contentHash": "3997e6d43bb08ceb28828cc7fa65370963b34c625d6f0bd53b511d6462041f59",
+        "selectedLineCount": 11,
+        "firstSelectedLineHash": "5291c7295220b1645ec6756c9e1a695e06591d02e9846d4a65d070968ce1d295",
+        "lastSelectedLineHash": "47c06c561d5c327343685268a46b3391f3998eee890d2be51f0d21cc4a53ae6d",
+        "precedingContextLineCount": 3,
+        "precedingContextHash": "85c30f786b4517b0dc7e197498b75e60c6ac5a04e07b774a74a86aab0ed43bee",
+        "followingContextLineCount": 3,
+        "followingContextHash": "431b48ab6418747627922726641f60c85c1fa5d78193af3030d03b4219ec48a1"
+      }
+    },
     "commands-rule-exit": {
       "symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit": {
         "algorithm": "sha256",

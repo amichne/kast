@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="168" viewBox="-24 -20 528 168" role="img" aria-labelledby="t">
+<title id="t">One change has three uses. One of them still needs a look.</title>
+<style>
+  .paper { fill: #FEFEFC; stroke: #14161A; stroke-width: 3; }
+  .quiet { fill: #E9EBEF; stroke: #14161A; stroke-width: 4; }
+  .open { fill: #FFE03D; stroke: #14161A; stroke-width: 4; }
+  .edge, .pen { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .pen { stroke: #D0142C; }
+</style>
+<rect class="paper" x="-22" y="-18" width="524" height="164" rx="10"/>
+<path d="M64.5 42.5Q69.0 38.0 75.5 37.8Q82.0 37.6 88.5 37.4Q95.0 37.1 101.5 37.2Q108.0 37.2 114.5 37.4Q121.0 37.7 127.5 37.9Q134.0 38.1 140.5 38.1Q147.0 38.0 151.5 42.5Q156.0 47.0 156.5 55.5Q157.0 64.0 156.5 72.5Q156.0 81.0 151.5 85.5Q147.0 90.0 140.5 90.1Q134.0 90.3 127.5 90.6Q121.0 90.8 114.5 90.9Q108.0 91.0 101.5 90.8Q95.0 90.5 88.5 90.3Q82.0 90.0 75.5 90.0Q69.0 90.0 64.5 85.5Q60.0 81.0 59.8 72.5Q59.6 64.0 59.8 55.5Q60.0 47.0 64.5 42.5Z" class="quiet"/>
+<path d="M78 66c18 -4 40 1 60 -3" class="pen"/>
+<path d="M164 54Q230.2 33.6 300 24M283.0 18.1L300 24L287.0 36.5" class="edge"/>
+<path d="M164 64Q232.0 58.6 300 64M284.7 54.6L300 64L284.7 73.4" class="edge"/>
+<path d="M164 74Q229.7 82.9 292 102M279.0 89.5L292 102L275.0 107.9" class="edge"/>
+<circle cx="326" cy="20" r="14" class="quiet"/>
+<circle cx="326" cy="64" r="14" class="quiet"/>
+<circle cx="326" cy="104" r="14" class="open"/>
+<path d="M334 82C308 80 290 92 291 105C292 118 312 125 330 124C350 123 363 114 362 102C361 90 342 81 318 84" class="pen"/>
+</svg>
