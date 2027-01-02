@@ -109,9 +109,8 @@ class ContainerGenerationTest {
         assertEquals("model", Files.readString(system.resolve("kast-projects/one/.idea/workspace.xml")))
         assertEquals("model", Files.readString(system.resolve("projects/one/project-model-cache/cache.data")))
         assertFalse(Files.exists(HostExitRecord.path(current.state)))
-        // The retired storage stays separate from the new Host's writes.
-        Files.writeString(system.resolve("index/idindex/data"), "new Host")
-        assertEquals("index", Files.readString(current.directory.resolve("state/system/index/idindex/data")))
+        // The new generation has its own copy, so the retired storage is gone.
+        assertFalse(Files.exists(current.directory.resolve("state/system")))
     }
 
     @Test
