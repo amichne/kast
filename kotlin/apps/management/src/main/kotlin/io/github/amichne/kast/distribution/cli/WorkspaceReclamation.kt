@@ -252,7 +252,7 @@ private fun ownedHostEvidence(generation: AdmittedContainer): Boolean {
 private fun reclamationPath(store: ContainerStore, id: ContainerId): Path =
     store.containers.resolve(".removing-${id.text}.json")
 
-private fun reclamationFiles(action: () -> Refinement<Unit, ContainerFailure>): Refinement<Unit, ContainerFailure> =
+internal fun reclamationFiles(action: () -> Refinement<Unit, ContainerFailure>): Refinement<Unit, ContainerFailure> =
     containerFiles {
         try {
             action()
@@ -262,7 +262,7 @@ private fun reclamationFiles(action: () -> Refinement<Unit, ContainerFailure>): 
         }
     }
 
-private fun reportReclamation(outcome: Refinement<Unit, ContainerFailure>) {
+internal fun reportReclamation(outcome: Refinement<Unit, ContainerFailure>) {
     if (outcome is Refinement.Rejected) {
         System.err.println(containerJson.encodeToString(WorkspaceReclamationRejected(outcome.failure)))
     }
