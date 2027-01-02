@@ -73,6 +73,9 @@ internal class ImportedBuildLogic(
     fun reads(observed: ObservedReads): BuildReads =
         observed.below(checkout.files.top) { checkout.files.counts(it) && !(it.parent in tracked && isTracked(it)) }
 
+    /** Whether what the import found at each of [reads] is still there. The digest has no time for these facts. */
+    fun isAsObserved(observed: ObservedReads): Boolean = other.areAs(observed)
+
     private fun isTracked(file: Path): Boolean =
         BuildLogicWalk.isScript(file) || CONVENTIONAL_INPUTS.any { file.parent.resolve(it) == file }
 

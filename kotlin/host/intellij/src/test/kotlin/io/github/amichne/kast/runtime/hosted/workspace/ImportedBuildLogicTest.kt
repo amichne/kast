@@ -230,23 +230,58 @@ class ImportedBuildLogicTest {
         val places = listOf("README.md", "app/extra-sources.txt", "app/flag.txt", "app", "logic/new")
         assertEquals(places, (places + "docs" + "logic/New.kt" + "logic/build" + "docs/README.md").filter(held))
         val watched = (checkout.logic.settings() as Refinement.Refined).value
-        val files = listOf("README.md", "app/extra-sources.txt", "app/flag.txt").map(checkout.root::resolve)
-        assertEquals(files, files.filter { it in watched.files })
+        val files = READS.contents + READS.entries
+        Files.createDirectory(checkout.root.resolve("app/flag.txt"))
+        assertEquals(files, files.filterTo(linkedSetOf()) { checkout.root.resolve(it) in watched.files })
         assertEquals(true, checkout.root.resolve("logic") in watched.directories)
+        // A build can also list a directory that is absent.
+        val absent = Checkout("absent", reads = BuildReads.Recorded(emptySet(), emptySet(), setOf("modules")))
+        val settings = (absent.logic.settings() as Refinement.Refined).value
+        assertEquals(true, absent.root.resolve("modules") in settings.directories)
     }
+
+    @Test
+    fun `a place that changes after the build looked at it is not as observed`() {
+        fun observed(checkout: Checkout) = { change: Checkout.() -> Unit ->
+            fun at(place: String) = checkout.root.resolve(place).toString()
+            val found =
+                ObservedReads.Observed(
+                    contents =
+                        mapOf(at("README.md") to PlaceKind.FILE, at("app/extra-sources.txt") to PlaceKind.ABSENT),
+                    entries = mapOf(at("app/flag.txt") to PlaceKind.ABSENT, at("docs") to PlaceKind.CHANGED),
+                    listings = mapOf(at("logic") to ObservedListing.Names(names(checkout.root.resolve("logic")))),
+                )
+            checkout.change()
+            checkout.logic.isAsObserved(found)
+        }
+        val changes =
+            mapOf<String, Checkout.() -> Unit>(
+                "nothing" to {},
+                "text" to { Files.delete(root.resolve("README.md")) },
+                "absent" to { write("app/extra-sources.txt", "") },
+                "flag" to { write("app/flag.txt", "") },
+                "listing" to { write("logic/new/settings.txt", "") },
+                "output" to { write("logic/build/other.txt", "") },
+            )
+        val kept = changes.filter { (name, change) -> observed(Checkout(name, reads = READS))(change) }.keys
+        assertEquals(setOf("nothing", "output"), kept)
+    }
+
+    private fun names(directory: Path): Set<String> =
+        Files.newDirectoryStream(directory).use { entries -> entries.mapTo(hashSetOf()) { it.fileName.toString() } }
 
     @Test
     fun `a record leaves out the scripts that the tracker compares, source, output and other directories`() {
         val checkout = Checkout("first")
-        fun at(vararg places: String) = places.mapTo(hashSetOf()) { checkout.root.resolve(it).toString() }
+        fun at(vararg places: String) = places.associate { checkout.root.resolve(it).toString() to PlaceKind.FILE }
         val observed =
             ObservedReads.Observed(
                 contents =
                     at("README.md", "app/build.gradle.kts", "app/gradle.properties", "app/src/main/kotlin/App.kt") +
                         at("app/build/a.txt", ".gradle/a.bin", "../elsewhere.txt") +
-                        "/etc/os-release",
+                        ("/etc/os-release" to PlaceKind.FILE),
                 entries = at("app/../app/flag.txt"),
-                listings = at("logic", "logic/build"),
+                listings = at("logic", "logic/build").mapValues { ObservedListing.Names(emptySet()) },
             )
         assertEquals(
             BuildReads.Recorded(setOf("README.md"), setOf("app/flag.txt"), setOf("logic")),

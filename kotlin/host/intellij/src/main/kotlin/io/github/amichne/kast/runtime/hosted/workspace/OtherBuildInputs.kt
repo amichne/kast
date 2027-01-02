@@ -32,10 +32,13 @@ internal sealed interface OtherBuildInputs {
 
     fun facts(): RecordedFacts
 
+    /** Whether each place is now as the build found it. Without a record, the time of the last change shows it. */
+    fun areAs(observed: ObservedReads): Boolean
+
     /** The places that the build read. */
     private class Read(private val reads: BuildReads.Recorded, private val checkout: ImportedCheckout) :
         OtherBuildInputs {
-        private val contents = reads.contents.map(checkout.top::resolve)
+        private val contents = reads.contents.mapTo(linkedSetOf(), checkout.top::resolve)
         private val entries = reads.entries.map(checkout.top::resolve)
         private val listings = reads.listings.mapTo(hashSetOf(), checkout.top::resolve)
 
@@ -45,8 +48,9 @@ internal sealed interface OtherBuildInputs {
 
         override fun watched() =
             BuildLogicSettings(
-                files = (contents + entries).filterNotTo(hashSetOf()) { Files.isDirectory(it) },
-                directories = listings.filterTo(hashSetOf()) { Files.isDirectory(it) },
+                // Also an absent place and a directory: a refresh looks at the nearest directory that exists.
+                files = (contents + entries).toSet(),
+                directories = listings,
             )
 
         override fun contents() = contents.filter { Files.isRegularFile(it) }
@@ -58,25 +62,51 @@ internal sealed interface OtherBuildInputs {
             return RecordedFacts(facts)
         }
 
-        private fun kind(entry: Path): String =
+        override fun areAs(observed: ObservedReads): Boolean =
+            when (observed) {
+                is ObservedReads.Unobserved -> true
+                is ObservedReads.Observed ->
+                    observed.contents.agree(contents) { place, found -> found == kindOf(place) } &&
+                        observed.entries.agree(entries) { place, found -> found == kindOf(place) } &&
+                        observed.listings.agree(listings) { place, found ->
+                            when (found) {
+                                is ObservedListing.Names -> listing(place) == listing(found.names.map(place::resolve))
+                                ObservedListing.Absent -> !Files.isDirectory(place)
+                                ObservedListing.Changed -> false
+                            }
+                        }
+            }
+
+        private fun <Found> Map<String, Found>.agree(
+            places: Collection<Path>,
+            test: (Path, Found) -> Boolean,
+        ): Boolean = all { (name, found) ->
+            val place = checkout.top.fileSystem.getPath(name).normalize()
+            place !in places || test(place, found)
+        }
+
+        private fun kind(entry: Path): String = kindOf(entry).name.lowercase()
+
+        private fun kindOf(entry: Path): PlaceKind =
             when {
-                Files.isRegularFile(entry) -> "file"
-                Files.isDirectory(entry) -> "directory"
-                Files.exists(entry) -> "other"
-                else -> ABSENT
+                Files.isRegularFile(entry) -> PlaceKind.FILE
+                Files.isDirectory(entry) -> PlaceKind.DIRECTORY
+                Files.exists(entry) -> PlaceKind.OTHER
+                else -> PlaceKind.ABSENT
             }
 
         /** Source counts as in [ImportedCheckout]: the IDE reads it, and a script sees that the directory has some. */
         private fun listing(directory: Path): String =
             if (!Files.isDirectory(directory)) ABSENT
-            else
-                CheckoutWalk(checkout.top) { false }
-                    .entriesOf(directory)
-                    .filter { CheckoutWalk.isSource(it) || checkout.counts(it) }
-                    .mapTo(sortedSetOf()) {
-                        if (CheckoutWalk.isSource(it)) CheckoutWalk.SOURCE else it.fileName.toString()
-                    }
-                    .joinToString("/")
+            else listing(CheckoutWalk(checkout.top) { false }.entriesOf(directory))
+
+        private fun listing(entries: List<Path>): String =
+            entries
+                .filter { CheckoutWalk.isSource(it) || checkout.counts(it) }
+                .mapTo(sortedSetOf()) {
+                    if (CheckoutWalk.isSource(it)) CheckoutWalk.SOURCE else it.fileName.toString()
+                }
+                .joinToString("/")
     }
 
     /** Nothing names the places, so each file of the checkout is one. */
@@ -101,6 +131,8 @@ internal sealed interface OtherBuildInputs {
                 lastChange = entries.values.maxOfOrNull { it.changed } ?: FileTime.fromMillis(0),
             )
         }
+
+        override fun areAs(observed: ObservedReads) = true
 
         private fun place(name: String): Path = checkout.top.resolve(name.trim('/'))
 

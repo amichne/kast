@@ -119,13 +119,14 @@ internal fun recordManagedGradleImport(
     recordImportedCheckout(project, checkout, before) {
         import.libraries.keep(ImportedLibraryPlaces.of(root, gradleHome).libraries(import.structure))
     }
-    return recordImportedBuildLogic(project, logic, before.buildLogic).also {
-        // The identity follows them: with it, an earlier digest would describe the new model.
-        val saved = PropertiesComponent.getInstance(project)
-        saved.setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
-        // Without the mark of an archive and with the earlier identity, nothing would compare the archive's model.
-        saved.setValue(SavedGradleImport.ARCHIVED, null)
-    }
+    return recordImportedBuildLogic(project = project, logic = logic, before = before.buildLogic, observed = observed)
+        .also {
+            // The identity follows them: with it, an earlier digest would describe the new model.
+            val saved = PropertiesComponent.getInstance(project)
+            saved.setValue(SavedGradleImport.IDENTITY, Json.encodeToString(import.identity))
+            // Without the mark of an archive and with the earlier identity, nothing would compare the archive's model.
+            saved.setValue(SavedGradleImport.ARCHIVED, null)
+        }
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */

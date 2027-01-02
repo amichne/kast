@@ -34,8 +34,12 @@ class BuildReadScriptTest {
         run(ParametersListUtil.parse(observer.arguments.joinToString(" ")))
         val observed = observer.finish() as ObservedReads.Observed
         assertEquals(TEXTS, TEXTS.filter { build.resolve(it).toString() in observed.contents })
-        assertTrue(build.resolve("absent.txt").toString() in observed.entries, "$observed")
-        assertTrue(build.resolve("modules").toString() in observed.listings, "$observed")
+        assertEquals(PlaceKind.ABSENT, observed.entries[build.resolve("absent.txt").toString()], "$observed")
+        assertEquals(PlaceKind.CHANGED, observed.entries[build.resolve("late.txt").toString()], "$observed")
+        assertEquals(
+            listOf(ObservedListing.Names(setOf("app")), ObservedListing.Absent),
+            listOf("modules", "no-modules").map { observed.listings[build.resolve(it).toString()] },
+        )
         assertFalse(build.resolve("modules/app/marker.txt").toString() in observed.contents)
         assertEquals(ObservedReads.Unobserved(UnobservedCause.NO_RESULT), observer.finish())
     }
@@ -100,6 +104,10 @@ class BuildReadScriptTest {
             new Scanner(file('s.txt')).withCloseable { it.next() }
             file('absent.txt').exists()
             file('modules').listFiles()
+            file('no-modules').listFiles()
+            file('late.txt').exists()
+            file('late.txt').text = ''
+            file('late.txt').exists()
             """
                 .trimIndent()
     }

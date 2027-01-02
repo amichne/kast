@@ -24,16 +24,47 @@ internal enum class UnobservedCause {
 /** More places than a build script names. The IDE saves them in one property of the project. */
 private const val MAXIMUM_PLACES = 10_000
 
+/** What was at a place when the build looked at it. */
+@Serializable
+internal enum class PlaceKind {
+    FILE,
+    DIRECTORY,
+    OTHER,
+    ABSENT,
+
+    /** The build looked more than once, and found different things. */
+    CHANGED;
+
+    fun merge(later: PlaceKind): PlaceKind = if (this == later) this else CHANGED
+}
+
+/** What the build found when it listed a directory. */
+@Serializable
+internal sealed interface ObservedListing {
+    @Serializable @SerialName("NAMES") data class Names(val names: Set<String>) : ObservedListing
+
+    @Serializable @SerialName("ABSENT") data object Absent : ObservedListing
+
+    /** The build listed the directory more than once, and found different names. */
+    @Serializable @SerialName("CHANGED") data object Changed : ObservedListing
+
+    fun merge(later: ObservedListing): ObservedListing = if (this == later) this else Changed
+}
+
 /** What the init script `build-reads.init.gradle` writes about one build. Each path is absolute. */
 @Serializable
 internal sealed interface ObservedReads {
     /**
      * The build read the text of [contents], asked what kind of file each of [entries] is, and listed the names in each
-     * of [listings]. It can have found nothing at any of them.
+     * of [listings]. Each value is what was there at that time.
      */
     @Serializable
     @SerialName("OBSERVED")
-    data class Observed(val contents: Set<String>, val entries: Set<String>, val listings: Set<String>) : ObservedReads
+    data class Observed(
+        val contents: Map<String, PlaceKind>,
+        val entries: Map<String, PlaceKind>,
+        val listings: Map<String, ObservedListing>,
+    ) : ObservedReads
 
     @Serializable @SerialName("UNOBSERVED") data class Unobserved(val cause: UnobservedCause) : ObservedReads
 
@@ -45,7 +76,11 @@ internal sealed interface ObservedReads {
                 when (other) {
                     is Unobserved -> other
                     is Observed ->
-                        Observed(contents + other.contents, entries + other.entries, listings + other.listings)
+                        Observed(
+                            contents.merge(other.contents, PlaceKind::merge),
+                            entries.merge(other.entries, PlaceKind::merge),
+                            listings.merge(other.listings, ObservedListing::merge),
+                        )
                 }
         }
 
@@ -54,16 +89,23 @@ internal sealed interface ObservedReads {
         when (this) {
             is Unobserved -> BuildReads.Unrecorded(cause)
             is Observed -> {
-                fun Set<String>.places() = map {
-                    top.fileSystem.getPath(it).normalize()
-                }
-                    .filter { it.startsWith(top) && counts(it) }
-                    .mapTo(sortedSetOf()) { top.relativize(it).toString() }
+                fun Map<String, *>.places() =
+                    keys
+                        .map {
+                            top.fileSystem.getPath(it).normalize()
+                        }
+                        .filter { it.startsWith(top) && counts(it) }
+                        .mapTo(sortedSetOf()) { top.relativize(it).toString() }
                 val recorded = BuildReads.Recorded(contents.places(), entries.places(), listings.places())
                 if (recorded.size > MAXIMUM_PLACES) BuildReads.Unrecorded(UnobservedCause.TOO_MANY) else recorded
             }
         }
 }
+
+private fun <Found : Any> Map<String, Found>.merge(
+    other: Map<String, Found>,
+    both: (Found, Found) -> Found,
+): Map<String, Found> = toMutableMap().also { all -> for ((place, found) in other) all.merge(place, found, both) }
 
 /** What an import shows about the files that its build read. The IDE saves it with the model. */
 @Serializable

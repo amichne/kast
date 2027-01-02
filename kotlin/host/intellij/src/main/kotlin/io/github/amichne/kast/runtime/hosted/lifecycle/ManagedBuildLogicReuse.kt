@@ -11,6 +11,7 @@ import io.github.amichne.kast.runtime.hosted.workspace.BuildLogicFailure
 import io.github.amichne.kast.runtime.hosted.workspace.BuildLogicReading
 import io.github.amichne.kast.runtime.hosted.workspace.BuildLogicSettings
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedBuildLogic
+import io.github.amichne.kast.runtime.hosted.workspace.ObservedReads
 import io.github.amichne.kast.runtime.hosted.workspace.RefreshSessionRoots
 import io.github.amichne.kast.runtime.hosted.workspace.loadCoveredChildren
 import io.github.amichne.kast.runtime.hosted.workspace.refreshModelInputs
@@ -57,13 +58,14 @@ internal fun recordImportedBuildLogic(
     project: Project,
     logic: ImportedBuildLogic,
     before: BuildLogicBeforeImport,
+    observed: ObservedReads,
 ): ImportedBuildLogicEvidence {
     // The IDE must know the files before they are read here: it reports only a change of what it knows.
     watch(project, logic, logic.sourceDirectories)
     val saved = PropertiesComponent.getInstance(project)
     return when (val logicRead = logic.read()) {
         is Refinement.Refined -> {
-            val imported = before.unchangedIn(logicRead.value, logic)
+            val imported = before.unchangedIn(logicRead.value, logic, observed)
             saved.setValue(SavedGradleImport.BUILD_LOGIC, logicRead.value.digest.sha256.takeIf { imported })
             if (imported) ImportedBuildLogicEvidence.RECORDED
             else ImportedBuildLogicEvidence.CHANGED_DURING_IMPORT.also { observe("import=$it") }
@@ -79,12 +81,17 @@ internal fun recordImportedBuildLogic(
     }
 }
 
-private fun BuildLogicBeforeImport.unchangedIn(after: BuildLogicReading, logic: ImportedBuildLogic): Boolean =
+private fun BuildLogicBeforeImport.unchangedIn(
+    after: BuildLogicReading,
+    logic: ImportedBuildLogic,
+    observed: ObservedReads,
+): Boolean =
     when (this) {
         // A build can write these files itself while Gradle configures it, mostly with the same text.
         is BuildLogicBeforeImport.Known ->
-            after.digest == reading.digest || (after.lastChange < time && !logic.lostOne(reading.files))
-        is BuildLogicBeforeImport.Unknown -> after.lastChange < time
+            after.digest == reading.digest ||
+                (after.lastChange < time && !logic.lostOne(reading.files) && logic.isAsObserved(observed))
+        is BuildLogicBeforeImport.Unknown -> after.lastChange < time && logic.isAsObserved(observed)
     }
 
 /** The model is current only when the build logic on the disk is the one that its import read. */

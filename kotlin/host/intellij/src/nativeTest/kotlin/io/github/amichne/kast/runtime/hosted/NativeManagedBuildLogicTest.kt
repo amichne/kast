@@ -13,6 +13,7 @@ import io.github.amichne.kast.runtime.hosted.workspace.CheckoutReads
 import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedBuildLogic
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedCheckout
+import io.github.amichne.kast.runtime.hosted.workspace.ObservedReads
 import io.github.amichne.kast.runtime.hosted.workspace.UnobservedCause
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.runtime.hosted.workspace.refreshModelInputs
@@ -24,6 +25,8 @@ import java.nio.file.attribute.FileTime
 import java.time.Instant
 
 /** A saved model is current only for the build logic that its import read. */
+private val NOTHING = ObservedReads.Observed(emptyMap(), emptyMap(), emptyMap())
+
 class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
     private lateinit var directory: Path
 
@@ -56,7 +59,7 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         }
 
         fun import(before: BuildLogicBeforeImport = BuildLogicBeforeImport.Unknown(HOUR_LATER)) =
-            recordImportedBuildLogic(project, logic, before)
+            recordImportedBuildLogic(project = project, logic = logic, before = before, observed = NOTHING)
 
         /** Each file is newer than this import, as after a write while the import runs. */
         fun seen(): BuildLogicBeforeImport = logic.before(FileTime.from(Instant.EPOCH))
@@ -164,7 +167,12 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
 
     /** A script reads `extra-sources.txt`, asks for `flag.txt` and lists `modules`. Only the import names them. */
     fun testARunningHostSeesAChangeOfEachPlaceThatTheBuildRead() {
-        val reads = BuildReads.Recorded(setOf("extra-sources.txt"), setOf("flag.txt"), setOf("modules"))
+        val reads =
+            BuildReads.Recorded(
+                setOf("extra-sources.txt"),
+                setOf("flag.txt", "config/flags/enabled"),
+                setOf("modules", "config/listed"),
+            )
         for ((name, change) in
             mapOf<String, Checkout.() -> Unit>(
                 "text" to
@@ -178,10 +186,13 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
                 "directory" to { Files.createDirectory(root.resolve("flag.txt")) },
                 "listing" to { Files.createDirectory(root.resolve("modules/added")) },
                 "removal" to { Files.delete(root.resolve("extra-sources.txt")) },
+                "directory removal" to { Files.delete(root.resolve("config/flags/enabled")) },
+                "first listing" to { Files.createDirectory(root.resolve("config/listed")) },
             )) {
             val checkout = Checkout(name, reads)
             val _ = checkout.write("extra-sources.txt", "first")
             val _ = checkout.write("modules/app/build.gradle", "")
+            Files.createDirectories(checkout.root.resolve("config/flags/enabled"))
             assertPendingAfter(checkout) { checkout.change() }
             assertEquals(ManagedImportReuse.BUILD_LOGIC_CHANGED, buildLogicReuse(project, checkout.logic))
         }

@@ -47,23 +47,40 @@ try {
     return
 }
 
-def contents = ConcurrentHashMap.newKeySet()
-def entries = ConcurrentHashMap.newKeySet()
-def listings = ConcurrentHashMap.newKeySet()
+// Each place has what was there when the build looked, so that the Host sees a change during the import.
+def contents = new ConcurrentHashMap<String, String>()
+def entries = new ConcurrentHashMap<String, String>()
+def listings = new ConcurrentHashMap<String, Map<String, Object>>()
+def kind = { java.nio.file.Path place ->
+    Files.isRegularFile(place) ? 'FILE' : Files.isDirectory(place) ? 'DIRECTORY' : Files.exists(place) ? 'OTHER' : 'ABSENT'
+}
+def names = { File place ->
+    def found = place.list()
+    found == null ? [type: 'ABSENT'] : [type: 'NAMES', names: found.sort()]
+}
+// Gradle also reports the look at a place that this script makes itself.
+def looking = new ThreadLocal<Boolean>()
+def look = { File place, Map found, Object changed, Closure state ->
+    if (looking.get()) return null
+    looking.set(true)
+    try {
+        found.merge(place.absolutePath, state(place)) { first, later -> first == later ? first : changed }
+    } finally {
+        looking.remove()
+    }
+    return null
+}
 def setListener = inputs.methods.find { it.name == 'setListener' }
 Class<?> listener = setListener.parameterTypes[0]
 setListener.invoke(null, Proxy.newProxyInstance(listener.classLoader, [listener] as Class[], { proxy, method, arguments ->
     switch (method.name) {
         case 'fileOpened':
         case 'fileObserved':
-            contents.add(arguments[0].absolutePath)
-            return null
+            return look(arguments[0], contents, 'CHANGED') { kind(it.toPath()) }
         case 'fileSystemEntryObserved':
-            entries.add(arguments[0].absolutePath)
-            return null
+            return look(arguments[0], entries, 'CHANGED') { kind(it.toPath()) }
         case 'directoryContentObserved':
-            listings.add(arguments[0].absolutePath)
-            return null
+            return look(arguments[0], listings, [type: 'CHANGED']) { names(it) }
         case 'hashCode':
             return System.identityHashCode(proxy)
         case 'equals':
@@ -87,10 +104,10 @@ gradle.buildFinished {
                     def event = file.readEvent()
                     // A channel can have no path, and the recorder has events of its own.
                     def path = event.eventType.name == 'jdk.FileRead' ? event.getString('path') : null
-                    if (path) contents.add(new File(path).absolutePath)
+                    if (path) contents.putIfAbsent(new File(path).absolutePath, 'FILE')
                 }
             }
-        write([type: 'OBSERVED', contents: contents.sort(), entries: entries.sort(), listings: listings.sort()])
+        write([type: 'OBSERVED', contents: new TreeMap(contents), entries: new TreeMap(entries), listings: new TreeMap(listings)])
     } catch (IOException ignored) {
         write([type: 'UNOBSERVED', cause: 'NO_FLIGHT_RECORDER'])
     } finally {
