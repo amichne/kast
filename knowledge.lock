@@ -27,6 +27,12 @@
         "sha256": "d592afd746f5d8b1d859ca447eae0d67cf94e070e7c23f1e9c24101a1e52d01e"
       }
     },
+    "baseline-jar-names": {
+      "symbol build-logic/src/test/kotlin/KotlinLibraryCacheKeyTest.kt::KotlinLibraryCacheKeyTest": {
+        "algorithm": "sha256",
+        "sha256": "795f2aa44e934200897bfb01ab1d38bcf0d0468f26f77dc2efa297158388cd5a"
+      }
+    },
     "baseline-java": {
       "file control-go/internal/baseline/build.go": {
         "algorithm": "sha256",

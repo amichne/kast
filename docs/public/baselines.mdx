@@ -22,6 +22,9 @@ x-slopsentral-claims: |
   claim baseline-build-logic-paths "With `gradleBuildCache`, also list each directory of your own build logic below `paths`, such as `buildSrc/**`."
     in docs/public/baselines.mdx#publish-from-github
     pins symbol .github/scripts/ci/test_workspace_baseline.py::OwnBaselineTest
+  claim baseline-jar-names "The Kotlin Gradle plugin puts the file name of a module’s JAR into the cache key of the test compilation of that module."
+    in docs/public/baselines.mdx#describe-your-build
+    pins symbol build-logic/src/test/kotlin/KotlinLibraryCacheKeyTest.kt::KotlinLibraryCacheKeyTest
   claim baseline-java "Run `unset JAVA_HOME` before `kast workspace prepare`, and Kast does the same."
     in docs/public/baselines.mdx#describe-your-build
     pins file control-go/internal/baseline/build.go
@@ -83,6 +86,7 @@ It writes `kast-baseline.json`. Complete it by hand:
 
 - `org.gradle.caching=true` in `gradle.properties`
 - the same Java release on both machines. The workflow uses the Java that Kast brings, which is Java 25 in Kast 1.2.0. Run `unset JAVA_HOME` before `kast workspace prepare`, and Kast does the same. Your own Gradle commands need that release too. With another release, Gradle runs most tasks again, and the build is still correct.
+- JAR file names that stay the same between commits. The Kotlin Gradle plugin puts the file name of a module’s JAR into the cache key of the test compilation of that module. If the name holds a version that changes with each commit, such as one from `git describe`, each checkout compiles all tests again.
 
 These results include the compiled classes of your code. Check who can read the package first.
 
