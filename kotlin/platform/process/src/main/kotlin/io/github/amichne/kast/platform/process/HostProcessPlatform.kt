@@ -114,6 +114,11 @@ internal class HostProcessInput(
             is Refinement.Rejected -> return Refinement.Rejected(HostStartFailure.FILES_UNAVAILABLE)
             is Refinement.Refined -> Unit
         }
+        val marker = observeHostMarker(specification.installation.config)
+        when (ManagedHeadlessLaunchFiles.settle(specification, marker)) {
+            is Refinement.Rejected -> return Refinement.Rejected(HostStartFailure.FILES_UNAVAILABLE)
+            is Refinement.Refined -> Unit
+        }
         val process =
             ProcessBuilder(specification.arguments)
                 .directory(specification.installation.state.toFile())

@@ -37,12 +37,24 @@ enum class CoordinatorSocketEvidence {
             val attributes = Files.readAttributes(socket, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
             if (!attributes.isOther || mode and FILE_TYPE_MASK != SOCKET_TYPE) return UNVERIFIED
             val key = attributes.fileKey()?.toString() ?: return UNVERIFIED
-            return when (recordedKey) {
-                null -> UNRECORDED
-                key -> MATCH
+            return when {
+                recordedKey == null -> UNRECORDED
+                recordedKey == key || sameInode(recordedKey, key) -> MATCH
                 else -> MISMATCH
             }
         }
+
+        /**
+         * The disk stores the inode number. The kernel gives the device number at each mount, so a restarted container
+         * or a restored disk can have another one.
+         */
+        private fun sameInode(recordedKey: String, key: String): Boolean {
+            val recorded = unixFileKey.matchEntire(recordedKey)
+            val current = unixFileKey.matchEntire(key)
+            return recorded != null && current != null && recorded.groupValues[1] == current.groupValues[1]
+        }
+
+        private val unixFileKey = Regex("\\(dev=[0-9a-f]+,ino=([0-9]+)\\)")
 
         private fun privateSocketDirectory(directory: Path, owner: UserPrincipal): Boolean =
             directory.toRealPath() == directory &&
