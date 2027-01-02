@@ -124,6 +124,7 @@ Where cloning is unsupported, a recipient copies the requested storage. A local 
 It copies into an empty or incomplete slot, or after the donor's model changes its Gradle cache JARs.
 A replacement also reclaims the workspace of its own checkout, because only a new workspace takes an index. Its receipt records the cause, so a later command can complete it.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
+`reclaimRetiredGenerations` runs after each runtime change and keeps one index storage for each workspace. A retired generation stays only while its IDE lock or change evidence is unsettled, and without its index.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 
 Keep installed bytes, loaded Host identity, update policy, and unresolved replacement state separate in status.
