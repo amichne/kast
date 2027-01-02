@@ -12,6 +12,7 @@ internal fun IdeLifecycleFailure.recovery(): String? =
         IdeLifecycleFailure.GRADLE_DISTRIBUTION_UNAVAILABLE -> MISSING_WRAPPER_RECOVERY
         IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED ->
             "An edit did not finish. Run $EDIT_RESTORE_COMMAND in the workspace, then repeat the command."
+        IdeLifecycleFailure.LAUNCH_FAILED -> FAILED_LAUNCH_RECOVERY
         IdeLifecycleFailure.MODEL_RELOAD_REQUIRED,
         IdeLifecycleFailure.HOST_UNAVAILABLE,
         IdeLifecycleFailure.EXCHANGE_DEADLINE_EXCEEDED,
@@ -23,7 +24,6 @@ internal fun IdeLifecycleFailure.recovery(): String? =
         IdeLifecycleFailure.LAUNCHER_AMBIGUOUS,
         IdeLifecycleFailure.LAUNCHER_INVALID,
         IdeLifecycleFailure.LAUNCH_EXECUTABLE_UNAVAILABLE,
-        IdeLifecycleFailure.LAUNCH_FAILED,
         IdeLifecycleFailure.INVALID_REQUEST,
         IdeLifecycleFailure.WRONG_HOST,
         IdeLifecycleFailure.STALE_PROJECT,
@@ -79,6 +79,10 @@ internal fun GradleImportRejection.recovery(): String =
 
 private const val UNEXPLAINED_IMPORT_RECOVERY =
     "Read state/log/idea.log in the workspace directory that kast status --json names."
+
+private const val FAILED_LAUNCH_RECOVERY =
+    "Read the end of state/launcher.log in the workspace directory that kast status --json names, then repeat the " +
+        "command."
 
 private const val MISSING_WRAPPER_RECOVERY =
     "Add gradle/wrapper/gradle-wrapper.properties with a distributionUrl, for example with gradle wrapper, then " +
