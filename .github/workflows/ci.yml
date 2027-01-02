@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # `ready_for_review` starts the full run, because the run of a draft selects no checks.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       rollout:
@@ -88,9 +90,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DRAFT: ${{ github.event.pull_request.draft || 'false' }}
         run: >-
           mise run ci:scope --event "$GITHUB_EVENT_NAME" --base "$BASE_SHA"
-          --head "$CHECKOUT_SHA" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          --head "$CHECKOUT_SHA" --draft "$DRAFT" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
 
   documentation:
     needs: scope
@@ -620,9 +623,9 @@ jobs:
         run: mise run ci:required --source-proof
 
   source-feedback:
-    name: Source feedback
+    name: ${{ github.event.pull_request.draft && 'Source feedback (not run for a draft)' || 'Source feedback' }}
     needs: [scope, source, documentation, portable]
-    if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
+    if: always() && !github.event.pull_request.draft && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -641,10 +644,12 @@ jobs:
         run: mise run ci:required --source-feedback
 
   # Pull requests give source feedback. Only landing events can qualify the product.
+  # GitHub counts a skipped check as passed. Thus a draft must not report the name that the ruleset requires,
+  # or a pull request could land between "ready for review" and the start of its full run.
   required:
-    name: ${{ github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
+    name: ${{ github.event.pull_request.draft && 'Draft, without checks' || github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
     needs: [scope, source, documentation, portable, kotlin, complete-product]
-    if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
+    if: always() && !github.event.pull_request.draft && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
