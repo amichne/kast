@@ -518,6 +518,7 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
                     HostedWorkspaceRefreshAuthority.childrenOwner,
                     HostedWorkspaceRefreshAuthority.libraryOwner,
+                    HostedWorkspaceRefreshAuthority.libraryNamesOwner,
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
                     HostedWorkspaceRefreshAuthority.checkoutOwner,
