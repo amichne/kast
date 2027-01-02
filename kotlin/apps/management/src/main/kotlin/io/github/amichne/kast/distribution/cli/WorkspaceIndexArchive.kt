@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.GradleLibraryStamps
+import io.github.amichne.kast.distribution.contract.NativePathLocale
 import io.github.amichne.kast.kernel.Refinement
 import java.io.BufferedOutputStream
 import java.io.IOException
@@ -179,8 +180,8 @@ internal fun runRecordsTool(
         ) + arguments
     // A standalone storage operation needs no inherited Gradle credentials or JVM option variables.
     val child = ProcessBuilder(command)
-    child.environment().keys.retainAll(setOf("LANG", "LC_ALL", "LC_CTYPE"))
-    child.environment()["HOME"] = home.toString()
+    child.environment().clear()
+    child.environment().putAll(NativePathLocale.environment + ("HOME" to home.toString()))
     return runBounded(child, seconds)
 }
 

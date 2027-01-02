@@ -293,7 +293,7 @@ func settleHosts(process Process, environment map[string]string) error {
 	command := catalog.jvmCommand(installation, javaHome, process.Executable,
 		invocation{entry: "management", arguments: []string{"stop", "--all", "--json"}})
 	var out strings.Builder
-	status, err := process.Capture(context.Background(), command, process.jvmEnvironment(command), strings.NewReader(""), &out,
+	status, err := process.Capture(context.Background(), command, process.jvmEnvironment(), strings.NewReader(""), &out,
 		io.Discard)
 	if err != nil {
 		return &reset.Refused{Reason: err.Error()}
@@ -469,7 +469,7 @@ func execute(catalog *Catalog, installation string, parsed invocation, process P
 		return catalog.status("BOOTSTRAP")
 	}
 	command := catalog.jvmCommand(installation, javaHome, process.Executable, parsed)
-	err = process.Exec(command[0], command, process.jvmEnvironment(command))
+	err = process.Exec(command[0], command, process.jvmEnvironment())
 	diagnose(process.Stderr, "the Kast runtime could not start: "+err.Error())
 	return catalog.status("BOOTSTRAP")
 }

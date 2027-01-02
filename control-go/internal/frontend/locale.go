@@ -4,14 +4,14 @@ import (
 	"runtime"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
-// Linux Java launchers decode argv using the native character set, even when
-// file.encoding is UTF-8. Limit the locale adjustment to JVM calls that need
-// it. Native commands and coordinator requests keep the original environment.
-func (p Process) jvmEnvironment(command []string) []string {
-	if runtime.GOOS != "linux" || (!nonASCII(p.Directory) && !slices.ContainsFunc(command, nonASCII)) {
+// A Java process on Linux converts arguments and file names with the character
+// set of its locale, also when file.encoding is UTF-8. Without a locale it can
+// read neither an argument nor a project file outside ASCII. Coordinator
+// requests keep the original environment.
+func (p Process) jvmEnvironment() []string {
+	if runtime.GOOS != "linux" {
 		return p.Environment
 	}
 	vars := environmentMap(p.Environment)
@@ -35,13 +35,4 @@ func (p Process) jvmEnvironment(command []string) []string {
 	default:
 		return p.Environment
 	}
-}
-
-func nonASCII(s string) bool {
-	for i := 0; i < len(s); i++ {
-		if s[i] >= utf8.RuneSelf {
-			return true
-		}
-	}
-	return false
 }

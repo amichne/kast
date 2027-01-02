@@ -26,7 +26,7 @@ func runBaseline(catalog *Catalog, installation string, parsed invocation, proce
 			invocation{entry: "management", arguments: arguments})
 		child := process
 		child.Environment = slices.Concat(process.Environment, variables)
-		return process.Capture(ctx, command, child.jvmEnvironment(command), strings.NewReader(""), stdout, stderr)
+		return process.Capture(ctx, command, child.jvmEnvironment(), strings.NewReader(""), stdout, stderr)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

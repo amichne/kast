@@ -282,6 +282,7 @@ class ContainerStoreTest {
                     "KAST_WORKSPACE_PREPARATION_WAIT" to "73000",
                     "JAVA_TOOL_OPTIONS" to "-Duser.home=/foreign",
                     "GRADLE_OPTS" to "unsafe",
+                    "LC_ALL" to "C",
                     "PATH" to "/usr/bin",
                 ),
             )
@@ -291,6 +292,7 @@ class ContainerStoreTest {
         assertEquals(container.configuration.toString(), env["KAST_CONFIGURATION_FILE"])
         assertFalse(env.containsKey("JAVA_TOOL_OPTIONS"))
         assertFalse(env.containsKey("GRADLE_OPTS"))
+        assertEquals("C.UTF-8", env["LC_ALL"] ?: env["LC_CTYPE"])
         assertFalse(env.containsKey("KAST_INSTALL_IDEA_HOME"))
         assertTrue(Files.isDirectory(gradle))
     }

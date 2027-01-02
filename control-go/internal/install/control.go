@@ -350,7 +350,7 @@ func (e jvmEntry) train(ctx context.Context, run runner, temporary string) (bool
 }
 
 func jvmEnvironment(home string) []string {
-	return []string{"HOME=" + home, "PATH=/usr/bin:/bin", "LC_ALL=C"}
+	return []string{"HOME=" + home, "PATH=/usr/bin:/bin", "LC_ALL=C.UTF-8"}
 }
 
 // sealManifest records every payload file beneath bin, lib and share, in the order Python sorts its paths: part by

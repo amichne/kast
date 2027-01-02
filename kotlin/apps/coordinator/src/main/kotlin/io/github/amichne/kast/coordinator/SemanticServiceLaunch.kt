@@ -1,6 +1,7 @@
 package io.github.amichne.kast.coordinator
 
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.NativePathLocale
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationDisclosure
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.kernel.Refinement
@@ -48,6 +49,7 @@ private constructor(
             val identity = semanticServiceDigest(installation)
             val explicit =
                 environment.filterKeys { it in inheritedKeys } +
+                    NativePathLocale.environment +
                     mapOf(
                         "HOME" to home.toString(),
                         "BROKER_SERVICE_IDENTITY" to semanticServiceIdentity(installation),
