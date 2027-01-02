@@ -8,6 +8,9 @@ x-slopsentral-claims: |
   claim commands-agent-set "These nine commands print one completeness line each."
     in docs/public/commands.mdx#ask-about-code
     pins symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicAgentCommandSchema.kt::PublicAgentCommand
+  claim commands-result-line "The `Result:` line of one answer gives the value for `--intersect` in the next one."
+    in docs/public/commands.mdx#six-questions-one-command-each
+    pins lines agent-tools/skills/kast/recipes.md#L393-L403
   claim commands-rule-exit "The check exits 12 when it finds a call that the rule forbids."
     in docs/public/commands.mdx#keep-a-rule
     pins symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit
@@ -36,6 +39,47 @@ These nine commands print one completeness line each. [Learn what it lets you do
 
 `kast find NAME --fields ref` prints a `ref`, which names one exact declaration. Add `--relation-in DIR` to look for uses in one directory, `--json` for a script and `--help` for every option.
 
+## Six questions, one command each
+
+People ask these in reviews and migrations.
+
+<CardGroup cols={2}>
+  <Card title="Does app still use anything in legacy?">
+    <img src="/images/value/question-module.svg" alt="Two uses go from app to legacy." />
+
+    `kast recipe collect --all --in legacy --relation references --relation-in app --output occurrences`
+  </Card>
+  <Card title="Who can run this function, three steps back?">
+    <img src="/images/value/question-walk.svg" alt="Three functions in a row lead to the one you ask about." />
+
+    `kast walk --ref "$ref" --relation callers --depth 3`
+  </Card>
+  <Card title="Which code calls both charge and refund?">
+    <img src="/images/value/question-both.svg" alt="Two sets overlap. The answer is the overlap." />
+
+    `kast recipe collect --ref "$refund" --relation callers --intersect "$callersOfCharge"`
+  </Card>
+  <Card title="Who calls any implementation of this interface?">
+    <img src="/images/value/question-dispatch.svg" alt="One call goes through an interface to three implementations." />
+
+    `kast uses --ref "$ref" --dispatch`
+  </Card>
+  <Card title="Which uses did my change leave alone?">
+    <img src="/images/value/question-diff.svg" alt="One change has three uses. One of them still needs a look." />
+
+    `kast affected --base main`
+  </Card>
+  <Card title="Where does this value go?">
+    <img src="/images/value/question-value.svg" alt="A value moves through three places to a fourth." />
+
+    `kast impact --ref "$ref" --seed 1`
+  </Card>
+</CardGroup>
+
+For a question about an interface, give `--ref` the function that the interface declares.
+
+The `Result:` line of one answer gives the value for `--intersect` in the next one. For `$callersOfCharge`, run `kast recipe collect --ref "$charge" --relation callers` first.
+
 ## Ask about a whole set
 
 `kast query` starts from many declarations at once.
@@ -47,6 +91,10 @@ kast query --all --kind function --in orders --return-type shop.orders.Order --f
 # Functions that no test calls directly
 kast query --all --kind function --in orders/src/main --not-called-in orders/src/test --fields name,location
 ```
+
+The second command takes the functions that your tests call away from all the functions.
+
+<img src="/images/value/set-algebra.svg" alt="Of nine functions, tests call six directly. The three left are cancel, refund and reprice." />
 
 If a list has a gap, Kast refuses to subtract it from another one. A missed test call would make a tested function look untested.
 
