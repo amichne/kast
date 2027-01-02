@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.util.SystemInfoRt
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -56,12 +57,9 @@ internal fun managedGradleTrustStore(
 
 /** The trust store for an import of [root] by this Host; only Linux has an OS Java trust store file. */
 internal fun managedGradleTrustStore(root: Path): ManagedGradleTrustStore {
-    if (!System.getProperty("os.name").orEmpty().startsWith("Linux")) return ManagedGradleTrustStore.Absent
-    val gradleHome =
-        System.getenv("GRADLE_USER_HOME")?.takeIf(String::isNotBlank)?.let(Path::of)
-            ?: Path.of(System.getProperty("user.home"), ".gradle")
+    if (!SystemInfoRt.isLinux) return ManagedGradleTrustStore.Absent
     return managedGradleTrustStore(
-            listOf(root.resolve("gradle.properties"), gradleHome.resolve("gradle.properties")),
+            listOf(root.resolve("gradle.properties"), gradleHomeProperties()),
             LINUX_SYSTEM_TRUST_STORES,
         )
         .also { selected ->
@@ -87,7 +85,15 @@ internal fun managedGradleImportArguments(trustStore: ManagedGradleTrustStore): 
         ManagedGradleTrustStore.Absent -> MANAGED_GRADLE_IMPORT_ARGUMENTS
     }
 
-private fun readProperties(path: Path): Properties? =
+/** The properties file of the Gradle home that this process gives Gradle. */
+internal fun gradleHomeProperties(): Path {
+    val home =
+        System.getenv("GRADLE_USER_HOME")?.takeIf(String::isNotBlank)?.let(Path::of)
+            ?: Path.of(System.getProperty("user.home"), ".gradle")
+    return home.resolve("gradle.properties")
+}
+
+internal fun readProperties(path: Path): Properties? =
     try {
         Files.newBufferedReader(path).use { reader -> Properties().apply { load(reader) } }
     } catch (_: IOException) {

@@ -8,6 +8,7 @@
   <depends>io.github.amichne.kast.ide-hosted</depends>
   <extensions defaultExtensionNs="com.intellij">
     <appStarter id="kast-headless" implementation="io.github.amichne.kast.runtime.hosted.lifecycle.KastHeadlessStarter"/>
+    <proxySettingsOverrideProvider implementation="io.github.amichne.kast.runtime.hosted.workspace.GradleHomeProxyProvider"/>
     <projectStorePathCustomizer implementation="io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessProjectStore"/>
     <!-- The platform turns its native watcher off in a command-line application; the Host runs its own instead. -->
     <applicationService serviceImplementation="io.github.amichne.kast.runtime.hosted.workspace.NativeWatchBarrier"/>
