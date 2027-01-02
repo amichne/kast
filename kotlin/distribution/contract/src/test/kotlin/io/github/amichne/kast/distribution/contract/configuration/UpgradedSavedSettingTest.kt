@@ -94,5 +94,11 @@ class UpgradedSavedSettingTest {
             "KAST_CODEX_DESKTOP_EXECUTABLE",
             "CODEX_EXECUTABLE",
             "CODEX_HOME",
+            "KAST_VERSION",
+            "KAST_HOST_VERSION",
+            "KAST_REPOSITORY",
+            "KAST_RELEASE_BASE_URL",
+            "KAST_INSTALL_IDEA_SEARCH_ROOT",
+            "KAST_ASCII",
         )
 }
