@@ -7,9 +7,9 @@ produced=/var/tmp/kast-baseline/$(basename "$source")
 restored=/home/user/$(basename "$source")
 shared=/mnt/shared
 
-# start CHECKOUT DIRECTORY MODE runs the tools image, copies the source to CHECKOUT, and shows DIRECTORY as $shared.
-start() {
-  local checkout=$1 directory=$2 mode=$3 root image=()
+# tools builds the image kast-tools, with Kast and none of the code of the caller.
+tools() {
+  local root image=()
   root=$(cd "$here/../.." && pwd -P)
   if [[ -n ${KAST_PRODUCT:-} ]]; then
     image=(--build-context "product=$(cd "$KAST_PRODUCT" && pwd -P)")
@@ -23,6 +23,12 @@ start() {
     (( attempt < 3 )) || { echo "TOOLS_IMAGE_FAILED: no Kast container after 3 attempts" >&2; exit 1; }
     sleep 30
   done
+}
+
+# start CHECKOUT DIRECTORY MODE runs the tools image, copies the source to CHECKOUT, and shows DIRECTORY as $shared.
+start() {
+  local checkout=$1 directory=$2 mode=$3
+  tools
   container=$(docker run --detach --init --user root --volume "$source:/mnt/source:ro" \
     --volume "$directory:$shared:$mode" kast-tools sleep infinity)
   trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
@@ -32,6 +38,25 @@ start() {
     cp -a /mnt/source "$1"
     chown -R "$2:" "$1"' start "$checkout" "$user"
   [[ $mode == ro ]] || docker exec "$container" chown "$user:" "$shared"
+}
+
+# start_prepared LAYOUT makes an image that already holds the checkout, its Gradle files and its index. Then it starts a
+# container of that image without a network.
+start_prepared() {
+  local layout=$1
+  tools
+  docker build --quiet --platform linux/amd64 --tag kast-prepared --build-context "layout=$layout" \
+    --build-arg "CHECKOUT=$restored" --build-arg "WORKSPACE=$restored/${BASELINE_DIRECTORY:-.}" \
+    --build-arg "REFERENCE=oci:$shared${BASELINE_DIGEST:+@$BASELINE_DIGEST}" --build-arg "OWNER=$user" \
+    --file - "$source" <<DOCKERFILE
+FROM kast-tools
+ARG CHECKOUT WORKSPACE REFERENCE OWNER
+COPY --chown=\${OWNER} . \${CHECKOUT}
+RUN --mount=type=bind,from=layout,target=$shared \\
+  kast workspace prepare --workspace "\${WORKSPACE}" --from "\${REFERENCE}" --baseline required && kast stop --all
+DOCKERFILE
+  container=$(docker run --detach --init --user root --network none kast-prepared sleep infinity)
+  trap 'docker rm --force --volumes "$container" >/dev/null' EXIT
 }
 
 # run COMMAND... executes as the consumer, with the variables that the tools image sets and those that `passed` names.

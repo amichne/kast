@@ -83,3 +83,6 @@ jobs:
         run: mise run baseline:produce
       - name: Restore, build, query and resume without a network
         run: mise run baseline:verify
+      # The reusable workflow keeps its layout in the run of its caller, so the image also uses this one.
+      - name: Restore in an image, then query and build in its container without a network
+        run: mise run baseline:image
