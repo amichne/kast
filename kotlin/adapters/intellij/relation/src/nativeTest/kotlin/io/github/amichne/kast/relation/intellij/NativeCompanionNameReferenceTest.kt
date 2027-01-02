@@ -106,6 +106,44 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
         )
     }
 
+    /** A link names the class before a companion member as code does. The link text needs no `Companion`. */
+    fun testAClassNameInALinkToACompanionMemberIsAUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            /** A [proof.Verdict.code], a [proof.Verdict.error] and a [proof.Verdict.Companion.error]. */
+            fun documented() = 0
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict.code") to "CODE",
+                caller.indexOf("Verdict.error") to "COMPANION",
+                caller.indexOf("Verdict.Companion") to "CODE",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
+    fun testAnImportAliasInALinkToACompanionMemberIsAUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict as Ruling
+            /** A [Ruling.code] and a [Ruling.error]. */
+            fun documented() = 0
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict") to "ALIASED_IMPORT",
+                caller.indexOf("Ruling.code") to "CODE",
+                caller.indexOf("Ruling.error") to "COMPANION",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
     private fun callerUses(className: String): List<Pair<Int, String>> =
         callerUses(CALLER_SOURCE) { it.named(className) }
 

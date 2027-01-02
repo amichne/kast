@@ -5,9 +5,11 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.kdoc.psi.impl.KDocName
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
@@ -49,15 +51,60 @@ internal fun IntellijK2RelationProjection.confirmGeneratedCompanion(
         ?: IntellijReferenceTargetResult.Different
 }
 
-private class GeneratedCompanion(val owner: KtClassOrObject, val name: String)
+/**
+ * In a link such as `[Name.member]`, K2 resolves `Name` to the companion that holds the member, with or without source.
+ * The proof for a name in code applies to each such companion. Null when the link names no companion, or names one by
+ * its own name only.
+ */
+internal fun IntellijK2RelationProjection.confirmNamedCompanions(
+    reference: KtReference,
+    subject: RelationEndpoint,
+): IntellijReferenceTargetResult? {
+    val results =
+        observation
+            .observedAnalyze(reference.element) {
+                reference
+                    .resolveToSymbols()
+                    .filterIsInstance<KaClassSymbol>()
+                    .filter { it.classKind == KaClassKind.COMPANION_OBJECT }
+                    .map { companionOfClass(it) }
+            }
+            .map { companion ->
+                if (companion == null) IntellijReferenceTargetResult.Unresolved
+                else confirmCompanionOwner(reference, companion.owner, companion.name, subject)
+            }
+    return results.firstOrNull { it is IntellijReferenceTargetResult.Confirmed }
+        ?: results.firstOrNull { it == IntellijReferenceTargetResult.Unresolved }
+}
 
-private fun IntellijK2RelationProjection.generatedCompanion(reference: KtReference): GeneratedCompanion? =
+/** Whether a name in a link stands for a companion, or for nothing that K2 knows. */
+internal fun IntellijK2RelationProjection.linksCompanion(reference: KtReference): Boolean =
+    observation.observedAnalyze(reference.element) {
+        val symbols = reference.resolveToSymbols()
+        symbols.isEmpty() || symbols.any { it is KaClassSymbol && it.classKind == KaClassKind.COMPANION_OBJECT }
+    }
+
+private class CompanionOfClass(val owner: KtClassOrObject, val name: String)
+
+private fun IntellijK2RelationProjection.generatedCompanion(reference: KtReference): CompanionOfClass? =
     observation.observedAnalyze(reference.element) {
         val companion = reference.resolveToSymbol() as? KaClassSymbol ?: return@observedAnalyze null
         if (companion.classKind != KaClassKind.COMPANION_OBJECT || companion.psi != null) return@observedAnalyze null
-        val owner = (companion.containingSymbol as? KaClassSymbol)?.psi as? KtClassOrObject
-        val name = companion.name?.asString()
-        if (owner == null || name == null) null else GeneratedCompanion(owner, name)
+        companionOfClass(companion)
+    }
+
+/** Null when the class of this companion has no Kotlin declaration to compare with a subject. */
+private fun KaSession.companionOfClass(companion: KaClassSymbol): CompanionOfClass? {
+    val owner = (companion.containingSymbol as? KaClassSymbol)?.psi as? KtClassOrObject
+    val name = companion.name?.asString()
+    return if (owner == null || name == null) null else CompanionOfClass(owner, name)
+}
+
+private fun KtReference.writtenName(): String? =
+    when (val site = element) {
+        is KtSimpleNameExpression -> site.getReferencedName()
+        is KDocName -> site.getNameText()
+        else -> null
     }
 
 private fun IntellijK2RelationProjection.confirmCompanionOwner(
@@ -66,7 +113,7 @@ private fun IntellijK2RelationProjection.confirmCompanionOwner(
     companionName: String?,
     subject: RelationEndpoint,
 ): IntellijReferenceTargetResult? {
-    val written = (reference.element as? KtSimpleNameExpression)?.getReferencedName() ?: return null
+    val written = reference.writtenName() ?: return null
     if (written == companionName && written != owner.name) return null
     return when (val confirmed = confirmDeclaration(owner, subject)) {
         is IntellijReferenceTargetResult.Confirmed ->
