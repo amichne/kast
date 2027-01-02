@@ -13,6 +13,8 @@ data class SavedGradleImport(
     @SerialName(IDENTITY) val identity: String,
     /** The digest of the build logic. Absent when the import can have read another content, and in an older model. */
     @SerialName(BUILD_LOGIC) @EncodeDefault(EncodeDefault.Mode.NEVER) val buildLogic: String? = null,
+    /** The files that the build read, which [buildLogic] covers. Only the Host reads this value. */
+    @SerialName(BUILD_READS) @EncodeDefault(EncodeDefault.Mode.NEVER) val buildReads: String? = null,
     /** A [CheckoutEvidence] of the import. Absent unless the policy of the repository asks for a model that travels. */
     @SerialName(CHECKOUT) @EncodeDefault(EncodeDefault.Mode.NEVER) val checkout: String? = null,
     /**
@@ -24,6 +26,7 @@ data class SavedGradleImport(
     companion object {
         const val IDENTITY: String = "kast.managed.gradle.import.v1"
         const val BUILD_LOGIC: String = "kast.managed.gradle.build-logic.v1"
+        const val BUILD_READS: String = "kast.managed.gradle.build-reads.v1"
         const val CHECKOUT: String = "kast.managed.gradle.checkout.v1"
         const val ARCHIVED: String = "kast.managed.gradle.archived.v1"
     }

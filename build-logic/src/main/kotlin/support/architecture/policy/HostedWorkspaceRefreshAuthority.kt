@@ -12,7 +12,9 @@ internal object HostedWorkspaceRefreshAuthority {
     private const val BUILDER = "com/intellij/openapi/externalSystem/importing/ImportSpecBuilder"
     private val managedArguments = JvmMember.of(BUILDER, "withArguments", "(Ljava/lang/String;)L$BUILDER;")
     private val quietImport = JvmMember.of(specOwner.internalName, "quietWorkspaceImport",
-        "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$BUILDER;")
+        "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;Z" +
+            "Lio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;" +
+            "Lio/github/amichne/kast/runtime/hosted/workspace/BuildReadObserver;)L$BUILDER;")
     private val privateGradleSettings = JvmMember.of(owner.internalName, "privateGradleSettings",
         "(Lio/github/amichne/kast/runtime/hosted/lifecycle/ManagedHeadlessHost;Ljava/nio/file/Path;)Lio/github/amichne/kast/kernel/Refinement;")
     private val privateGradleTargets = setOf(
@@ -69,6 +71,9 @@ internal object HostedWorkspaceRefreshAuthority {
 
     /** Finds and hashes what a build script can read, so that the model of an archive fits only the same files. */
     val checkoutOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/CheckoutWalk")
+
+    /** Writes the init script of one import into the Host's private system directory, and reads its results there. */
+    val buildReadOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/BuildReadDirectory")
 
     /**
      * Copies the klibs that an import extracted below `.kotlin/metadata` of the checkout into the Host's private

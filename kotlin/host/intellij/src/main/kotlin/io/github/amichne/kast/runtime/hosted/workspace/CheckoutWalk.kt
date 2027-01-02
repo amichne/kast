@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted.workspace
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.FileVisitOption
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -73,6 +74,26 @@ internal class CheckoutWalk(private val top: Path, private val skips: (Path) -> 
         return found
     }
 
+    /** The entries of [directory], which can be a link. An entry that nothing can read has a name too. */
+    fun entriesOf(directory: Path): List<Path> = buildList {
+        Files.walkFileTree(
+            directory,
+            setOf(FileVisitOption.FOLLOW_LINKS),
+            1,
+            object : SimpleFileVisitor<Path>() {
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult = keep(file)
+
+                override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult =
+                    if (file == directory) throw exc else keep(file)
+
+                private fun keep(file: Path): FileVisitResult {
+                    add(file)
+                    return FileVisitResult.CONTINUE
+                }
+            },
+        )
+    }
+
     private fun walk(start: Path, visit: (Path, BasicFileAttributes) -> FileVisitResult) {
         Files.walkFileTree(
             start,
@@ -119,18 +140,18 @@ internal class CheckoutWalk(private val top: Path, private val skips: (Path) -> 
         Files.readAttributes(path, "unix:ctime", NOFOLLOW_LINKS)["ctime"] as? FileTime
             ?: throw UnsupportedOperationException("No time of the last change")
 
-    private companion object {
+    companion object {
         /** The name of the source in one directory, which no file has. */
         const val SOURCE = "*"
-        const val INSTALLED = "installed"
-        const val DIRECTORY = "directory"
-        const val GIT = ".git"
-        const val LINK = "link "
-        const val NODE_MODULES = "node_modules"
-        const val MAXIMUM_BYTES = 512L shl 20
-        const val MAXIMUM_ENTRIES = 200_000
+        private const val INSTALLED = "installed"
+        private const val DIRECTORY = "directory"
+        private const val GIT = ".git"
+        private const val LINK = "link "
+        private const val NODE_MODULES = "node_modules"
+        private const val MAXIMUM_BYTES = 512L shl 20
+        private const val MAXIMUM_ENTRIES = 200_000
 
-        fun isInstalled(path: Path): Boolean = path.fileName.toString() == NODE_MODULES
+        private fun isInstalled(path: Path): Boolean = path.fileName.toString() == NODE_MODULES
 
         fun isSource(path: Path): Boolean = path.fileName.toString().let { it.endsWith(".kt") || it.endsWith(".java") }
     }

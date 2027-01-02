@@ -79,7 +79,8 @@ tasks.processResources {
             "sourceTree" to hostSourceTree.get(),
         )
     inputs.properties(values)
-    expand(values)
+    // Gradle reads the init script as it is.
+    filesNotMatching("kast-gradle/*") { expand(values) }
 }
 
 // The packaged plugin names its commit and tree. The Host checks only that they look like Git identities, so a commit
@@ -219,6 +220,13 @@ tasks.named("test") {
     inputs
         .file(repositoryRoot.file("kotlin/apps/control/src/test/resources/hosted-endpoint-failure-encodings.json"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// BuildReadScriptTest runs the init script of an import in a real Gradle build.
+tasks.named<Test>("test") {
+    val gradleHome = checkNotNull(gradle.gradleHomeDir).path
+    inputs.property("gradleVersion", gradle.gradleVersion)
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dkast.test.gradle.home=$gradleHome") })
 }
 
 // Platform status and wait cleanup have a separate effect-boundary lane.

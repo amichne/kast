@@ -28,6 +28,9 @@ internal data class BuildLogicReading(val digest: BuildLogicDigest, val lastChan
 /** Build logic that no source root holds. A new file can appear in each of [directories]. */
 internal data class BuildLogicSettings(val files: Set<Path> = emptySet(), val directories: Set<Path> = emptySet())
 
+/** The main source roots of the build logic, and the [outputs] of each project, where nothing counts. */
+internal data class BuildLogicRoots(val sources: Set<Path> = emptySet(), val outputs: Set<Path> = emptySet())
+
 /** Why the build logic on the disk cannot decide whether a model is current. */
 internal enum class BuildLogicFailure {
     CHANGED_DURING_READ,
@@ -40,6 +43,7 @@ internal enum class BuildLogicFailure {
  * - the conventional inputs and the `gradle` directory of those projects, and the `gradle` directory of the workspace
  * - every script below the workspace outside the [tracked] directories, which `apply(from = …)` can read
  * - the `init.d` scripts of the Gradle home
+ * - each other place in the checkout that the build read, by [checkout]. Without a record, the whole checkout
  *
  * An included build can also supply only libraries. The model does not tell the two apart, so each one counts.
  */
@@ -49,9 +53,10 @@ internal class ImportedBuildLogic(
     private val projects: Set<Path>,
     /** The directories of the other projects. The tracker compares the scripts in each one, without their comments. */
     private val tracked: Set<Path> = emptySet(),
-    private val sources: Set<Path>,
-    private val outputs: Set<Path>,
+    private val roots: BuildLogicRoots = BuildLogicRoots(),
+    private val checkout: CheckoutReads = CheckoutReads(ImportedCheckout(gradleHome.fileSystem.getPath(root.value))),
 ) {
+    private val other = checkout.inputs
     private val workspace = gradleHome.fileSystem.getPath(root.value)
     private val initScripts = gradleHome.resolve("init.d")
     // A path is an iterable of its names, so `plus` would add those.
@@ -60,15 +65,22 @@ internal class ImportedBuildLogic(
     /** A new file in one of these directories counts, and no refresh of the sources reaches them. */
     val settingsDirectories = settings.plusElement(initScripts)
     val sourceDirectories: Set<Path>
-        get() = sources
+        get() = roots.sources
 
-    private val places = settingsDirectories + sources
+    private val places = settingsDirectories + roots.sources
+
+    /** The places of [observed] that decide the model and that the tracker of the IDE does not compare. */
+    fun reads(observed: ObservedReads): BuildReads =
+        observed.below(checkout.files.top) { checkout.files.counts(it) && !(it.parent in tracked && isTracked(it)) }
+
+    private fun isTracked(file: Path): Boolean =
+        BuildLogicWalk.isScript(file) || CONVENTIONAL_INPUTS.any { file.parent.resolve(it) == file }
 
     /** Whether an event for [path] can change the model. The event for a directory does not name the files in it. */
     fun holds(path: String): Boolean {
         val file = workspace.fileSystem.getPath(path)
         if (projects.any { project -> CONVENTIONAL_INPUTS.any { project.resolve(it) == file } }) return true
-        if (places.any { it.startsWith(file) }) return true
+        if (places.any { it.startsWith(file) } || other.holds(file)) return true
         return places.any { place ->
             file.startsWith(place) && generateSequence(file) { it.parent }.takeWhile { it != place }.none(::isOutput)
         }
@@ -80,14 +92,16 @@ internal class ImportedBuildLogic(
      */
     fun settings(): Refinement<BuildLogicSettings, BuildLogicFailure> = onDisk { walk ->
         walkSettings(walk)
-        BuildLogicSettings(walk.found, walk.directories)
+        val watched = other.watched()
+        BuildLogicSettings(walk.found + watched.files, walk.directories + watched.directories)
     }
 
     /** Reads every file. */
     fun read(): Refinement<BuildLogicReading, BuildLogicFailure> = onDisk { walk ->
         walkSettings(walk)
-        sources.forEach(walk::sources)
-        walk.read { file ->
+        roots.sources.forEach(walk::sources)
+        walk.found.addAll(other.contents())
+        walk.read(other.facts()) { file ->
             if (file.startsWith(initScripts)) "init.d/${initScripts.relativize(file)}"
             else "./${workspace.relativize(file)}"
         }
@@ -96,6 +110,11 @@ internal class ImportedBuildLogic(
     private fun <Value : Any> onDisk(look: (BuildLogicWalk) -> Value): Refinement<Value, BuildLogicFailure> =
         try {
             Refinement.Refined(look(BuildLogicWalk(::isOutput)))
+        } catch (unfit: CheckoutUnfit) {
+            Refinement.Rejected(
+                if (unfit.failure == CheckoutFailure.CHANGED_DURING_READ) BuildLogicFailure.CHANGED_DURING_READ
+                else BuildLogicFailure.UNREADABLE
+            )
         } catch (_: NoSuchFileException) {
             Refinement.Rejected(BuildLogicFailure.CHANGED_DURING_READ)
         } catch (_: IOException) {
@@ -119,21 +138,26 @@ internal class ImportedBuildLogic(
     }
 
     private fun isOutput(path: Path): Boolean =
-        path in outputs || path.fileName?.toString() in UncomparedNames.TOOL_DIRECTORIES
+        path in roots.outputs || path.fileName?.toString() in UncomparedNames.TOOL_DIRECTORIES
 
     companion object {
         /** Only the places that need no model: the scripts, the `gradle` directory and the `init.d` scripts. */
         fun withoutModel(root: CanonicalWorkspaceRoot, gradleHome: Path) =
-            ImportedBuildLogic(root, gradleHome, projects = emptySet(), sources = emptySet(), outputs = emptySet())
+            ImportedBuildLogic(root, gradleHome, projects = emptySet())
 
         /** Null before the first import. */
         fun of(project: Project, root: CanonicalWorkspaceRoot, gradleHome: Path): ImportedBuildLogic? =
             ProjectDataManager.getInstance()
                 .getExternalProjectData(project, IntellijWorkspaceRefreshPort.GRADLE, root.value)
                 ?.externalProjectStructure
-                ?.let { of(it, root, gradleHome) }
+                ?.let { of(structure = it, root = root, gradleHome = gradleHome, reads = project.importedBuildReads) }
 
-        fun of(structure: DataNode<ProjectData>, root: CanonicalWorkspaceRoot, gradleHome: Path): ImportedBuildLogic {
+        fun of(
+            structure: DataNode<ProjectData>,
+            root: CanonicalWorkspaceRoot,
+            gradleHome: Path,
+            reads: BuildReads = BuildReads.NONE,
+        ): ImportedBuildLogic {
             fun path(name: String) = gradleHome.fileSystem.getPath(name).normalize()
             fun DataNode<ModuleData>.content(vararg types: ExternalSystemSourceType) =
                 ExternalSystemApiUtil.findAllRecursively(this, ProjectKeys.CONTENT_ROOT).flatMap { content ->
@@ -146,17 +170,21 @@ internal class ImportedBuildLogic(
                 gradleHome = gradleHome,
                 projects = logic.mapTo(HashSet()) { path(it.data.linkedExternalProjectPath) },
                 tracked = others.mapTo(HashSet()) { path(it.data.linkedExternalProjectPath) },
-                sources =
-                    logic.flatMapTo(HashSet()) { module ->
-                        // The build writes a source root in its own output, from the other files. Only the module
-                        // knows its output: another one can hide this whole build from the IDE.
-                        val output = module.content(ExternalSystemSourceType.EXCLUDED)
-                        module.content(ExternalSystemSourceType.SOURCE, ExternalSystemSourceType.RESOURCE).filterNot {
-                            source ->
-                            output.any(source::startsWith)
-                        }
-                    },
-                outputs = modules.flatMapTo(HashSet()) { it.content(ExternalSystemSourceType.EXCLUDED) },
+                roots =
+                    BuildLogicRoots(
+                        sources =
+                            logic.flatMapTo(HashSet()) { module ->
+                                // The build writes a source root in its own output, from the other files. Only the
+                                // module
+                                // knows its output: another one can hide this whole build from the IDE.
+                                val output = module.content(ExternalSystemSourceType.EXCLUDED)
+                                module
+                                    .content(ExternalSystemSourceType.SOURCE, ExternalSystemSourceType.RESOURCE)
+                                    .filterNot { source -> output.any(source::startsWith) }
+                            },
+                        outputs = modules.flatMapTo(HashSet()) { it.content(ExternalSystemSourceType.EXCLUDED) },
+                    ),
+                checkout = CheckoutReads(ImportedCheckout.of(structure, root, gradleHome), reads),
             )
         }
     }

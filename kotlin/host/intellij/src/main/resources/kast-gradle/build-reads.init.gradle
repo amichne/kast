@@ -1,0 +1,100 @@
+// Names each file that the build reads while Gradle configures it. Two sources are necessary. The listener of the
+// configuration cache also sees a test for a file and a listing of a directory. The flight recorder also sees a read
+// that Gradle or a library makes for a script, such as `providers.fileContents`. Neither one sees a child process.
+// The Host reads the result beside this script. `ObservedReads` has its shape.
+import groovy.json.JsonOutput
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+
+// The listener is one for the whole daemon, so an included build must not replace it.
+if (gradle.parent != null) return
+
+File directory = buildscript.sourceFile.parentFile
+def write = { Map<String, Object> result ->
+    def written = File.createTempFile('reads', '.part', directory)
+    written.setText(JsonOutput.toJson(result), 'UTF-8')
+    Files.move(written.toPath(), new File(directory, "${written.name}.json").toPath(), StandardCopyOption.ATOMIC_MOVE)
+}
+
+// Gradle 8.14 moved the class. An early one does not report each kind of access.
+def observed = ['fileOpened', 'fileObserved', 'fileSystemEntryObserved', 'directoryContentObserved']
+Class<?> inputs = [
+    'org.gradle.internal.configuration.inputs.InstrumentedInputs',
+    'org.gradle.internal.classpath.Instrumented',
+].collect { name ->
+    try {
+        Class.forName(name, true, gradle.class.classLoader)
+    } catch (ClassNotFoundException | LinkageError ignored) {
+        null
+    }
+}.find { it?.methods?.find { it.name == 'setListener' }?.parameterTypes?.first()?.methods*.name?.containsAll(observed) }
+if (inputs == null) {
+    write([type: 'UNOBSERVED', cause: 'NO_GRADLE_LISTENER'])
+    return
+}
+
+def recording = null
+try {
+    recording = Class.forName('jdk.jfr.Recording').getConstructor().newInstance()
+    recording.enable('jdk.FileRead').withThreshold(Duration.ZERO).withoutStackTrace()
+    recording.start()
+} catch (Exception | LinkageError ignored) {
+    write([type: 'UNOBSERVED', cause: 'NO_FLIGHT_RECORDER'])
+    return
+}
+
+def contents = ConcurrentHashMap.newKeySet()
+def entries = ConcurrentHashMap.newKeySet()
+def listings = ConcurrentHashMap.newKeySet()
+def setListener = inputs.methods.find { it.name == 'setListener' }
+Class<?> listener = setListener.parameterTypes[0]
+setListener.invoke(null, Proxy.newProxyInstance(listener.classLoader, [listener] as Class[], { proxy, method, arguments ->
+    switch (method.name) {
+        case 'fileOpened':
+        case 'fileObserved':
+            contents.add(arguments[0].absolutePath)
+            return null
+        case 'fileSystemEntryObserved':
+            entries.add(arguments[0].absolutePath)
+            return null
+        case 'directoryContentObserved':
+            listings.add(arguments[0].absolutePath)
+            return null
+        case 'hashCode':
+            return System.identityHashCode(proxy)
+        case 'equals':
+            return proxy.is(arguments[0])
+        case 'toString':
+            return 'kast-build-reads'
+        default:
+            return null
+    }
+} as InvocationHandler))
+
+gradle.buildFinished {
+    inputs.getMethod('discardListener').invoke(null)
+    def events = new File(directory, "${UUID.randomUUID()}.jfr")
+    try {
+        recording.stop()
+        recording.dump(events.toPath())
+        Class.forName('jdk.jfr.consumer.RecordingFile').getConstructor(java.nio.file.Path).newInstance(events.toPath())
+            .withCloseable { file ->
+                while (file.hasMoreEvents()) {
+                    def event = file.readEvent()
+                    // A channel can have no path, and the recorder has events of its own.
+                    def path = event.eventType.name == 'jdk.FileRead' ? event.getString('path') : null
+                    if (path) contents.add(new File(path).absolutePath)
+                }
+            }
+        write([type: 'OBSERVED', contents: contents.sort(), entries: entries.sort(), listings: listings.sort()])
+    } catch (IOException ignored) {
+        write([type: 'UNOBSERVED', cause: 'NO_FLIGHT_RECORDER'])
+    } finally {
+        recording.close()
+        events.delete()
+    }
+}

@@ -7,8 +7,13 @@ import io.github.amichne.kast.runtime.hosted.lifecycle.ImportedBuildLogicEvidenc
 import io.github.amichne.kast.runtime.hosted.lifecycle.before
 import io.github.amichne.kast.runtime.hosted.lifecycle.buildLogicReuse
 import io.github.amichne.kast.runtime.hosted.lifecycle.recordImportedBuildLogic
+import io.github.amichne.kast.runtime.hosted.workspace.BuildLogicRoots
+import io.github.amichne.kast.runtime.hosted.workspace.BuildReads
+import io.github.amichne.kast.runtime.hosted.workspace.CheckoutReads
 import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedBuildLogic
+import io.github.amichne.kast.runtime.hosted.workspace.ImportedCheckout
+import io.github.amichne.kast.runtime.hosted.workspace.UnobservedCause
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.runtime.hosted.workspace.refreshModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.watchedBuildSettings
@@ -27,7 +32,7 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         directory = Files.createDirectories(Path.of(checkNotNull(project.basePath))).toRealPath()
     }
 
-    private inner class Checkout(name: String) {
+    private inner class Checkout(name: String, reads: BuildReads = BuildReads.NONE) {
         val root: Path = Files.createDirectory(directory.resolve(name))
         val plugin: Path = write("logic/src/main/kotlin/Convention.kt", "class Convention")
         val script: Path = write("publishing/release.gradle", "version = 1")
@@ -36,8 +41,12 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
                 root = CanonicalWorkspaceRoot.fromCanonicalPath(root).packetQueryRefined(),
                 gradleHome = directory.resolve("home"),
                 projects = setOf(root.resolve("logic")),
-                sources = setOf(root.resolve("logic/src/main/kotlin")),
-                outputs = setOf(root.resolve("logic/build")),
+                roots =
+                    BuildLogicRoots(
+                        sources = setOf(root.resolve("logic/src/main/kotlin")),
+                        outputs = setOf(root.resolve("logic/build")),
+                    ),
+                checkout = CheckoutReads(ImportedCheckout(root), reads),
             )
 
         fun write(file: String, text: String): Path {
@@ -153,7 +162,52 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         assertNewFileIsPending(Checkout("first"), directory.resolve("home/init.d/company.gradle"))
     }
 
-    private fun assertNewFileIsPending(checkout: Checkout, file: Path) {
+    /** A script reads `extra-sources.txt`, asks for `flag.txt` and lists `modules`. Only the import names them. */
+    fun testARunningHostSeesAChangeOfEachPlaceThatTheBuildRead() {
+        val reads = BuildReads.Recorded(setOf("extra-sources.txt"), setOf("flag.txt"), setOf("modules"))
+        for ((name, change) in
+            mapOf<String, Checkout.() -> Unit>(
+                "text" to
+                    {
+                        val _ = write("extra-sources.txt", "first\nsecond")
+                    },
+                "file" to
+                    {
+                        val _ = write("flag.txt", "text")
+                    },
+                "directory" to { Files.createDirectory(root.resolve("flag.txt")) },
+                "listing" to { Files.createDirectory(root.resolve("modules/added")) },
+                "removal" to { Files.delete(root.resolve("extra-sources.txt")) },
+            )) {
+            val checkout = Checkout(name, reads)
+            val _ = checkout.write("extra-sources.txt", "first")
+            val _ = checkout.write("modules/app/build.gradle", "")
+            assertPendingAfter(checkout) { checkout.change() }
+            assertEquals(ManagedImportReuse.BUILD_LOGIC_CHANGED, buildLogicReuse(project, checkout.logic))
+        }
+    }
+
+    fun testWithoutARecordARunningHostSeesAChangeOfEachFileOfTheCheckout() {
+        val unrecorded = BuildReads.Unrecorded(UnobservedCause.NO_GRADLE_LISTENER)
+        val checkout = Checkout("first", unrecorded)
+        val _ = checkout.write("extra-sources.txt", "first")
+        assertPendingAfter(checkout) {
+            val _ = checkout.write("extra-sources.txt", "first\nsecond")
+        }
+        val second = Checkout("second", unrecorded)
+        val _ = second.write("docs/readme.txt", "")
+        assertPendingAfter(second) {
+            val _ = second.write("docs/added.txt", "")
+        }
+    }
+
+    private fun assertNewFileIsPending(checkout: Checkout, file: Path) =
+        assertPendingAfter(checkout) {
+            Files.createDirectories(file.parent)
+            Files.writeString(file, "text")
+        }
+
+    private fun assertPendingAfter(checkout: Checkout, change: () -> Unit) {
         assertEquals(ImportedBuildLogicEvidence.RECORDED, checkout.import())
         val settings = project.watchedBuildSettings
         val inputs = GradleModelInputs(settings.files.toList(), settings.directories, checkout.logic::holds)
@@ -162,8 +216,7 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         val looked = inputs.paths + inputs.directories
         refreshModelInputs(looked)
         assertFalse(tracker.revision.pending())
-        Files.createDirectories(file.parent)
-        Files.writeString(file, "text")
+        change()
         refreshModelInputs(looked)
         assertTrue(tracker.revision.pending())
     }

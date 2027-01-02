@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.ide.util.PropertiesComponent
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.model.DataNode
 import com.intellij.openapi.externalSystem.model.project.ProjectData
@@ -12,6 +13,7 @@ import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.SavedGradleImport
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.runtime.hosted.workspace.BaselinePolicyFile
+import io.github.amichne.kast.runtime.hosted.workspace.BuildReadObserver
 import io.github.amichne.kast.runtime.hosted.workspace.CheckoutFailure
 import io.github.amichne.kast.runtime.hosted.workspace.CheckoutReading
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedCheckout
@@ -23,6 +25,7 @@ import kotlinx.serialization.json.Json
 internal class BeforeImport(
     val buildLogic: BuildLogicBeforeImport,
     val checkout: CheckoutBeforeImport,
+    val observer: BuildReadObserver = BuildReadObserver.Absent,
 )
 
 internal sealed interface CheckoutBeforeImport {
@@ -41,6 +44,8 @@ internal fun beforeImport(project: Project, root: CanonicalWorkspaceRoot): Befor
         if (BaselinePolicyFile(checkout).asksForPortableModel())
             CheckoutBeforeImport.Observed(ImportedCheckout(checkout).read())
         else CheckoutBeforeImport.NotAsked,
+        if (ManagedHeadlessHost.current() == null) BuildReadObserver.Absent
+        else BuildReadObserver.start(PathManager.getSystemDir().resolve("kast-build-reads")),
     )
 }
 

@@ -27,13 +27,18 @@ class ImportedBuildLogicTest {
      * A build with `buildSrc`, an included build with a nested one and with source outside its directory, a script to
      * apply, and output of each build.
      */
-    private inner class Checkout(name: String, hidden: List<String> = emptyList()) {
+    private inner class Checkout(
+        name: String,
+        hidden: List<String> = emptyList(),
+        reads: BuildReads = BuildReads.NONE,
+    ) {
         val root: Path = Files.createDirectories(directory.resolve(name)).toRealPath()
         val logic =
             ImportedBuildLogic.of(
                 structure = structure(hidden),
                 root = (CanonicalWorkspaceRoot.fromCanonicalPath(root) as Refinement.Refined).value,
                 gradleHome = home,
+                reads = reads,
             )
 
         init {
@@ -182,7 +187,84 @@ class ImportedBuildLogicTest {
         assertEquals(emptySet<String>(), missing)
     }
 
+    @Test
+    fun `a file that the build read makes a difference, and one that it did not read does not`() {
+        val imported = Checkout("first", reads = READS).digest()
+        assertEquals(imported, Checkout("second", reads = READS).apply { write("docs/other.md", "") }.digest())
+        val changes =
+            mapOf<String, Checkout.() -> Unit>(
+                "a text" to { write("README.md", "other\n") },
+                "a file that was absent" to { write("app/extra-sources.txt", "") },
+                "a file that only a test asked for" to { write("app/flag.txt", "") },
+                "a directory that only a test asked for" to { Files.createDirectory(root.resolve("app/flag.txt")) },
+                "a new name in a listing" to { write("logic/new/settings.txt", "") },
+                "a removed file" to { Files.delete(root.resolve("README.md")) },
+            )
+        for ((change, apply) in changes) {
+            val changed = Checkout(change, reads = READS).apply(apply)
+            assertNotEquals(imported, changed.digest(), change)
+        }
+    }
+
+    @Test
+    fun `without a record each file of the checkout makes a difference, except source and output`() {
+        val unrecorded = BuildReads.Unrecorded(UnobservedCause.NO_GRADLE_LISTENER)
+        val imported = Checkout("first", reads = unrecorded).digest()
+        val same = Checkout("same", reads = unrecorded)
+        same.write("app/src/main/kotlin/App.kt", "other\n")
+        same.write("app/build/tmp/generated.gradle.kts", "other\n")
+        assertEquals(imported, same.digest())
+        assertNotEquals(imported, Checkout("text", reads = unrecorded).apply { write("README.md", "other\n") }.digest())
+        assertNotEquals(imported, Checkout("added", reads = unrecorded).apply { write("a/b.txt", "") }.digest())
+        val late = same.logic.holds(same.root.resolve("a/b.txt").toString())
+        assertEquals(listOf(true, false), listOf(late, same.logic.holds(same.root.resolve("app/A.kt").toString())))
+        val watched = (same.logic.settings() as Refinement.Refined).value
+        assertEquals(true, same.root.resolve("README.md") in watched.files)
+        assertEquals(true, same.root.resolve("app") in watched.directories)
+    }
+
+    @Test
+    fun `an event counts at each place that the build read`() {
+        val checkout = Checkout("first", reads = READS)
+        val held = { file: String -> checkout.logic.holds(checkout.root.resolve(file).toString()) }
+        val places = listOf("README.md", "app/extra-sources.txt", "app/flag.txt", "app", "logic/new")
+        assertEquals(places, (places + "docs" + "logic/New.kt" + "logic/build" + "docs/README.md").filter(held))
+        val watched = (checkout.logic.settings() as Refinement.Refined).value
+        val files = listOf("README.md", "app/extra-sources.txt", "app/flag.txt").map(checkout.root::resolve)
+        assertEquals(files, files.filter { it in watched.files })
+        assertEquals(true, checkout.root.resolve("logic") in watched.directories)
+    }
+
+    @Test
+    fun `a record leaves out the scripts that the tracker compares, source, output and other directories`() {
+        val checkout = Checkout("first")
+        fun at(vararg places: String) = places.mapTo(hashSetOf()) { checkout.root.resolve(it).toString() }
+        val observed =
+            ObservedReads.Observed(
+                contents =
+                    at("README.md", "app/build.gradle.kts", "app/gradle.properties", "app/src/main/kotlin/App.kt") +
+                        at("app/build/a.txt", ".gradle/a.bin", "../elsewhere.txt") +
+                        "/etc/os-release",
+                entries = at("app/../app/flag.txt"),
+                listings = at("logic", "logic/build"),
+            )
+        assertEquals(
+            BuildReads.Recorded(setOf("README.md"), setOf("app/flag.txt"), setOf("logic")),
+            checkout.logic.reads(observed),
+        )
+        val unobserved = ObservedReads.Unobserved(UnobservedCause.NO_GRADLE_LISTENER)
+        val unrecorded = BuildReads.Unrecorded(UnobservedCause.NO_GRADLE_LISTENER)
+        assertEquals(unrecorded, checkout.logic.reads(observed + unobserved))
+        assertEquals(unrecorded, checkout.logic.reads(unobserved + observed))
+    }
+
     private companion object {
+        val READS =
+            BuildReads.Recorded(
+                contents = setOf("README.md", "app/extra-sources.txt"),
+                entries = setOf("app/flag.txt"),
+                listings = setOf("logic"),
+            )
 
         val BUILD_CODE =
             listOf(

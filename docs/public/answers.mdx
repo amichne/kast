@@ -37,7 +37,7 @@ Your agent says that nothing uses `refund`. Ask three things:
 
 1. **Which `refund`?** `refund(Order)` and `refund(Invoice)` have separate answers.
 2. **Used how?** `checkout::refund` refers to the function without calling it there. Ask for uses, and you get both.
-3. **Looked where?** The answer covers the Gradle build that Kast imported, or the directory that you named. Another Android variant, a Groovy file or a build that yours includes can still hold a use.
+3. **Looked where?** The answer covers the Gradle build that Kast imported, or the directory that you named. Another Android variant, a Groovy file or a build that yours includes can still hold a use. Kast imports the build again when a file that the build read has changed. It can’t see a file that only another program read for the build, such as a script that Gradle started, or a file outside your project.
 
 ## Close a gap
 
