@@ -3,15 +3,31 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiReference
+import com.intellij.psi.search.FileTypeIndex
+import com.intellij.psi.search.GlobalSearchScopesCore
+import com.intellij.psi.search.PsiSearchHelper
+import com.intellij.psi.util.PsiTreeUtil
 import java.nio.file.Path
+import org.jetbrains.kotlin.idea.KotlinFileType
+import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
+import org.jetbrains.kotlin.psi.KtFile
 
 /**
  * The compiler facts of a source folder that several modules compile. IntelliJ reads the folder for one of them. A name
- * in the folder can be a use of the subject in another module only: the reading module does not see the subject, or it
- * also sees a declaration with the same name, such as an overload, that the other module does not see.
+ * in the folder can be a use of the subject in another module only: the reading module does not see the subject, it
+ * also sees a declaration with the same name that the other module does not see, or the two choose another overload.
+ * Kotlin can also use a subject with [hasOwnSyntax] without its name, as an operator.
  */
-internal class SharedFolderFacts(private val subject: PsiNamedElement, private val names: Set<String>) {
+internal class SharedFolderFacts(
+    private val subject: PsiNamedElement,
+    private val names: Set<String>,
+    private val hasOwnSyntax: Boolean,
+) {
     private val project: Project = subject.project
     private val declared: VirtualFile? = subject.containingFile?.virtualFile
 
@@ -21,20 +37,57 @@ internal class SharedFolderFacts(private val subject: PsiNamedElement, private v
      */
     fun openNames(folder: Path): Set<String> {
         val directory = LocalFileSystem.getInstance().findFileByNioFile(folder)
-        return if (directory == null || declared == null) names
-        else openNames(SourceReadings(project, directory), declared)
+        return if (directory == null || declared == null) names else openNames(directory, declared)
     }
 
-    private fun openNames(readings: SourceReadings, declared: VirtualFile): Set<String> {
+    private fun openNames(folder: VirtualFile, declared: VirtualFile): Set<String> {
+        val readings = SourceReadings(project, folder)
         val others = readings.others.filter { it.contains(declared) }
         val reader = readings.reader
         return when {
             others.isEmpty() -> emptySet()
             reader == null || !reader.contains(declared) -> names
+            names.any { readings.hasChoice(it) } && missesUse(readings, folder) -> names
             else ->
                 names.filterTo(linkedSetOf()) { name ->
                     others.any { readings.hasOwnRival(Views(own = reader, other = it), name, subject) }
                 }
         }
     }
+
+    private fun missesUse(readings: SourceReadings, folder: VirtualFile): Boolean =
+        filesWithUse(folder).any { file ->
+            val written = file.writtenNames()
+            PsiTreeUtil.collectElements(file) { true }
+                .any { element ->
+                    element.references.any { it.canName(written) && readings.missesUse(it, subject) }
+                }
+        }
+
+    private fun filesWithUse(folder: VirtualFile): Set<PsiFile> {
+        val scope = GlobalSearchScopesCore.directoryScope(project, folder, true)
+        val files = linkedSetOf<PsiFile>()
+        for (name in names) PsiSearchHelper.getInstance(project).processAllFilesWithWord(name, scope, files::add, true)
+        if (hasOwnSyntax)
+            FileTypeIndex.getFiles(KotlinFileType.INSTANCE, scope).mapNotNullTo(files) {
+                PsiManager.getInstance(project).findFile(it)
+            }
+        return files
+    }
+
+    /** [names], and each other name that an import of this file gives to one of them. */
+    private fun PsiFile.writtenNames(): Set<String> =
+        names +
+            (this as? KtFile)
+                ?.importDirectives
+                .orEmpty()
+                .filter { it.importedFqName?.shortName()?.asString() in names }
+                .mapNotNull { it.aliasName }
+
+    private fun PsiReference.canName(written: Set<String>): Boolean =
+        when (this) {
+            is KtSimpleNameReference -> hasOwnSyntax || expression.getReferencedName() in written
+            is KtReference -> hasOwnSyntax
+            else -> canonicalText.substringAfterLast('.') in written
+        }
 }

@@ -49,7 +49,7 @@ internal class UnreadSourceUses(
                                 sites(
                                     request,
                                     rows.evidence,
-                                    SharedFolderFacts(plan.subject, rows.names)::openNames,
+                                    SharedFolderFacts(plan.subject, rows.names, rows.hasKotlinSyntax)::openNames,
                                 )
                         }
         }
@@ -106,7 +106,11 @@ private sealed interface UnreadRows {
     data object None : UnreadRows
 
     /** [names] are those of the declarations that a row can name. */
-    data class Possible(val names: Set<String>, val evidence: UnreadSourceEvidence) : UnreadRows
+    data class Possible(
+        val names: Set<String>,
+        val evidence: UnreadSourceEvidence,
+        val hasKotlinSyntax: Boolean = false,
+    ) : UnreadRows
 
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): UnreadRows =
@@ -143,14 +147,17 @@ private sealed interface UnreadRows {
             observation: IntellijReadObservation,
         ): Possible {
             val names = plan.names(observation) { it.usedNames() }
+            val syntax = plan.kotlinCallSyntax()
             return Possible(
-                names,
-                UnreadSourceEvidence.NamesOrSyntax(
-                    names = names,
-                    methods = plan.names(observation) { it.methodNames() },
-                    kotlin = plan.kotlinCallSyntax(),
-                    propertyByName = plan.subject.isPropertyByName(),
-                ),
+                names = names,
+                hasKotlinSyntax = syntax != KotlinCallSyntax.None,
+                evidence =
+                    UnreadSourceEvidence.NamesOrSyntax(
+                        names = names,
+                        methods = plan.names(observation) { it.methodNames() },
+                        kotlin = syntax,
+                        propertyByName = plan.subject.isPropertyByName(),
+                    ),
             )
         }
     }
