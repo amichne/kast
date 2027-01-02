@@ -227,14 +227,13 @@ esac""",
         result = self.invoke("config/cloud-session/setup", DOCUMENT=named)
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls.read_text().splitlines()
-        # The first Host names the Java. A new Host then imports the build with it before the setup ends.
+        # The first Host names the Java. The model that it imported stays, so the setup imports the build once.
         self.assertEqual(
             calls[4:],
             [
                 "tools properties",
                 f"kast workspace prepare --baseline auto --json --from {IMAGE}@{LATEST}",
                 "tools java /store/shared/jdks/content",
-                f"kast stop --workspace {self.checkout}",
                 "tools prepare",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",

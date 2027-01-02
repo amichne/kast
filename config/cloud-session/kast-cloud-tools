@@ -7,7 +7,11 @@ cd "${DEV_CHECKOUT:-$here/../..}"
 links=$HOME/.local/bin
 config=$HOME/.config/kast
 profile=$config/environment.sh
-gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
+store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
+gradle_home=$store/shared/gradle
+# gradle.properties names this link and not its target. The bytes of that file are an input of the imported model, so
+# another Java behind the link leaves the model current. Gradle resolves the link before it compares daemons.
+gradle_java=${XDG_DATA_HOME:-$HOME/.local/share}/kast-tools/gradle-java
 export PATH="$links:$PATH" LC_ALL=C.UTF-8
 
 fail() { echo "kast-cloud-tools: $1" >&2; exit "${2:-1}"; }
@@ -223,13 +227,12 @@ properties() {
   # One daemon serves ./gradlew and the Gradle import of Kast only when both ask for the same Java and the same JVM
   # options. Gradle adds the locale and the trust store of each client to its request, and the shell of an agent and
   # the Host differ in both. An option that this file names replaces the one of the client.
-  local identity='-Duser.language=en -Duser.country=US' key value imported
+  local identity='-Duser.language=en -Duser.country=US' key value
   while IFS='=' read -r key value; do
     # Gradle splits the options on whitespace.
     [[ $value != *[[:space:]]* ]] || fail "TRUST_STORE_PATH: $properties names a trust store with whitespace: $value"
     identity+=" -D${key#systemProp.}=$value"
   done < <(grep '^systemProp\.javax\.net\.ssl\.trustStore' "$properties")
-  imported=$(gradle_import_java "$properties")
   # A refusal above leaves the earlier limit in the file.
   sed -i -e '/^# Kast development profile$/,/^# End Kast development profile$/d' \
     -e '/^# Kast Gradle import$/,/^# End Kast Gradle import$/d' \
@@ -240,51 +243,47 @@ org.gradle.workers.max=$workers
 org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 $identity
 # End Kast memory limit
 LIMIT
-  if [[ -n $imported && ! -x $imported/bin/java ]]; then
-    # Gradle starts no build with a Java home that is gone.
-    echo "kast-cloud-tools: GRADLE_JAVA_GONE: $imported has no bin/java; Gradle uses the Java of the tools" >&2
-    imported=''
-  fi
-  if [[ -n $imported ]]; then gradle_java_block "$imported" >> "$properties"; fi
   [[ -r $profile ]] || fail "TOOLS_PROFILE_MISSING: $profile does not exist; run kast-cloud-tools install first"
-  [[ -z $imported ]] || return 0
-  # shellcheck disable=SC1090
-  source "$profile"
+  if ! kast_java || [[ ! -x $gradle_java/bin/java ]]; then
+    if kast_java; then
+      # Gradle starts no build with a Java home that is gone.
+      echo "kast-cloud-tools: GRADLE_JAVA_GONE: $(readlink "$gradle_java") has no bin/java; Gradle uses the Java of the tools" >&2
+    fi
+    # shellcheck disable=SC1090
+    source "$profile"
+    link_gradle_java "$JAVA_HOME"
+  fi
   # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
   cat >> "$properties" <<PROFILE
 # Kast development profile
-org.gradle.java.home=$JAVA_HOME
+org.gradle.java.home=$gradle_java
 # End Kast development profile
 PROFILE
 }
 
-gradle_import_java() {
-  sed -n '/^# Kast Gradle import$/,/^# End Kast Gradle import$/s/^org\.gradle\.java\.home=//p' "$1"
+# Does the link name a Java of Kast? The Java of the tools follows the profile instead.
+kast_java() { [[ -L $gradle_java && $(readlink "$gradle_java") == "$store"/* ]]; }
+
+link_gradle_java() {
+  mkdir -p "${gradle_java%/*}"
+  ln -sfn "$1" "$gradle_java.new"
+  mv -T "$gradle_java.new" "$gradle_java"
 }
 
 # An upgrade of Kast can remove the Java of its earlier build, and Gradle then starts no build.
 check_gradle_java() {
   local properties=$HOME/.gradle/gradle.properties java
   [[ -f $properties ]] || return 0
-  java=$(gradle_import_java "$properties")
-  [[ -z $java || -x $java/bin/java ]] || fail "GRADLE_JAVA_GONE: $java has no bin/java; run the setup again"
-}
-
-gradle_java_block() {
-  printf '%s\n' '# Kast Gradle import' "org.gradle.java.home=$1" '# End Kast Gradle import'
+  # The home of an earlier setup names the Java itself. The last line of a key applies.
+  java=$(sed -n 's/^org\.gradle\.java\.home=//p' "$properties" | tail -1)
+  [[ -z $java || -x $java/bin/java ]] || fail "GRADLE_JAVA_GONE: $(readlink -m "$java") has no bin/java; run the setup again"
 }
 
 # Kast names the Java of its Gradle import only after the first Host, so this step follows the properties.
-gradle_java() {
+import_java() {
   [[ $# == 1 && $1 == /* ]] || fail "USAGE: kast-cloud-tools java ABSOLUTE_JAVA_HOME" 2
   [[ -x $1/bin/java ]] || fail "GRADLE_JAVA_MISSING: $1 has no bin/java"
-  local properties=$HOME/.gradle/gradle.properties
-  check_gradle_link
-  mkdir -p "$HOME/.gradle"
-  touch "$properties"
-  sed -i -e '/^# Kast Gradle import$/,/^# End Kast Gradle import$/d' "$properties"
-  gradle_java_block "$1" >> "$properties"
-  properties
+  link_gradle_java "$1"
 }
 
 prepare() {
@@ -302,7 +301,10 @@ prepare() {
   local start=$SECONDS
   # The init script visits every project's configurations. Isolated projects requires
   # the configuration cache, so disable both for this one preparation invocation.
-  ./gradlew --no-daemon --console=plain --no-configuration-cache -Dorg.gradle.isolated-projects=false \
+  # After a Gradle import of Kast, its daemon is there and warm. Otherwise start none that outlives the setup.
+  local -a daemon=(--no-daemon)
+  if kast_java; then daemon=(); fi
+  ./gradlew "${daemon[@]}" --console=plain --no-configuration-cache -Dorg.gradle.isolated-projects=false \
     --init-script "$here/prepare.gradle" prepareDevelopmentDependencies
   echo "kast-cloud-tools prepare gradleSeconds=$((SECONDS-start)) seconds=$SECONDS"
 }
@@ -377,7 +379,7 @@ case ${1:-} in
   install) install_tools ;;
   prepare) prepare ;;
   properties) properties ;;
-  java) gradle_java "${@:2}" ;;
+  java) import_java "${@:2}" ;;
   gradle) gradle ;;
   trust-store) trust_store ;;
   check)

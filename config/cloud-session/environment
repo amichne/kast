@@ -99,13 +99,12 @@ if [[ $restore != failed ]]; then
 
   gradle=passed
   # Gradle starts one daemon for each Java home. Kast names the Java of its Gradle import only after the first Host.
-  # The Java changes the properties, and the Host that runs keeps its model. Stop it, so that the wait below imports
-  # the build here and a new session does not.
+  # The properties name a link, so this step leaves them and the imported model as they are.
   if [[ $restore == baseline && $tools == passed && -s $prepared ]]; then
     java=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("javaHome", ""))' "$prepared" 2>/dev/null) || java=
     if [[ -z $java ]]; then
       echo "GRADLE_JAVA_UNKNOWN: this Kast names no Java for its Gradle import; ./gradlew keeps a daemon of its own" >&2
-    elif ! "$tools_command" java "$java" || ! "$kast" stop --workspace "$PWD" >/dev/null; then
+    elif ! "$tools_command" java "$java"; then
       gradle=failed
     fi
   fi
