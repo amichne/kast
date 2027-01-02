@@ -9,6 +9,7 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.filesystem.FontConfiguration
 import io.github.amichne.kast.platform.filesystem.HostLaunchFiles
+import io.github.amichne.kast.platform.filesystem.HostProcessMarker
 import io.github.amichne.kast.platform.filesystem.LaunchReadFailure
 import io.github.amichne.kast.platform.filesystem.LaunchWrite
 import java.nio.file.Path
@@ -296,9 +297,19 @@ object ManagedHeadlessLaunchFiles {
     ): Refinement<Unit, ManagedHeadlessLaunchFailure> {
         val heap = specification.heap
         val line = "heap_source=${heap.source.name} heap_mib=${heap.value.mebibytes}\n"
-        return when (specification.files.write(specification.options, fonts, line)) {
+        return specification.files.write(specification.options, fonts, line).admitted()
+    }
+
+    /** The caller observed [marker] in the profile of this launch, and no Host of this launch runs yet. */
+    fun settle(
+        specification: ManagedHeadlessLaunch,
+        marker: HostProcessMarker,
+    ): Refinement<Unit, ManagedHeadlessLaunchFailure> =
+        specification.files.settle(marker, specification.installation.config).admitted()
+
+    private fun LaunchWrite.admitted(): Refinement<Unit, ManagedHeadlessLaunchFailure> =
+        when (this) {
             LaunchWrite.READY -> Refinement.Refined(Unit)
             LaunchWrite.FAILED -> Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED)
         }
-    }
 }
