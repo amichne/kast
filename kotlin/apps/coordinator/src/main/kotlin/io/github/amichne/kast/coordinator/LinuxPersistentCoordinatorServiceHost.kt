@@ -57,13 +57,20 @@ internal class LinuxPersistentCoordinatorServiceHost(
 
     /**
      * No manager excludes a second start. So the caller's start lock stays held until this start publishes, and a
-     * concurrent caller then observes that publication instead of an absent one.
+     * concurrent caller then observes that publication instead of an absent one. A service that refuses to start says
+     * why in its log, and the caller gets that reason at once.
      */
     private fun submitDetached(command: SemanticServiceLaunch): Refinement<Unit, PersistentCoordinatorServiceFailure> {
+        val log = DetachedServiceLog.from(command.log)
         val started = detach(command).admission()
         if (started is Refinement.Rejected) return started
-        repeat(PUBLICATION_POLLS) {
-            if (observe(command) != SemanticPublicationState.Missing) return started
+        var polls = PUBLICATION_POLLS
+        while (observe(command) == SemanticPublicationState.Missing) {
+            if (polls-- == 0) return Refinement.Rejected(PersistentCoordinatorServiceFailure.STARTUP_TIMED_OUT)
+            when (val report = log.report()) {
+                DetachedServiceReport.Nothing -> Unit
+                is DetachedServiceReport.Rejected -> return Refinement.Rejected(report.failure)
+            }
             try {
                 pause()
             } catch (_: InterruptedException) {
@@ -71,7 +78,7 @@ internal class LinuxPersistentCoordinatorServiceHost(
                 return Refinement.Rejected(PersistentCoordinatorServiceFailure.INTERRUPTED)
             }
         }
-        return Refinement.Rejected(PersistentCoordinatorServiceFailure.STARTUP_TIMED_OUT)
+        return started
     }
 
     /** A present runtime directory must be the user's own. It has a manager only while the manager's socket exists. */

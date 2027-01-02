@@ -37,3 +37,6 @@ sealed interface CoordinatorServerRun {
 fun interface CoordinatorServerRunner {
     fun serve(): CoordinatorServerRun
 }
+
+/** The last line of a service that did not start. The service log carries it to the caller that started the service. */
+@Serializable data class CoordinatorServerRejection(val failure: CoordinatorServerFailure)
