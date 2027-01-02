@@ -29,11 +29,17 @@ ANSWER = (
 USES = {"uses", "callers"}
 
 
+def class_files(project: Path, roots: tuple[str, ...]) -> list[str]:
+    """Each class file below ROOTS. One root without classes would make a key or a grade that lacks a module."""
+    found = {root: sorted(str(path) for path in (project / root).rglob("*.class")) for root in roots}
+    if absent := [root for root, files in found.items() if not files]:
+        raise SystemExit(f"CLASSES_ABSENT: compile the project first; AGENTS.md names them: {', '.join(absent)}")
+    return list(chain.from_iterable(found.values()))
+
+
 def javap(project: Path, *options: str) -> list[str]:
     """The text of each class file of the main sources."""
-    files = [str(path) for root in CLASSES for path in sorted((project / root).rglob("*.class"))]
-    if not files:
-        raise SystemExit("CLASSES_ABSENT: compile the project first; AGENTS.md names them")
+    files = class_files(project, CLASSES)
     done = subprocess.run(["javap", "-p", "-s", *options, *files], capture_output=True, text=True, check=True)
     return re.split(r"(?=^Compiled from )", done.stdout, flags=re.M)[1:]
 

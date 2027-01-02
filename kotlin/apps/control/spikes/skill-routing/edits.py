@@ -24,6 +24,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import cases
 import sessions
 
 CLASSES = ("kotlinpoet/build/classes/kotlin/jvm/main", "kotlinpoet/build/classes/kotlin/jvm/test")
@@ -38,7 +39,7 @@ Method = tuple[str, str, str]
 
 def methods(project: Path) -> dict[Method, str]:
     """The code of each method of the module, by class, declaration and descriptor."""
-    files = [str(path) for root in CLASSES for path in sorted((project / root).rglob("*.class"))]
+    files = cases.class_files(project, CLASSES)
     found: dict[Method, str] = {}
     text = subprocess.run(["javap", "-p", "-c", "-s", *files], capture_output=True, text=True, check=True).stdout
     for unit in re.split(r"(?=^Compiled from )", text, flags=re.M)[1:]:
@@ -49,6 +50,11 @@ def methods(project: Path) -> dict[Method, str]:
                 declaration, descriptor = (line.strip() for line in head.strip().splitlines()[-2:])
                 found[owner, declaration, descriptor.removeprefix("descriptor: ")] = body
     return found
+
+
+def called(declaration: str) -> str:
+    """The name of a declared method."""
+    return declaration.partition("(")[0].rpartition(" ")[2]
 
 
 def targets(owner: str, body: str) -> list[Method]:
@@ -123,11 +129,14 @@ def grade(task: Method, before: dict, project: Path) -> dict:
     after, new = methods(project), renamed(name)
     declares = re.compile(rf"\b({name}|{new})(\$default)?\(")
     missed = wrong = other = 0
+    if (owner, new, descriptor) not in {(key[0], called(key[1]), key[2]) for key in after}:
+        other += 1
     for key in before.keys() | after.keys():
         # The selected function and its bridges: @JvmStatic makes one in the outer class, and a supertype one with
         # another return type. Another overload can call the selected one, so its body stays in the grade.
         own = key[0] in (owner, owner.removesuffix("$Companion")) and declares.search(key[1])
         if own and key[2].partition(")")[0] == descriptor.partition(")")[0]:
+            other += key not in after
             continue
         old_calls, new_calls = (targets(key[0], side.get(key, "")) for side in (before, after))
         if len(old_calls) != len(new_calls):
