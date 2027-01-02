@@ -9,13 +9,10 @@ import io.github.amichne.kast.coordinator.ide.HostedPresemanticRecovery
 import io.github.amichne.kast.coordinator.ide.ObservedHost
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.GradleImportRejection
-import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
-import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -69,37 +66,6 @@ internal sealed interface WorkspaceDemandFailure {
 
     data class Operation(val id: WorkspacePreparationId, val root: CanonicalRoot, val cause: WorkspaceDemandCause) :
         WorkspaceDemandFailure
-}
-
-@Serializable
-sealed interface WorkspaceDemandCause {
-    @Serializable
-    @SerialName("preparation")
-    data class Preparation(
-        val failure: WorkspacePreparationFailure,
-        /** What the Host last waited for when the time of the preparation ended. */
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val waitingFor: WorkspaceInspectionReadinessReason? = null,
-    ) : WorkspaceDemandCause
-
-    @Serializable
-    @SerialName("lifecycle")
-    data class Lifecycle(
-        val reason: IdeLifecycleFailure,
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val gradleJvm: GradleJvmRejection? = null,
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val gradleImport: GradleImportRejection? = null,
-        /** What the preparation last waited for. */
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val waitingFor: WorkspaceInspectionReadinessReason? = null,
-    ) : WorkspaceDemandCause
-
-    @Serializable @SerialName("host_changed") data object HostChanged : WorkspaceDemandCause
-
-    @Serializable
-    @SerialName("host_incarnation")
-    data class HostIncarnation(val reason: HostIncarnationFailure) : WorkspaceDemandCause
 }
 
 /** [confirmReady] inspects the current Host for this exact retained target. It sends no semantic operation. */
