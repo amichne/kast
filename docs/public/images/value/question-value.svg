@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="168" viewBox="-24 -20 528 168" role="img" aria-labelledby="t">
+<title id="t">A value moves through three places to a fourth.</title>
+<style>
+  .paper { fill: #FEFEFC; stroke: #14161A; stroke-width: 3; }
+  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
+  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
+  .edge { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<rect class="paper" x="-22" y="-18" width="524" height="164" rx="10"/>
+<circle cx="50" cy="34" r="17" class="node"/>
+<path d="M70 42Q103.2 49.4 134 62M122.2 48.4L134 62L116.5 66.4" class="edge"/>
+<circle cx="158" cy="70" r="17" class="node"/>
+<path d="M180 70Q218.0 67.0 256 70M240.7 60.6L256 70L240.7 79.4" class="edge"/>
+<circle cx="280" cy="70" r="17" class="node"/>
+<path d="M300 62Q336.3 45.0 376 34M358.3 30.5L376 34L364.9 48.1" class="edge"/>
+<circle cx="400" cy="26" r="17" class="answer"/>
+</svg>

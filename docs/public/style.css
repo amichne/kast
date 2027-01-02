@@ -58,11 +58,6 @@
 #content img {
   width: 100%;
   margin-block: 1.25rem;
-  color-scheme: light;
-}
-
-html.dark #content img {
-  color-scheme: dark;
 }
 
 /* Keep short flags together. Long paths can still break inside a token. */

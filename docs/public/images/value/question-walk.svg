@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="168" viewBox="-24 -20 528 168" role="img" aria-labelledby="t">
+<title id="t">Three functions in a row lead to the one you ask about.</title>
+<style>
+  .paper { fill: #FEFEFC; stroke: #14161A; stroke-width: 3; }
+  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
+  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
+  .edge { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<rect class="paper" x="-22" y="-18" width="524" height="164" rx="10"/>
+<circle cx="40" cy="64" r="17" class="node"/>
+<path d="M62 64Q106.0 60.5 150 64M134.7 54.6L150 64L134.7 73.4" class="edge"/>
+<circle cx="174" cy="64" r="17" class="node"/>
+<path d="M196 64Q240.0 60.5 284 64M268.7 54.6L284 64L268.7 73.4" class="edge"/>
+<circle cx="308" cy="64" r="17" class="node"/>
+<path d="M330 64Q370.0 60.8 410 64M394.7 54.6L410 64L394.7 73.4" class="edge"/>
+<circle cx="440" cy="64" r="24" class="answer"/>
+</svg>

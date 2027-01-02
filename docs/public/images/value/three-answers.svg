@@ -2,54 +2,31 @@
 <title id="t">Check completeness before claiming absence</title>
 <desc id="d">A complete answer lists every result in scope, even when the set is empty. An incomplete answer leaves room for more results.</desc>
 <style>
-  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .card { fill: #FFFFFF; stroke: #E4E4DF; }
-  .mut { fill: #575D68; }
-  .acc { fill: #3154C7; }
-  .acc-s { stroke: #3154C7; }
-  .acc-soft { fill: #EEF2FF; }
-  .warn { fill: #B45309; }
-  .warn-s { stroke: #B45309; }
-  .warn-soft { fill: #FDF3E7; }
-  .bad { fill: #B91C1C; }
-  .bad-soft { fill: #FDECEC; }
-  .tick { stroke: #FFFFFF; }
-  .line-s { stroke: #9C9E96; }
-  .panel { fill: #F6F6F3; }
-  @media (prefers-color-scheme: dark) {
-    text { fill: #ECECE8; }
-    .card { fill: #1F201E; stroke: #34352F; }
-    .mut { fill: #A3A59C; }
-    .acc { fill: #8FA7FF; }
-    .acc-s { stroke: #8FA7FF; }
-    .acc-soft { fill: #232A45; }
-    .warn { fill: #F0A35E; }
-    .warn-s { stroke: #F0A35E; }
-    .warn-soft { fill: #3A2A1A; }
-    .bad { fill: #F87171; }
-    .bad-soft { fill: #3D1F1F; }
-    .tick { stroke: #171816; }
-    .line-s { stroke: #6B6D66; }
-    .panel { fill: #262724; }
-  }
+  text { font-family: Archivo, ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #14161A; }
+  .pen { font-family: "Roboto Slab", Rockwell, "Rockwell Nova", Georgia, serif; }
+  .card { fill: #FEFEFC; stroke: #14161A; stroke-width: 2; }
+  .ok { fill: #0B7A34; }
+  .green { fill: #D6FCDC; }
+  .yellow { fill: #FFF1A8; }
+  .ok-s { fill: none; stroke: #0B7A34; stroke-linecap: round; stroke-linejoin: round; }
 </style>
-<rect class="card" x="0.5" y="0.5" width="503" height="163" rx="14"/>
-<rect x="16" y="16" width="144" height="80" rx="9" class="acc-soft"/>
-<rect x="180" y="16" width="144" height="80" rx="9" class="acc-soft"/>
-<rect x="344" y="16" width="144" height="80" rx="9" class="warn-soft"/>
-<rect x="344" y="16" width="144" height="80" rx="9" class="warn-s" stroke-dasharray="5 5" fill="none"/><circle cx="139" cy="36" r="8" class="acc"/><path d="M135 36 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="303" cy="36" r="8" class="acc"/><path d="M299 36 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="252" y="67" font-size="32" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">∅</text>
-<text x="453" y="66" font-size="28" text-anchor="middle" class="warn" font-weight="600" xml:space="preserve" style="white-space:pre">?</text>
-<text x="88" y="121" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Complete</text>
-<text x="252" y="121" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Complete</text>
-<text x="416" y="121" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Incomplete</text>
-<text x="88" y="144" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Exactly these</text>
-<text x="252" y="144" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">None in scope</text>
-<text x="416" y="144" font-size="15" text-anchor="middle" class="warn" font-weight="600" xml:space="preserve" style="white-space:pre">At least these</text>
-<circle cx="58" cy="43" r="7" class="acc"/><circle cx="70" cy="69" r="7" class="acc"/>
-<circle cx="86" cy="43" r="7" class="acc"/><circle cx="98" cy="69" r="7" class="acc"/>
-<circle cx="366" cy="43" r="7" class="acc"/><circle cx="378" cy="69" r="7" class="acc"/>
-<circle cx="394" cy="43" r="7" class="acc"/><circle cx="406" cy="69" r="7" class="acc"/>
+<rect class="card" x="1" y="1" width="502" height="162" rx="10"/>
+<path d="M20.5 20.5Q25.0 16.0 32.0 16.2Q39.0 16.3 46.0 16.5Q53.0 16.6 60.0 16.5Q67.0 16.4 74.0 16.2Q81.0 15.9 88.0 15.6Q95.0 15.3 102.0 15.2Q109.0 15.1 116.0 15.3Q123.0 15.5 130.0 15.7Q137.0 15.9 144.0 15.9Q151.0 16.0 155.5 20.5Q160.0 25.0 160.2 32.8Q160.5 40.5 160.7 48.3Q161.0 56.0 160.8 63.8Q160.6 71.5 160.3 79.3Q160.0 87.0 155.5 91.5Q151.0 96.0 144.0 95.8Q137.0 95.7 130.0 95.6Q123.0 95.6 116.0 95.8Q109.0 96.0 102.0 96.3Q95.0 96.6 88.0 96.8Q81.0 97.0 74.0 96.9Q67.0 96.8 60.0 96.5Q53.0 96.3 46.0 96.1Q39.0 95.9 32.0 96.0Q25.0 96.0 20.5 91.5Q16.0 87.0 15.8 79.3Q15.6 71.5 15.8 63.8Q16.1 56.0 16.3 48.3Q16.5 40.5 16.3 32.8Q16.0 25.0 20.5 20.5Z" class="green" stroke="#14161A" stroke-width="2"/>
+<path d="M184.5 20.5Q189.0 16.0 196.0 16.0Q203.0 16.1 210.0 15.9Q217.0 15.7 224.0 15.4Q231.0 15.2 238.0 15.1Q245.0 15.0 252.0 15.2Q259.0 15.4 266.0 15.7Q273.0 16.0 280.0 16.2Q287.0 16.4 294.0 16.4Q301.0 16.3 308.0 16.2Q315.0 16.0 319.5 20.5Q324.0 25.0 324.2 32.8Q324.5 40.5 324.2 48.3Q324.0 56.0 323.7 63.8Q323.5 71.5 323.8 79.3Q324.0 87.0 319.5 91.5Q315.0 96.0 308.0 96.1Q301.0 96.1 294.0 96.3Q287.0 96.6 280.0 96.7Q273.0 96.9 266.0 96.8Q259.0 96.7 252.0 96.4Q245.0 96.1 238.0 95.8Q231.0 95.5 224.0 95.5Q217.0 95.4 210.0 95.5Q203.0 95.7 196.0 95.8Q189.0 96.0 184.5 91.5Q180.0 87.0 180.3 79.3Q180.6 71.5 180.8 63.8Q181.0 56.0 180.7 48.3Q180.4 40.5 180.2 32.8Q180.0 25.0 184.5 20.5Z" class="green" stroke="#14161A" stroke-width="2"/>
+<path d="M348.5 20.5Q353.0 16.0 360.0 15.8Q367.0 15.7 374.0 15.6Q381.0 15.5 388.0 15.6Q395.0 15.8 402.0 16.1Q409.0 16.4 416.0 16.6Q423.0 16.9 430.0 16.9Q437.0 16.9 444.0 16.6Q451.0 16.4 458.0 16.2Q465.0 16.0 472.0 16.0Q479.0 16.0 483.5 20.5Q488.0 25.0 487.7 32.8Q487.4 40.5 487.2 48.3Q487.0 56.0 487.3 63.8Q487.6 71.5 487.8 79.3Q488.0 87.0 483.5 91.5Q479.0 96.0 472.0 96.1Q465.0 96.3 458.0 96.3Q451.0 96.2 444.0 96.0Q437.0 95.8 430.0 95.5Q423.0 95.2 416.0 95.1Q409.0 95.0 402.0 95.2Q395.0 95.3 388.0 95.6Q381.0 95.9 374.0 96.0Q367.0 96.2 360.0 96.1Q353.0 96.0 348.5 91.5Q344.0 87.0 344.1 79.3Q344.3 71.5 343.9 63.8Q343.6 56.0 343.5 48.3Q343.4 40.5 343.7 32.8Q344.0 25.0 348.5 20.5Z" class="yellow" stroke="#14161A" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="252" y="67" font-size="32" text-anchor="middle" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">∅</text>
+<g transform="translate(33 107) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="56" y="121" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Complete</text>
+<g transform="translate(197 107) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="220" y="121" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Complete</text>
+<g transform="translate(356 107) scale(.18)"><path d="M50 3C80 1 98 22 97 51C96 80 76 98 48 97C20 96 2 77 3 48C4 22 23 4 50 3Z" fill="#FFE03D" stroke="#14161A" stroke-width="6"/><path d="M33 37C34 18 68 16 68 38C68 53 50 52 50 66M50 81L50 82" fill="none" stroke="#14161A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="379" y="121" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Incomplete</text>
+<text x="88" y="145" font-size="16" text-anchor="middle" class="pen ok" font-weight="700" xml:space="preserve" style="white-space:pre">Exactly these</text>
+<text x="252" y="145" font-size="16" text-anchor="middle" class="pen ok" font-weight="700" xml:space="preserve" style="white-space:pre">None in scope</text>
+<text x="416" y="145" font-size="16" text-anchor="middle" class="pen" font-weight="700" xml:space="preserve" style="white-space:pre">At least these</text>
+<circle cx="68" cy="43" r="7" class="ok"/><circle cx="80" cy="69" r="7" class="ok"/>
+<circle cx="96" cy="43" r="7" class="ok"/><circle cx="108" cy="69" r="7" class="ok"/>
+<circle cx="372" cy="43" r="7" class="ok"/><circle cx="384" cy="69" r="7" class="ok"/>
+<circle cx="400" cy="43" r="7" class="ok"/><circle cx="412" cy="69" r="7" class="ok"/>
+<text x="452" y="67" font-size="30" text-anchor="middle" class="pen" font-weight="700" xml:space="preserve" style="white-space:pre">?</text>
 </svg>

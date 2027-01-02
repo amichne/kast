@@ -111,7 +111,9 @@ class PublicationConcurrencyTest(unittest.TestCase):
             ("old pointer\n", catalog.CommitResult.COMMITTED),
         ):
             with self.subTest(pointer=existing):
-                snapshot = catalog.Snapshot("a" * 40, "b" * 40, document, False, existing)
+                snapshot = catalog.Snapshot(
+                    "a" * 40, "b" * 40, document, False, existing, catalog.selectable(entry(3))
+                )
                 writes: list[catalog.Catalog] = []
 
                 def commit(
@@ -138,6 +140,42 @@ class PublicationConcurrencyTest(unittest.TestCase):
                     ),
                 )
                 self.assertEqual([] if existing == pointer else [document], writes)
+
+    def test_a_late_build_outside_the_window_still_becomes_selectable(self) -> None:
+        document = catalog.Catalog(2, tuple(entry(number) for number in range(6, 1, -1)))
+        late = entry(1)
+        for saved, expected, writes in (
+            (None, catalog.CommitResult.COMMITTED, 1),
+            (catalog.selectable(late), catalog.CommitResult.UNCHANGED, 0),
+            (catalog.selectable(entry(2)), catalog.Failure.IDENTITY_CONFLICT, 0),
+        ):
+            with self.subTest(saved=saved):
+                snapshot = catalog.Snapshot(
+                    "a" * 40, "b" * 40, document, False, catalog.latest_pointer(document), saved
+                )
+                written: list[catalog.Catalog] = []
+
+                def commit(
+                    before: catalog.Snapshot,
+                    after: catalog.Catalog,
+                    latest: str,
+                    *,
+                    recorded: list[catalog.Catalog] = written,
+                ) -> catalog.CommitResult:
+                    recorded.append(after)
+                    return catalog.CommitResult.COMMITTED
+
+                self.assertEqual(
+                    expected,
+                    catalog.publish(
+                        late,
+                        lambda snapshot=snapshot: snapshot,
+                        lambda listed: listed,
+                        lambda revisions: tuple(sorted(revisions, reverse=True)),
+                        commit,
+                    ),
+                )
+                self.assertEqual([document] * writes, written)
 
     def test_contended_write_recomputes_from_newly_admitted_catalog(self) -> None:
         initial = catalog.Catalog(2, (entry(3),))
