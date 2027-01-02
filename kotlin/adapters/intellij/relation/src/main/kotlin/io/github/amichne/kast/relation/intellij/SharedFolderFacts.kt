@@ -8,24 +8,23 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.search.FileTypeIndex
+import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.GlobalSearchScopesCore
 import com.intellij.psi.search.PsiSearchHelper
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.CommonProcessors
 import java.nio.file.Path
-import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
 import org.jetbrains.kotlin.psi.KtFile
 
 /** What the rows of a read are. */
-internal enum class SubjectRows(val hasOwnSyntax: Boolean, val areDeclarations: Boolean) {
+internal sealed interface SubjectRows {
     /** Declarations that override or implement the subject, which a parameter type can decide without a use. */
-    DEFINITIONS(hasOwnSyntax = false, areDeclarations = true),
-    NAMED_USES(hasOwnSyntax = false, areDeclarations = false),
+    data object Definitions : SubjectRows
 
-    /** Uses that Kotlin can also write without the name of the subject, as an operator. */
-    NAMED_USES_OR_SYNTAX(hasOwnSyntax = true, areDeclarations = false),
+    /** Uses by name, and those that Kotlin writes without the name in one of [syntax], such as an operator. */
+    data class Uses(val syntax: List<ConventionSiteSyntax>) : SubjectRows
 }
 
 /**
@@ -59,9 +58,7 @@ internal class SharedFolderFacts(
         return when {
             others.isEmpty() -> emptySet()
             reader == null || !reader.contains(declared) -> names
-            names.any { readings.hasChoice(it) } &&
-                (rows.areDeclarations && names.any(readings::hasVaryingOverload) || missesUse(readings, folder)) ->
-                names
+            names.any { readings.hasChoice(it) } && missesRow(readings, folder) -> names
             else ->
                 names.filterTo(linkedSetOf()) { name ->
                     others.any { readings.hasOwnRival(Views(own = reader, other = it), name, subject) }
@@ -69,27 +66,42 @@ internal class SharedFolderFacts(
         }
     }
 
-    private fun missesUse(readings: SourceReadings, folder: VirtualFile): Boolean =
-        filesWithUse(folder).any { file ->
+    private fun missesRow(readings: SourceReadings, folder: VirtualFile): Boolean {
+        val scope = GlobalSearchScopesCore.directoryScope(project, folder, true)
+        return when (rows) {
+            SubjectRows.Definitions ->
+                names.any(readings::hasVaryingOverload) || namedUses(scope).any { readings.missesUse(it, subject) }
+            is SubjectRows.Uses ->
+                (namedUses(scope) + unnamedUses(rows.syntax, scope)).any { readings.missesUse(it, subject) }
+        }
+    }
+
+    private fun namedUses(scope: GlobalSearchScope): Sequence<PsiReference> =
+        filesWithName(scope).asSequence().flatMap { file ->
             val written = file.writtenNames()
             PsiTreeUtil.collectElements(file) { true }
-                .any { element ->
-                    element.references.any { it.canName(written) && readings.missesUse(it, subject) }
-                }
+                .asSequence()
+                .flatMap { it.references.asSequence() }
+                .filter { it.isWrittenAs(written) }
         }
 
-    private fun filesWithUse(folder: VirtualFile): Set<PsiFile> {
-        val scope = GlobalSearchScopesCore.directoryScope(project, folder, true)
+    private fun filesWithName(scope: GlobalSearchScope): Set<PsiFile> {
         val files = linkedSetOf<PsiFile>()
         // The search ends when the processor gives false, and a file can have more than one of the names.
         val addEach = CommonProcessors.CollectProcessor(files)
         for (name in names) PsiSearchHelper.getInstance(project).processAllFilesWithWord(name, scope, addEach, true)
-        if (rows.hasOwnSyntax)
-            FileTypeIndex.getFiles(KotlinFileType.INSTANCE, scope).mapNotNullTo(files) {
-                PsiManager.getInstance(project).findFile(it)
-            }
         return files
     }
+
+    private fun unnamedUses(syntax: List<ConventionSiteSyntax>, scope: GlobalSearchScope): Sequence<PsiReference> =
+        syntax.asSequence().flatMap { each ->
+            FileTypeIndex.getFiles(each.fileType, scope)
+                .asSequence()
+                .mapNotNull { PsiManager.getInstance(project).findFile(it) }
+                .filter { each.isSpelledIn(it.viewProvider.contents) }
+                .flatMap { PsiTreeUtil.collectElements(it, each::admits).asSequence() }
+                .flatMap { each.references(it) }
+        }
 
     /** [names], and each other name that an import of this file gives to one of them. */
     private fun PsiFile.writtenNames(): Set<String> =
@@ -100,10 +112,10 @@ internal class SharedFolderFacts(
                 .filter { it.importedFqName?.shortName()?.asString() in names }
                 .mapNotNull { it.aliasName }
 
-    private fun PsiReference.canName(written: Set<String>): Boolean =
+    private fun PsiReference.isWrittenAs(written: Set<String>): Boolean =
         when (this) {
-            is KtSimpleNameReference -> rows.hasOwnSyntax || expression.getReferencedName() in written
-            is KtReference -> rows.hasOwnSyntax
+            is KtSimpleNameReference -> expression.getReferencedName() in written
+            is KtReference -> false
             else -> canonicalText.substringAfterLast('.') in written
         }
 }

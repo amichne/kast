@@ -139,7 +139,7 @@ private sealed interface UnreadRows {
                         declaration.namesWithSubtypes(observation)
                     else declaration.usedNames()
                 }
-            return Possible(names, UnreadSourceEvidence.Names(names), SubjectRows.DEFINITIONS)
+            return Possible(names, UnreadSourceEvidence.Names(names), SubjectRows.Definitions)
         }
 
         private fun uses(
@@ -147,20 +147,15 @@ private sealed interface UnreadRows {
             observation: IntellijReadObservation,
         ): Possible {
             val names = plan.names(observation) { it.usedNames() }
-            val syntax = plan.kotlinCallSyntax()
+            val syntax = plan.kotlinSyntax()
             return Possible(
                 names = names,
-                rows =
-                    when (syntax) {
-                        KotlinCallSyntax.None -> SubjectRows.NAMED_USES
-                        KotlinCallSyntax.Anywhere,
-                        is KotlinCallSyntax.Spelled -> SubjectRows.NAMED_USES_OR_SYNTAX
-                    },
+                rows = SubjectRows.Uses(syntax),
                 evidence =
                     UnreadSourceEvidence.NamesOrSyntax(
                         names = names,
                         methods = plan.names(observation) { it.methodNames() },
-                        kotlin = syntax,
+                        kotlin = syntax.inText(),
                         propertyByName = plan.subject.isPropertyByName(),
                     ),
             )
@@ -174,17 +169,18 @@ private fun IntellijRelationPlan.names(
     names: (PsiNamedElement) -> Set<String>,
 ): Set<String> = (listOf(subject) + SubjectCounterparts.of(this, observation).searched).flatMapTo(linkedSetOf(), names)
 
-private fun IntellijRelationPlan.References.kotlinCallSyntax(): KotlinCallSyntax {
-    val syntax =
-        (listOfNotNull(conventionSyntax) + ConventionSiteSyntax.unreported(subject)).filter {
-            it.fileType == KotlinFileType.INSTANCE
-        }
-    return when {
-        syntax.isEmpty() -> KotlinCallSyntax.None
-        syntax.any { it.spellings.isEmpty() } -> KotlinCallSyntax.Anywhere
-        else -> KotlinCallSyntax.Spelled(syntax.flatMapTo(linkedSetOf(), ConventionSiteSyntax::spellings))
+/** The syntax of Kotlin that can call the subject without its name. */
+private fun IntellijRelationPlan.References.kotlinSyntax(): List<ConventionSiteSyntax> =
+    (listOfNotNull(conventionSyntax) + ConventionSiteSyntax.unreported(subject)).filter {
+        it.fileType == KotlinFileType.INSTANCE
     }
-}
+
+private fun List<ConventionSiteSyntax>.inText(): KotlinCallSyntax =
+    when {
+        isEmpty() -> KotlinCallSyntax.None
+        any { it.spellings.isEmpty() } -> KotlinCallSyntax.Anywhere
+        else -> KotlinCallSyntax.Spelled(flatMapTo(linkedSetOf(), ConventionSiteSyntax::spellings))
+    }
 
 /** Another file can name neither a local declaration nor a member of a local class or an anonymous object. */
 private fun PsiNamedElement.isLocal(): Boolean = this is KtDeclaration && KtPsiUtil.isLocal(this)

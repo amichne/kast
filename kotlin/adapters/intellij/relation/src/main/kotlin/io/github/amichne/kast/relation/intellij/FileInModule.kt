@@ -8,9 +8,10 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.openapi.module.Module
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiReference
-import com.intellij.psi.util.PsiTreeUtil
+import org.jetbrains.kotlin.analysis.api.analyze
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaDanglingFileResolutionMode
 import org.jetbrains.kotlin.analysis.api.projectStructure.contextModule
 import org.jetbrains.kotlin.analysis.api.session.analyzeCopy
@@ -44,13 +45,31 @@ internal class FileInModule(private val file: KtFile, module: Module) {
                 }
         }
 
-    private fun PsiReference.inCopy(): PsiReference? =
-        element.at(copy)?.references?.singleOrNull {
-            it.javaClass == javaClass && it.rangeInElement == rangeInElement
-        }
+    private fun PsiReference.inCopy(): PsiReference? {
+        val own = element.uses()
+        val same = element.at(copy)?.uses().orEmpty()
+        // One place can have two equal references, such as the name in `count += 1`, which reads it and writes it.
+        return same.getOrNull(own.indexOfFirst { it === this }).takeIf { own.size == same.size }
+            ?: same.singleEqual(this)
+    }
 
+    /** IntelliJ has no reference for each call that Kotlin writes without a name, such as one of `equals` in `when`. */
+    private fun PsiElement.uses(): List<PsiReference> = references.toList().ifEmpty { conventionReferences() }
+
+    private fun List<PsiReference>.singleEqual(reference: PsiReference): PsiReference? = singleOrNull {
+        it.javaClass == reference.javaClass && it.rangeInElement == reference.rangeInElement
+    }
+
+    /** The same element of [other], which has the same text. Its place is exact also for an element without text. */
     private fun PsiElement.at(other: KtFile): PsiElement? =
-        PsiTreeUtil.findElementOfClassAtRange(other, textRange.startOffset, textRange.endOffset, javaClass)
+        generateSequence(this) { it.parent }
+            .takeWhile { it !is PsiFile }
+            .map { element -> generateSequence(element.prevSibling) { it.prevSibling }.count() }
+            .toList()
+            .foldRight<Int, PsiElement?>(other) { place, parent ->
+                generateSequence(parent?.firstChild) { it.nextSibling }.elementAtOrNull(place)
+            }
+            ?.takeIf { it.javaClass == javaClass && it.textRange == textRange }
 }
 
 internal sealed interface TargetsInModule {
@@ -64,6 +83,8 @@ internal sealed interface TargetsInModule {
 /** The declarations that this reference names where it is. A view of Kotlin for Java stands for its declaration. */
 internal fun PsiReference.targets(): List<PsiElement> =
     when (this) {
+        is WhenEqualityReference,
+        is CollectionLiteralReference -> analyze(element) { conventionSymbols(this@targets).mapNotNull { it.psi } }
         is PsiPolyVariantReference -> multiResolve(false).mapNotNull { it.element }
         else -> listOfNotNull(resolve())
     }.map { (it as? KtLightElement<*, *>)?.kotlinOrigin ?: it }

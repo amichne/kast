@@ -26,7 +26,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /** The modules `first` and `second` compile one folder, and each one has its own dependent. */
@@ -79,14 +78,18 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val folder = fixture.callerFile.parent
         val missed = runReadAction {
             listOf("First", "Second", "AfterFirst").associateWith { name ->
-                SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"), SubjectRows.NAMED_USES)
+                SharedFolderFacts(
+                        declaration(folderOf(name), "in$name"),
+                        setOf("in$name"),
+                        SubjectRows.Uses(emptyList()),
+                    )
                     .openNames(folder.toNioPath())
             }
         }
         assertEquals(1, listOf("First", "Second").count { missed.getValue(it) == setOf("in$it") })
         assertEquals(emptySet<String>(), missed.getValue("AfterFirst"))
         val declared = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"), SubjectRows.NAMED_USES)
+            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"), SubjectRows.Uses(emptyList()))
                 .openNames(folder.toNioPath())
         }
         assertEquals(emptySet<String>(), declared)
@@ -99,7 +102,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
     fun testASharedFolderCanMissADeclarationThatOnlyItsReadingModuleOverloads() {
         val fixture = sharedFolderFixture()
         val missed = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"), SubjectRows.NAMED_USES)
+            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"), SubjectRows.Uses(emptyList()))
                 .openNames(fixture.callerFile.parent.toNioPath())
         }
         assertEquals(setOf("choose"), missed)
@@ -153,6 +156,16 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(1, fixture.missed("div"))
     }
 
+    /**
+     * IntelliJ has no reference for the call of `equals` in `when`. `Weighed` is another class in each module, so the
+     * call is one of two functions. The third one is the same in each module.
+     */
+    fun testAWhenCanCallTheEqualsOfAnotherClassInEachModule() {
+        val fixture = sharedFolderFixture()
+        assertEquals(1, fixture.missed("equals"))
+        assertTrue(fixture.shared(RelationMeaning.References, "equals", 2) is RelationCompilation.Complete)
+    }
+
     /** `Amount` is another type in each module, so `OwnChosen` overrides another declaration there. */
     fun testAnOverrideCanBeOfAnotherDeclarationInEachModule() {
         val fixture = sharedFolderFixture()
@@ -170,7 +183,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
                 SharedFolderFacts(
                         declaration(fixture.callerFile, "calledFromJava", place),
                         setOf("marked", "calledFromJava"),
-                        SubjectRows.NAMED_USES,
+                        SubjectRows.Uses(emptyList()),
                     )
                     .openNames(fixture.callerFile.parent.toNioPath())
             }
@@ -198,7 +211,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath("${name.lowercase()}/$name.kt"))
 
     private fun declaration(file: VirtualFile, name: String, place: Int = 0): PsiNamedElement =
-        PsiTreeUtil.collectElementsOfType(psiManager.findFile(file) as KtFile, KtNamedDeclaration::class.java)
+        PsiTreeUtil.collectElementsOfType(psiManager.findFile(file), KtNamedDeclaration::class.java)
             .filter { it.name == name }[place]
 
     private fun NativeReferenceFixture.shared(
@@ -367,6 +380,13 @@ private val SHARED =
     operator fun Summed.div(value: Any): Int = 1
     operator fun Summed.div(value: Marker): Int = 2
     fun addedCall(sum: Summed, value: twin.Value): Int = sum / value
+    enum class Counted(val start: Int) { ONE(1) }
+    fun counted(): Int { var count = Counted.ONE.start; count += 1; ++count; return count }
+    class Light { override fun equals(other: Any?): Boolean = true }
+    class Heavy { override fun equals(other: Any?): Boolean = false }
+    class Plain { override fun equals(other: Any?): Boolean = false }
+    fun weigh(value: Weighed, other: Any): Int = when (value) { other -> 1; else -> 2 }
+    fun weighPlain(value: Plain, other: Any): Int = when (value) { other -> 1; else -> 2 }
     fun marked(value: Any): Int = 1
     fun marked(value: Marker): Int = 2
     fun markedCall(value: twin.Value): Int = marked(value)
@@ -425,6 +445,7 @@ private fun ownOverload(name: String): String =
     fun paid(value: Money): Int = 2
     typealias Amount = ${if (name == "First") "String" else "Int"}
     typealias Named = twin.Above$name
+    typealias Weighed = ${if (name == "First") "Light" else "Heavy"}
     """
         .trimIndent()
 
