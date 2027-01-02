@@ -110,6 +110,11 @@ func (p *product) ask(_ context.Context, gradleHome string, arguments ...string)
 	case "vacate":
 		p.scopes = append(p.scopes, arguments[3])
 		return json.Marshal(wire.BaselineVacancy{SchemaVersion: 1, Users: some(p.users)})
+	case "occupants":
+		if arguments[2] != p.indexHome {
+			p.t.Errorf("the product was asked who uses %s", arguments[2])
+		}
+		return json.Marshal(wire.BaselineVacancy{SchemaVersion: 1, Users: some(p.users)})
 	case "retire":
 		p.retired = append(p.retired, arguments[1])
 		p.workspace.Prepared = false

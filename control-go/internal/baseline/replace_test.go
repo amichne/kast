@@ -417,6 +417,38 @@ func TestAnInterruptedReplacementIsFinishedFromEachStep(t *testing.T) {
 	}
 }
 
+// The journal does not stop an ordinary Gradle build, so one can have started since the interruption.
+func TestAnInterruptedReplacementWaitsForABuildOfAnotherProject(t *testing.T) {
+	for done := 0; ; done++ {
+		u, steps := underway(t)
+		if done == len(steps) {
+			return
+		}
+		for _, step := range steps[:done] {
+			if err := step.run(t.Context()); err != nil {
+				t.Fatalf("%s: %v", step.name, err)
+			}
+		}
+		u.reference = u.next
+		u.product.users = []wire.BaselineUser{wire.NewBaselineUser(wire.BaselineUserKindGradleDaemon, "/home/other", "process 42, busy")}
+		home, state := files(t, u.product.workspace.GradleHome), files(t, u.store.directory)
+		for _, mode := range []wire.BaselineMode{wire.BaselineModeAuto, wire.BaselineModeRequired, wire.BaselineModeOff} {
+			_, err := u.try(t.Context(), mode)
+			requireRefusal(t, err, wire.BaselineObservationInUse)
+			if !strings.Contains(err.Error(), "/home/other") {
+				t.Errorf("the refusal does not name the project: %v", err)
+			}
+		}
+		if !maps.Equal(home, files(t, u.product.workspace.GradleHome)) || !maps.Equal(state, files(t, u.store.directory)) {
+			t.Errorf("after %q a file moved while a build used the Gradle home", name(steps, done))
+		}
+		u.product.users = nil
+		u.must(t, wire.BaselineModeRequired)
+		u.requireFiles(t, changed())
+		u.requireSettled(t)
+	}
+}
+
 func name(steps []step, done int) string {
 	if done == 0 {
 		return "the journal"

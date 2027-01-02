@@ -111,6 +111,37 @@ class BaselineTenantsTest {
     }
 
     @Test
+    fun `an interrupted change waits for a busy daemon of each project and ends an idle one`() {
+        val store = store()
+        val own = workspace(store, "own")
+        val other = workspace(store, "other")
+        Files.createFile(other.workspace.resolve("settings.gradle.kts"))
+        GradleDaemonFixture(own.gradleHome).use { daemon ->
+            daemon.builds(other.workspace)
+            val busy =
+                BaselineUser(
+                    kind = BaselineUserKind.GRADLE_DAEMON,
+                    project = other.workspace.toString(),
+                    detail = "process ${daemon.pid}, busy",
+                )
+            assertEquals(named(busy), tenants(store, own).occupants())
+            assertTrue(daemon.alive)
+            daemon.finishes()
+            assertEquals(none, tenants(store, own).occupants())
+            assertFalse(daemon.alive)
+        }
+        val lock = Files.writeString(ideLock(other), ProcessHandle.current().pid().toString())
+        assertEquals(named(host(other, "PROFILE_LOCK_UNPROVEN")), tenants(store, own).occupants())
+        Files.delete(lock)
+        val lease = refined(ContainerQueryLease.acquire(own))
+        assertEquals(named(host(own, "BUSY")), tenants(store, own).occupants())
+        val elsewhere =
+            BaselineTenants(store, own.workspace, temporary.resolve("another-gradle-home")) { fail("no Host stops") }
+        assertEquals(none, elsewhere.occupants(), "its Host uses another Gradle home")
+        lease.close()
+    }
+
+    @Test
     fun `a daemon that takes the build of another project while the first one stops is kept and named`() {
         val store = store()
         val own = workspace(store, "own")
@@ -231,6 +262,7 @@ class BaselineTenantsTest {
                 receipt,
                 WorkspaceReclamation(own.workspace.toString(), proof, ReclamationCause.REPLACED),
             )
+            assertEquals(none, tenants(store, own).occupants(), "a removal in part does not hold the change")
             resume(store, own)
             assertFalse(Files.exists(own.directory))
             assertFalse(Files.exists(receipt))
