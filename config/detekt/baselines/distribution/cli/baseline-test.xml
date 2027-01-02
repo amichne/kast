@@ -158,13 +158,11 @@
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", containerRuntimeFixture(store))</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "donor", runtime)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$create(store, temporary, "other", runtime)</ID>
-    <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$exportWorkspaceIndex(store, donor.owned, output, scope) { Refinement.Refined(Unit) }</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(consumer, runtime, store.sharedGradleHome, artifact)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, file)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:WorkspaceIndexPreparedTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip)</ID>
     <ID>NamedArguments:WorkspaceIndexArtifactTest.kt:create(store, temporary, "donor", runtime)</ID>
-    <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$IndexExport( Path.of("index.zip"), IndexWorkspace.Current, json = false, scope = WorkspaceSeedScope.WORKSPACE, )</ID>
     <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest( IndexStorage(ContainerPlatform.LINUX_X64, "263.1", "a".repeat(64)), "/s", "/g", ContainerId.forWorkspace(root).text, LIFETIME, project = IndexProject(root.toString(), "c".repeat(64)), buildInputs = "d".repeat(64), )</ID>
     <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest( storage, "/s", "/g", ContainerId.forWorkspace(root).text, LIFETIME, project = project, )</ID>
     <ID>NamedArguments:WorkspaceIndexCommandTest.kt:WorkspaceIndexCommandTest$WorkspaceIndexManifest(storage, "/s", "/s/shared/gradle", "b".repeat(64), LIFETIME)</ID>
@@ -172,7 +170,6 @@
     <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, artifact)</ID>
     <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, stamped(table))</ID>
     <ID>NamedArguments:WorkspaceIndexLibraryStampTest.kt:WorkspaceIndexLibraryStampTest$importWorkspaceIndex(store, runtime, store.sharedGradleHome, twice)</ID>
-    <ID>NamedArguments:WorkspaceIndexProjectTest.kt:exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }</ID>
     <ID>NamedArguments:WorkspaceIndexRelocationTest.kt:PreparedBuild$creation(store, parent, name, null, WorkspaceDependencySharing.SHARED)</ID>
     <ID>NamedArguments:WorkspaceIndexRelocationTest.kt:PreparedBuild$importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip)</ID>
     <ID>NamedArguments:WorkspaceProgressStatusTest.kt:WorkspaceProgressStatusTest$ApplicationHostCompatibility("", "", "1.2.3", ApplicationHostedContract("", "", "", "", emptyList()))</ID>

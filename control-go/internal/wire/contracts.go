@@ -11,6 +11,7 @@ const (
 	InstallationManifestSchemaVersion  = 3
 	BaselineSchemaVersion              = 1
 	RuntimeContentTimeSeconds          = 946684800
+	LibraryContentTimeDigits           = 7
 )
 
 const (

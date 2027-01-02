@@ -151,6 +151,25 @@ func tree(t *testing.T, directory string) []string {
 	return lines
 }
 
+// settle gives each file beneath directory the time of its content.
+func settle(t *testing.T, directory string) {
+	t.Helper()
+	err := filepath.WalkDir(directory, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() {
+			return err
+		}
+		raw, err := os.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		modified := timeOf(sha256.Sum256(raw))
+		return os.Chtimes(name, modified, modified)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func rejected(t *testing.T, err error, want Failure) *Rejection {
 	t.Helper()
 	var rejection *Rejection
@@ -183,6 +202,9 @@ func TestARoundTripKeepsTheComponentAndNothingElse(t *testing.T) {
 		if extracted != summary || len(summary.Content) != 64 {
 			t.Errorf("%s: extracted %+v, packed %+v", selection.Root(), extracted, summary)
 		}
+		if selection.TimedByContent() {
+			settle(t, filepath.Join(home, selection.Root()))
+		}
 		want := slices.DeleteFunc(tree(t, filepath.Join(home, selection.Root())), func(line string) bool {
 			return slices.ContainsFunc(omitted[component], func(name string) bool { return strings.HasPrefix(line, name) })
 		})
@@ -214,15 +236,48 @@ func TestTheSameTreeGivesTheSameBytes(t *testing.T) {
 	if err := os.Chtimes(jar, stamp, stamp.Add(time.Millisecond)); err != nil {
 		t.Fatal(err)
 	}
-	touched, moved := packed(t, home, selected(t, Modules))
-	if bytes.Equal(first, touched) || moved != summary {
-		t.Error("a modification time must change the archive and not the content")
+	if touched, moved := packed(t, home, selected(t, Modules)); !bytes.Equal(first, touched) || moved != summary {
+		t.Error("another download of the same files gave another layer")
+	}
+	transform := filepath.Join(home, transforms, "k/transformed/a.jar")
+	before, same := packed(t, home, selected(t, Transforms))
+	if err := os.Chtimes(transform, stamp, stamp.Add(time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if after, moved := packed(t, home, selected(t, Transforms)); bytes.Equal(before, after) || moved != same {
+		t.Error("the time of a transform must change the archive and not the content")
 	}
 	if err := os.Chmod(jar, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if _, changed := packed(t, home, selected(t, Modules)); changed.Content == summary.Content {
 		t.Error("a mode must change the content")
+	}
+}
+
+// The IDE compares size and time. A later baseline can put other bytes of equal size at the same path, so they need
+// another time. The test of WorkspaceLibraryStamps has the same time for the same bytes.
+func TestALibraryHasTheTimeOfItsContent(t *testing.T) {
+	times := map[string]time.Time{}
+	for _, content := range []string{"abc", "abd"} {
+		home, staging := t.TempDir(), t.TempDir()
+		name := modules + "/files-2.1/org.a/a/1/c0/a-1.jar"
+		plant(t, home, name, content, 0o644, stamp)
+		raw, summary := packed(t, home, selected(t, Modules))
+		if _, err := Extract(t.Context(), bytes.NewReader(raw), staging, selected(t, Modules), summary.limits()); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(filepath.Join(staging, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		times[content] = info.ModTime()
+		if kept, err := os.Stat(filepath.Join(home, name)); err != nil || !kept.ModTime().Equal(stamp) {
+			t.Errorf("the producer's file changed: %v, %v", kept, err)
+		}
+	}
+	if want := time.Unix(946_684_800+195_527_019, 0); !times["abc"].Equal(want) || times["abd"].Equal(want) {
+		t.Errorf("times %v, want %v only for abc", times, want.UTC())
 	}
 }
 

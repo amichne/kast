@@ -60,6 +60,18 @@ func Select(component Component, gradleVersion string) (Selection, error) {
 	}
 }
 
+// TimedByContent tells whether the archive gives each file the time of its content. An import of the same build fills
+// these caches with the same files, so each publication then has the same layer. A transform has random names, and the
+// files of a JDK have their fixed time already.
+func (s Selection) TimedByContent() bool {
+	switch s.component {
+	case Distribution, Modules, GeneratedJars:
+		return true
+	case Transforms, Jdks, BuildCache:
+	}
+	return false
+}
+
 // Root is the slash path of the component, relative to the Gradle home.
 func (s Selection) Root() string { return s.root }
 

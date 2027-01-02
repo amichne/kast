@@ -49,3 +49,12 @@ data class GradleLibraryStampRestoration(
     /** No regular file at that path. Gradle can still create it. */
     val absent: Int,
 )
+
+/** What the export of a baseline did with each file record beneath the directories that it packs. */
+@Serializable
+data class GradleLibraryContentTimes(
+    /** The file matched its record, which now has the time that the bytes give. */
+    val settled: Int,
+    /** The file was absent or differed from its record. The record keeps its time, so IntelliJ sees the change. */
+    val stale: Int,
+)
