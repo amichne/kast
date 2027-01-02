@@ -112,6 +112,8 @@ internal class LibraryRefresh {
     /** The libraries whose entries this refresh knows to be current, and the change count that it saw before. */
     private class Listed(val libraries: LibraryFiles, val changes: Long)
 
+    private val names = LibraryNames()
+
     @Volatile private var listed = Listed(LibraryFiles.NONE, ChangedArchives.changes())
 
     fun refresh(libraries: LibraryFiles) {
@@ -127,6 +129,7 @@ internal class LibraryRefresh {
                 else -> ChangedArchives.listAgain(archive) { listAgain(root) }
             }
         }
+        names.load(libraries.archiveRoots)
         listed = Listed(libraries, changes)
     }
 
