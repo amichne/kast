@@ -72,6 +72,7 @@ type product struct {
 	homes map[string]string
 	// indexHome is the Gradle home that each index names, and the saved index is for it.
 	indexHome  string
+	obstacles  []wire.BaselineObstacle
 	modelReuse []wire.ManagedImportReuse
 }
 
@@ -145,7 +146,7 @@ func (p *product) ask(_ context.Context, gradleHome string, arguments ...string)
 	case "indexing":
 		scan := wire.BaselineScan{Providers: 1, Scanned: 9}
 		return json.Marshal(wire.BaselineIndexing{SchemaVersion: 1, Scans: 1, Library: scan, Jdk: scan,
-			ModelReuse: p.modelReuse, Uncompared: []string{".gradle", "__pycache__", "build"}})
+			Obstacles: p.obstacles, ModelReuse: p.modelReuse, Uncompared: []string{".gradle", "__pycache__", "build"}})
 	default:
 		return nil, errors.New("unexpected request " + arguments[0])
 	}

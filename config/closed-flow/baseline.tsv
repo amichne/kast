@@ -366,7 +366,6 @@ kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/U
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/UserStateInventory.kt	ASSUMES_TYPE	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexArchive.kt	ESCAPES_CLOSURE	3
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexImport.kt	DROPS_OUTCOME	1
-kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexLibraryStamps.kt	DISCARDS_REASON	2
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexLibraryStamps.kt	DROPS_OUTCOME	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexProject.kt	NESTED_IN_EXPRESSION	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceIndexProject.kt	DISCARDS_REASON	16

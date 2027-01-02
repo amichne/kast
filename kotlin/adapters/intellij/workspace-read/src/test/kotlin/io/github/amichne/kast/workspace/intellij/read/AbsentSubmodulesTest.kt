@@ -6,13 +6,19 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.GradleProjectIdentity
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 import java.nio.file.Files
 import java.nio.file.Path
 import org.jetbrains.plugins.gradle.model.DefaultExternalProject
@@ -158,6 +164,58 @@ class AbsentSubmodulesTest {
     }
 
     @Test
+    fun `an absent submodule with only tests leaves no read of production source open`(@TempDir dir: Path) {
+        val workspace = workspace(dir, "app/src/test/kotlin/shared", "tests", "lib")
+        val app = external(workspace, "app")
+        app.sourceSetModel.sourceSets =
+            mapOf(
+                "main" to sourceSet(workspace.resolve("app/src/main/kotlin")),
+                "test" to
+                    sourceSet(workspace.resolve("app/src/test/kotlin"), ExternalSystemSourceType.TEST, name = "test"),
+                "integration" to
+                    sourceSet(workspace.resolve("tests/kotlin"), ExternalSystemSourceType.TEST, name = "integration"),
+            )
+        val projects = gradleProjectIndex(root(workspace), listOf(app, external(workspace, "lib"))).selectedProjects()
+        val unread = UnreadSources(emptyList(), absentSubmodules = absentSubmodules(root(workspace), projects))
+        fun open(
+            kinds: SymbolSourceKindPolicy,
+            sourceSet: String? = null,
+            scope: SymbolSearchScope = workspaceScope(kinds),
+        ): List<String> {
+            val sets = sourceSet?.let { refined(SymbolDiscoverySourceSets.Exact.from(setOf(sourceSetName(it)))) }
+            val constraints = SymbolDiscoveryConstraints.None.copy(sourceSets = sets ?: SymbolDiscoverySourceSets.All)
+            return unread
+                .found(
+                    workspace = workspace,
+                    evidence = UnreadSourceEvidence.Names(setOf("cost")),
+                    constraints = constraints,
+                    scope = scope,
+                )
+                .map { workspace.relativize(it).toString() }
+        }
+        val all = SymbolSourceKindPolicy.PRODUCTION_AND_TEST
+        fun inSourceSet(name: String) =
+            SymbolSearchScope.SourceSet(
+                project = identity(projects.single { it.project === app }),
+                sourceSet = sourceSetName(name),
+                sourceKinds = all,
+                generatedSources = SymbolGeneratedSourcePolicy.EXCLUDE,
+            )
+
+        // The directory of `lib` is in its submodule, so its source sets are unknown.
+        assertEquals(listOf("lib"), open(SymbolSourceKindPolicy.PRODUCTION_ONLY))
+        assertEquals(
+            listOf("app/src/test/kotlin/shared", "lib", "tests"),
+            open(SymbolSourceKindPolicy.TEST_ONLY).sorted(),
+        )
+        assertEquals(3, open(all).size)
+        assertEquals(listOf("lib"), open(all, "main"))
+        assertEquals(listOf("app/src/test/kotlin/shared", "lib"), open(all, "test").sorted())
+        assertEquals(emptyList<String>(), open(all, scope = inSourceSet("main")))
+        assertEquals(listOf("tests"), open(all, scope = inSourceSet("integration")))
+    }
+
+    @Test
     fun `the captured scope of a build names its absent submodules`(@TempDir dir: Path) {
         val workspace = workspace(dir, "lib")
         val main = Files.createDirectories(workspace.resolve("app/src/main/kotlin"))
@@ -188,19 +246,31 @@ class AbsentSubmodulesTest {
         workspace: Path,
         evidence: UnreadSourceEvidence,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
+        scope: SymbolSearchScope = workspaceScope(SymbolSourceKindPolicy.PRODUCTION_AND_TEST),
     ): List<Path> =
-        sites(
-                workspace = root(workspace),
-                scope =
-                    SymbolSearchScope.Workspace(
-                        SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                        SymbolGeneratedSourcePolicy.EXCLUDE,
-                        SymbolLibraryPolicy.EXCLUDE,
-                    ),
-                constraints = constraints,
-                evidence = evidence,
+        sites(workspace = root(workspace), scope = scope, constraints = constraints, evidence = evidence).map {
+            it.file
+        }
+
+    private fun workspaceScope(kinds: SymbolSourceKindPolicy) =
+        SymbolSearchScope.Workspace(kinds, SymbolGeneratedSourcePolicy.EXCLUDE, SymbolLibraryPolicy.EXCLUDE)
+
+    private fun sourceSetName(name: String): WorkspaceSourceSetName = refined(WorkspaceSourceSetName.parse(name))
+
+    /** The identity that the model of a read gives [project]. */
+    private fun identity(project: CachedGradleProject): GradleProjectIdentity {
+        val code = Path.of(project.project.projectDir.path, "src/main/kotlin")
+        val compiled =
+            WorkspaceSearchScopeModel.compile(
+                root(project.build.path),
+                ImportedWorkspaceModelState.COMPLETE,
+                listOf(project.unreadDirectory("main", code, WorkspaceSourceRootKind.PRODUCTION)),
             )
-            .map { it.file }
+        return when (compiled) {
+            is WorkspaceSearchScopeModelCompilation.Compiled -> compiled.model.sourceRoots.single().project
+            is WorkspaceSearchScopeModelCompilation.Rejected -> error("Expected a model: ${compiled.failures}")
+        }
+    }
 
     private fun constraint(directory: String, containment: SymbolDiscoveryContainment) =
         SymbolDiscoveryConstraints.None.copy(
@@ -245,12 +315,13 @@ class AbsentSubmodulesTest {
     private fun sourceSet(
         directory: Path,
         type: ExternalSystemSourceType = ExternalSystemSourceType.SOURCE,
+        name: String = "main",
     ): DefaultExternalSourceSet {
         val directories = DefaultExternalSourceDirectorySet()
         directories.srcDirs = setOf(directory.toFile())
-        return DefaultExternalSourceSet().apply {
-            name = "main"
-            addSource(type, directories)
+        return DefaultExternalSourceSet().also { sourceSet ->
+            sourceSet.name = name
+            sourceSet.addSource(type, directories)
         }
     }
 

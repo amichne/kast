@@ -547,9 +547,43 @@ func TestProduceExportsTheGradleModelOnlyWhenThePolicyAsks(t *testing.T) {
 		}
 		_ = f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
 		position := slices.IndexFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") })
-		if position < 0 || strings.HasSuffix(ran[position], " --include-project") != wanted {
+		if position < 0 || strings.Contains(ran[position], " --include-project") != wanted {
 			t.Errorf("with the setting %v, produce ran %q", wanted, ran)
 		}
+		// The index must record the times that the layers give, and for the same directories.
+		var timed []string
+		for _, kind := range gradleComponents {
+			if selected, err := selection(kind, f.product.workspace.GradleVersion); err != nil {
+				t.Fatal(err)
+			} else if selected.TimedByContent() {
+				timed = append(timed, "--content-times "+selected.Root())
+			}
+		}
+		if position < 0 || len(timed) != 3 || !strings.HasSuffix(ran[position], " "+strings.Join(timed, " ")) {
+			t.Errorf("produce ran %q, want the directories %q", ran, timed)
+		}
+	}
+}
+
+func TestProduceRefusesAKotlinNativeBuildBeforeTheExport(t *testing.T) {
+	f := newFixture(t)
+	f.product.obstacles = []wire.BaselineObstacle{wire.BaselineObstacleKotlinNative}
+	var ran []string
+	ready(f, &ran)
+	run := f.effects.Run
+	f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+		if slices.Contains(command, "rev-parse") || slices.Contains(command, "get-url") {
+			fmt.Fprintln(out, "https://example.com/project")
+		}
+		return run(ctx, directory, variables, out, command...)
+	}
+	err := f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
+	var refused *Rejection
+	if !errors.As(err, &refused) || refused.Failure != SourceUnfit || !strings.Contains(refused.Detail, "Kotlin/Native") {
+		t.Errorf("a build with a native target gives %v", err)
+	}
+	if slices.ContainsFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") }) {
+		t.Errorf("produce exported the index of a build that it refuses: %q", ran)
 	}
 }
 

@@ -314,6 +314,14 @@ class GitTreeFile:
     type: str = "blob"
 
 
+def build_path(build: catalog.ProductBuild) -> str:
+    return f"builds/{build.mainRevision}.json"
+
+
+def build_file(build: catalog.ProductBuild) -> GitTreeFile:
+    return GitTreeFile(build_path(build), catalog.selectable(build))
+
+
 @dataclass(frozen=True, slots=True)
 class GitTreeRequest:
     base_tree: str
@@ -874,7 +882,14 @@ class RemotePublisher:
             pointer = file_text(pointer_document)
             if isinstance(pointer, catalog.Failure):
                 return pointer
-        return catalog.Snapshot(head, tree_sha, admitted, absent, pointer)
+        build_document = self.api("GET", f"contents/{build_path(self.incoming)}?ref={head}")
+        if build_document is ApiFailure.ABSENT:
+            selectable = None
+        else:
+            selectable = file_text(build_document)
+            if isinstance(selectable, catalog.Failure):
+                return selectable
+        return catalog.Snapshot(head, tree_sha, admitted, absent, pointer, selectable)
 
     def comparison(self, older: str, newer: str) -> str | catalog.Failure:
         # Status describes the whole comparison on every page. Avoid the first
@@ -969,6 +984,8 @@ class RemotePublisher:
                 (
                     GitTreeFile("builds.json", catalog.encode(document)),
                     GitTreeFile("latest.txt", pointer),
+                    # The catalog drops old builds. This file keeps each one selectable.
+                    build_file(self.incoming),
                 ),
             ),
         )

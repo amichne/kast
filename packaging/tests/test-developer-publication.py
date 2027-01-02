@@ -395,6 +395,12 @@ class DeveloperPublicationTest(unittest.TestCase):
             ),
             GhCall.api(
                 "GET",
+                f"contents/builds/{incoming.mainRevision}.json?ref={head}",
+                ApiError(),
+                status=404,
+            ),
+            GhCall.api(
+                "GET",
                 "git/ref/heads/main",
                 GitReference(GitTree(newer.mainRevision if delayed else MERGED)),
             ),
@@ -441,6 +447,7 @@ class DeveloperPublicationTest(unittest.TestCase):
                         (
                             publisher.GitTreeFile("builds.json", catalog.encode(merged)),
                             publisher.GitTreeFile("latest.txt", catalog.latest_pointer(merged)),
+                            publisher.build_file(incoming),
                         ),
                     ),
                 ),

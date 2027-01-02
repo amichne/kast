@@ -71,6 +71,9 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	if err := i.ready(ctx, workspace); err != nil {
 		return err
 	}
+	if err := i.portable(ctx, workspace); err != nil {
+		return err
+	}
 	// The files stay on the file system of the output, because the layout takes them by rename.
 	private, err := os.MkdirTemp(filepath.Dir(output), ".kast-baseline-")
 	if err != nil {
@@ -81,6 +84,15 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	export := []string{"index", "export", "--workspace", workspace.Root, "--output", index}
 	if workspace.Settings.GradleModel {
 		export = append(export, "--include-project")
+	}
+	for _, kind := range gradleComponents {
+		selected, err := selection(kind, workspace.GradleVersion)
+		if err != nil {
+			return reject(SourceUnfit, "Add a Gradle wrapper that names a release.", "%v", err)
+		}
+		if selected.TimedByContent() {
+			export = append(export, "--content-times", selected.Root())
+		}
 	}
 	if err := i.kast(ctx, i.effects.Log, export...); err != nil {
 		return err
@@ -154,6 +166,20 @@ func (i *invocation) ready(ctx context.Context, workspace wire.BaselineWorkspace
 			"`kast uses --name %s --file %s` gave no complete answer", wanted.Name, wanted.File)
 	}
 	return nil
+}
+
+// portable refuses a build that reads files which no component holds. Each consumer would index them again and could
+// not build offline.
+func (i *invocation) portable(ctx context.Context, workspace wire.BaselineWorkspace) error {
+	var indexing wire.BaselineIndexing
+	if err := i.ask(ctx, &indexing, "indexing", workspace.Root); err != nil {
+		return err
+	}
+	if len(indexing.Obstacles) == 0 {
+		return nil
+	}
+	found := obstacleText[indexing.Obstacles[0]]
+	return reject(SourceUnfit, found.next, "%s", found.cause)
 }
 
 // nameAbsentSubmodules logs each submodule that is not checked out. It does not stop, because a build can do without

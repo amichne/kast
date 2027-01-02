@@ -109,6 +109,7 @@ Builds run with the user's permissions and can use inherited credentials.
 It names every mismatch and never creates a workspace or grants trust.
 Export records the SHA-256 of each Gradle home archive whose file still matches its VFS record.
 Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
+The hidden `--content-times` of `index export` gives each record beneath a named Gradle home directory the time that the SHA-256 of its file gives. Only `baseline produce` uses it, because `archive.Pack` writes the same times. Equal files then have equal layers, and a library of equal size with other bytes still looks changed to the IDE.
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 `WorkspaceBaseline.kt` owns the manifest of a baseline and the one table that decides which components fit. It decides an index with `decideIndexImport`, as import does.
 `--internal-baseline` answers the Go Control only. Its `import keep` keeps an existing snapshot, and its `import replace` takes the shared slot of the Gradle home that the request names. `discard` names one too, because a checkout with another Gradle home can end a change. Both stop at the size that the manifest declares.

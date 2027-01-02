@@ -82,6 +82,8 @@ class Snapshot:
     catalog: Catalog
     absent: bool
     pointer: str | None = None
+    # The saved file of the incoming build, which stays when the catalog drops the build.
+    selectable: str | None = None
 
 
 def mapping(value: object) -> TypeGuard[dict[object, object]]:
@@ -194,6 +196,11 @@ def latest_pointer(catalog: Catalog) -> str:
     return f"{newest.releaseTag} {newest.version} {newest.buildRevision}\n"
 
 
+def selectable(build: ProductBuild) -> str:
+    """The installer reads this catalog of one build when `builds.json` no longer lists it."""
+    return encode(Catalog(SCHEMA, (build,)))
+
+
 type Read = Callable[[], Snapshot | Failure]
 type History = Callable[[tuple[str, ...]], tuple[str, ...] | Failure]
 type Retain = Callable[[Catalog], Catalog | Failure]
@@ -212,6 +219,8 @@ def plan(incoming: ProductBuild, read: Read, retain: Retain, history: History) -
     snapshot = read()
     if isinstance(snapshot, Failure):
         return snapshot
+    if snapshot.selectable not in (None, selectable(incoming)):
+        return Failure.IDENTITY_CONFLICT
     retained = retain(snapshot.catalog)
     if isinstance(retained, Failure):
         return retained
@@ -240,6 +249,7 @@ def publish(
             not snapshot.absent
             and merged == snapshot.catalog
             and snapshot.pointer == latest_pointer(merged)
+            and snapshot.selectable is not None
         ):
             return CommitResult.UNCHANGED
         result = commit(snapshot, merged, latest_pointer(merged))

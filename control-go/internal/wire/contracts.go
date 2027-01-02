@@ -11,6 +11,7 @@ const (
 	InstallationManifestSchemaVersion  = 3
 	BaselineSchemaVersion              = 1
 	RuntimeContentTimeSeconds          = 946684800
+	LibraryContentTimeDigits           = 7
 )
 
 const (
@@ -372,6 +373,7 @@ type BaselineIndexing struct {
 	Jdk             BaselineScan         `json:"jdk"`
 	Queued          []string             `json:"queued"`
 	Unknown         []string             `json:"unknown"`
+	Obstacles       []BaselineObstacle   `json:"obstacles"`
 	ModelReuse      []ManagedImportReuse `json:"modelReuse"`
 	Uncompared      []string             `json:"uncompared"`
 }
@@ -381,6 +383,12 @@ type BaselineScan struct {
 	Scanned   int64 `json:"scanned"`
 	Queued    int64 `json:"queued"`
 }
+
+type BaselineObstacle string
+
+const (
+	BaselineObstacleKotlinNative BaselineObstacle = "KOTLIN_NATIVE"
+)
 
 type ManagedImportReuse string
 

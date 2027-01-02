@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"hash"
 	"io"
@@ -14,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 // directoryTime is the time of each archived directory. The real one records when the cache was filled, not what it
@@ -22,9 +25,10 @@ var directoryTime = time.Unix(0, 0)
 
 // Pack writes the component beneath home to w. The same tree gives the same bytes from the same Go release.
 //
-// The archive holds the component's root and what is below it, but not the parents of the root. Files keep their
-// modification time to the nanosecond, because the IDE recognizes an unchanged library by its size and time. An entry
-// that Extract would refuse fails here by name. The caller discards what w received when Pack fails.
+// The archive holds the component's root and what is below it, but not the parents of the root. The IDE recognizes an
+// unchanged library by its size and time. So a file has the time of its content where TimedByContent says so, as the
+// exported index does, and its own time to the nanosecond elsewhere. An entry that Extract would refuse fails here by
+// name. The caller discards what w received when Pack fails.
 func Pack(ctx context.Context, w io.Writer, home string, s Selection) (Summary, error) {
 	if s.root == "" {
 		return Summary{}, reject(SelectionInvalid, "", "no component is selected")
@@ -201,7 +205,14 @@ func (p *packer) file(name string) error {
 		return reject(SourceUnreadable, name, "it was replaced while it was read")
 	}
 	file := entry{path: name, kind: fileKind, mode: permissions(info) | usableFile, size: info.Size()}
-	if err := p.header(file, info.ModTime()); err != nil {
+	modified := info.ModTime()
+	if p.selection.TimedByContent() {
+		// The time comes before the content in the archive, so this file is read twice.
+		if modified, err = p.contentTime(source, file); err != nil {
+			return err
+		}
+	}
+	if err := p.header(file, modified); err != nil {
 		return err
 	}
 	p.hash.Reset()
@@ -223,9 +234,43 @@ func (p *packer) file(name string) error {
 	if count != file.size || after.Size() != file.size || !after.ModTime().Equal(info.ModTime()) {
 		return reject(SourceUnreadable, name, "it changed while it was read")
 	}
-	p.hash.Sum(p.entries[len(p.entries)-1].digest[:0])
+	written := &p.entries[len(p.entries)-1]
+	p.hash.Sum(written.digest[:0])
+	if p.selection.TimedByContent() && !p.selection.timeOf(name, written.digest).Equal(modified) {
+		return reject(SourceUnreadable, name, "it changed while it was read")
+	}
 	p.expanded += file.size
 	return nil
+}
+
+// contentTime reads the file once and returns to its start.
+func (p *packer) contentTime(source *os.File, file entry) (time.Time, error) {
+	p.hash.Reset()
+	_, readErr, _ := transfer(io.Discard, interruptible{p.ctx, io.LimitReader(source, file.size)}, p.hash, p.buffer)
+	if err := interrupted(p.ctx); err != nil {
+		return time.Time{}, err
+	}
+	if _, err := source.Seek(0, io.SeekStart); err != nil || readErr != nil {
+		return time.Time{}, reject(SourceUnreadable, file.path, "%v", errors.Join(readErr, err))
+	}
+	p.hash.Sum(file.digest[:0])
+	return p.selection.timeOf(file.path, file.digest), nil
+}
+
+// timeOf is the time of a file in the archive of the component. A survey takes a file that is newer than the marker of
+// its distribution for an edited one, so the marker gets the first time after that of every content.
+func (s Selection) timeOf(name string, digest [sha256.Size]byte) time.Time {
+	if relative := s.relative(name); s.unpacks() && s.marks(relative, s.classify(relative).entry) {
+		return time.Unix(wire.RuntimeContentTimeSeconds+1<<(4*wire.LibraryContentTimeDigits), 0)
+	}
+	return timeOf(digest)
+}
+
+// timeOf is libraryContentTime of the JVM, which writes the same time into the exported index.
+func timeOf(digest [sha256.Size]byte) time.Time {
+	// A digit is four bits, and the first digits are the highest bits.
+	first := binary.BigEndian.Uint64(digest[:8]) >> (64 - 4*wire.LibraryContentTimeDigits)
+	return time.Unix(wire.RuntimeContentTimeSeconds+int64(first), 0)
 }
 
 // header records the entry and starts it in the archive. PAX adds a record only for what the plain header cannot

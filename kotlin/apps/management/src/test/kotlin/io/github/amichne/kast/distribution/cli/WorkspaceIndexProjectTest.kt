@@ -271,7 +271,14 @@ internal fun cachedLibraryArtifact(
         </library></component>""",
     )
     val exported =
-        exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
+        exportWorkspaceIndex(
+            store = store,
+            owned = donor.owned,
+            output = zip,
+            terms = IndexExportTerms(WorkspaceSeedScope.WORKSPACE),
+        ) {
+            Refinement.Refined(Unit)
+        }
             as WorkspaceIndexExport.Exported
     assertEquals(expectedVersion, exported.manifest.schemaVersion)
     return listOf(first, second)
