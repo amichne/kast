@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.kdoc.psi.impl.KDocName
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
@@ -19,8 +20,9 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
  * A class name can stand for the class's companion: `Name.member()`, or `Name(...)` through the companion's `invoke`.
  * K2 resolves that name to the companion, so exact equality with a classlike subject fails although the occurrence
  * names that class. Only a reference that K2 resolved to a companion reaches this proof. The companion's own name, as
- * in `Name.Companion`, names the companion and not the class. Any other name there is the class's name or an import
- * alias of it, and the ordinary exact declaration proof then compares the companion's class with the subject.
+ * in `Name.Companion`, names the companion and not the class, and so does an import alias of the companion. Any other
+ * name there is the class's name or an import alias of it, and the ordinary exact declaration proof then compares the
+ * companion's class with the subject.
  *
  * A companion with its class's name leaves the two readings of the name apart only by position, which this proof does
  * not read: such an occurrence stays unresolved, never different.
@@ -107,6 +109,13 @@ private fun KtReference.writtenName(): String? =
         else -> null
     }
 
+/** Whether `import Name.Companion as Alias` gives the companion the [written] name. */
+private fun KtReference.isAliasOfCompanion(written: String, owner: KtClassOrObject, companionName: String?): Boolean {
+    val companion = companionName?.let { owner.fqName?.child(Name.identifier(it)) } ?: return false
+    val aliased = element.containingKtFile.importDirectives.filter { it.aliasName == written }
+    return aliased.isNotEmpty() && aliased.all { it.importedFqName == companion }
+}
+
 private fun IntellijK2RelationProjection.confirmCompanionOwner(
     reference: KtReference,
     owner: KtClassOrObject,
@@ -115,6 +124,7 @@ private fun IntellijK2RelationProjection.confirmCompanionOwner(
 ): IntellijReferenceTargetResult? {
     val written = reference.writtenName() ?: return null
     if (written == companionName && written != owner.name) return null
+    if (reference.isAliasOfCompanion(written, owner, companionName)) return null
     return when (val confirmed = confirmDeclaration(owner, subject)) {
         is IntellijReferenceTargetResult.Confirmed ->
             if (written == companionName) {

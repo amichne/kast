@@ -144,6 +144,19 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
         )
     }
 
+    /** An import can give the companion itself another name. That name is a use of the companion only. */
+    fun testAnImportAliasOfTheCompanionIsNoUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict.Companion as Factory
+            /** A [Factory.error]. */
+            fun documented() = Factory.error(1)
+            """
+                .trimIndent()
+        assertEquals(listOf(caller.indexOf("Verdict") to "ALIASED_IMPORT"), callerUses(caller) { it.named("Verdict") })
+    }
+
     private fun callerUses(className: String): List<Pair<Int, String>> =
         callerUses(CALLER_SOURCE) { it.named(className) }
 
