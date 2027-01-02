@@ -105,7 +105,10 @@ class IdeLifecycleApplication(private val scope: CoroutineScope) : Disposable {
                         application = advertisement,
                     )
             ) {
-                is Refinement.Rejected -> observe(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PLATFORM_UNAVAILABLE))
+                is Refinement.Rejected -> {
+                    observe(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PLATFORM_UNAVAILABLE))
+                    if (ManagedHeadlessHost.current() != null) endUnreachableHost(directory, endpoint.failure)
+                }
                 is Refinement.Refined ->
                     endpoint.value.use { owner ->
                         val connections = Semaphore(8)
