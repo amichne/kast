@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
+import io.github.amichne.kast.distribution.contract.baseline.BaselineObstacle
 import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
 import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import java.nio.file.Files
@@ -27,6 +28,7 @@ class WorkspaceIndexingTest {
                 jdk = BaselineScan(1, 9, 2),
                 queued = listOf("2 files: JDK x (java.base)"),
                 unknown = listOf("Synthetic library y"),
+                obstacles = emptyList(),
                 modelReuse = emptyList(),
                 uncompared = listOf(".git", ".gradle", ".idea", ".kotlin", "__pycache__", ".venv", "build"),
             ),
@@ -105,6 +107,19 @@ class WorkspaceIndexingTest {
             record.replace("Synthetic library y", idle).replace(": 5000,", ": 0,"),
         )
         assertEquals(emptyList<String>(), readIndexing(temporary, CheckoutFiles(temporary, emptyList())).unknown)
+    }
+
+    /** A later scan queues none of them again, and the build still needs them. */
+    @Test
+    fun `a platform library of Kotlin Native is an obstacle also when it queues no file`(@TempDir temporary: Path) {
+        val record = Files.readString(resource("indexing").resolve("indexing-diagnostic/diagnostic-scan.json"))
+        val platform = "External roots from entity (org.jetbrains.kotlin.native.platform.posix; empty; empty; empty)"
+        Files.writeString(
+            Files.createDirectory(temporary.resolve("indexing-diagnostic")).resolve("diagnostic-scan.json"),
+            record.replace("Synthetic library y", platform).replace(": 5000,", ": 0,"),
+        )
+        val indexing = readIndexing(temporary, CheckoutFiles(temporary, emptyList()))
+        assertEquals(listOf(BaselineObstacle.KOTLIN_NATIVE), indexing.obstacles)
     }
 
     private fun resource(name: String): Path = Path.of(checkNotNull(javaClass.getResource("/management/$name")).toURI())

@@ -2,6 +2,7 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.baseline.BaselineIndexing
+import io.github.amichne.kast.distribution.contract.baseline.BaselineObstacle
 import io.github.amichne.kast.distribution.contract.baseline.BaselineScan
 import io.github.amichne.kast.distribution.contract.gradle.ManagedImportReuse
 import io.github.amichne.kast.distribution.contract.gradle.UncomparedNames
@@ -67,6 +68,8 @@ internal fun readIndexing(log: Path, checkout: CheckoutFiles): BaselineIndexing 
                 .take(MAXIMUM_NAMED_PROVIDERS)
                 .map { "${it.numberOfFilesForIndexing} files: ${it.providerName}" },
         unknown = unknown.distinct().take(MAXIMUM_NAMED_PROVIDERS),
+        obstacles =
+            BaselineObstacle.entries.filter { obstacle -> providers.any { obstacle.library in it.providerName } },
         modelReuse = modelReuse(log.resolve("idea.log")),
         uncompared = UncomparedNames.all,
     )
@@ -155,6 +158,13 @@ private fun scannedProviders(record: Path): List<IndexingProvider>? =
  * any other name is unknown, so files that it queues can be those that a baseline should have saved.
  */
 private val KNOWN_PROVIDERS = listOf("Library ", "JDK ", "Module ", "Indexable set contributor ")
+
+/** A part of the name that IntelliJ gives to each library of this kind, whatever the kind of its provider is. */
+private val BaselineObstacle.library: String
+    get() =
+        when (this) {
+            BaselineObstacle.KOTLIN_NATIVE -> "org.jetbrains.kotlin.native."
+        }
 
 private const val MAXIMUM_NAMED_PROVIDERS = 10
 private const val MAXIMUM_DECISIONS = 10
