@@ -1,8 +1,11 @@
 """The Promptfoo provider that runs one session of Claude Code or Codex for one case and one arm.
 
 Each arm gets the same prompt, the same read-only checkout and the same tools. Arm `source` cannot reach Kast. Arm `kast` also
-gets the installed `kast` command and the Kast skill of this checkout, and its use is optional. Arm `guided` is arm `kast` and one line that names
+gets the installed `kast` command and the Kast plugin of this checkout, and its use is optional. Arm `guided` is arm `kast` and one line that names
 the section of the skill for the task. Arm `kast-before` is arm `kast` with the Kast and the skill of the comparison of 29 December 2026.
+
+Claude Code loads the plugin as after an installation, so the skill costs a session only its description until the agent loads it. Codex gets the
+whole skill in the prompt. `Delivery` names the two forms, and `run.json` records the one of the run.
 
 One Kast can be installed at a time. A session of a Kast arm stops before the model if the installed version is not the one of its arm.
 
@@ -38,12 +41,17 @@ from typing import IO, cast
 
 import tool_suites_sandbox as sandbox
 from tool_suites import CASES, TIME_LIMIT, TIME_LIMIT_SECONDS, Case, Record, Suite, Workspace, by_id
-from tool_suites_provider import NoAnswer, Session, SetupError, Stamped, Subject, launch, own_state, read_trace, setting
+from tool_suites_provider import (
+    Delivery, NoAnswer, Session, SetupError, Stamped, Subject, check_delivery, delivery, launch, own_state, read_trace, setting,
+)
 from tool_suites_sandbox import Sandbox, Seen, View
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-# The sessions read this skill in the place of the installed one, so that a run can measure a change before its release.
-SKILL = REPOSITORY / "agent-tools" / "skills" / "kast"
+# The sessions get this plugin in the place of the installed one, so that a run can measure a change before its release.
+PLUGIN = REPOSITORY / "agent-tools"
+# Where a plugin has its skill and its hook.
+_SKILL, _HOOKS = Path("skills/kast"), Path("hooks/hooks.json")
+SKILL = PLUGIN / _SKILL
 # What arm `kast-before` measures: the Kast of the first comparison, and the skill that #2034 put on main for it.
 BEFORE_VERSION = "0.0.6305"
 BEFORE_SKILL_COMMIT = "d5ba3cb6a"
@@ -159,13 +167,13 @@ def check_version(arm: Arm, kast: Kast) -> str:
     return found
 
 
-def skill_of(arm: Arm, made: Path) -> Path:
-    """The skill that the sessions of this arm read. An older one is written below `made`."""
+def plugin_of(arm: Arm, made: Path) -> Path:
+    """The plugin that the sessions of this arm get. An older one is written below `made`."""
     match arm:
         case Arm.SOURCE | Arm.KAST | Arm.GUIDED:
-            return SKILL
+            return PLUGIN
         case Arm.BEFORE:
-            path = SKILL.relative_to(REPOSITORY)
+            path = PLUGIN.relative_to(REPOSITORY)
             packed = subprocess.run(["git", "archive", BEFORE_SKILL_COMMIT, str(path)], cwd=REPOSITORY, capture_output=True, check=False)
             if packed.returncode != 0:
                 raise SetupError(f"MISSING_COMMIT: fetch {BEFORE_SKILL_COMMIT} into {REPOSITORY}")
@@ -184,22 +192,32 @@ class Place:
         return self.root / "inputs"
 
     @property
+    def plugin(self) -> Path:
+        return self.root / "plugin"
+
+    @property
     def skill(self) -> Path:
-        return self.root / "skill"
+        return self.plugin / _SKILL
 
     @property
     def temporary(self) -> Path:
         return self.root / "tmp"
 
     @staticmethod
-    def make(root: Path, case_inputs: Mapping[str, str], skill: Path | None) -> Place:
+    def make(root: Path, case_inputs: Mapping[str, str], plugin: Path | None) -> Place:
         place = Place(root.resolve())
         for path in (place.inputs, place.temporary):
             path.mkdir()
         for name, text in case_inputs.items():
             (place.inputs / name).write_text(text, encoding="utf-8")
-        if skill is not None:
-            shutil.copytree(skill, place.skill)
+        if plugin is not None:
+            shutil.copytree(plugin / _SKILL, place.skill)
+            (place.plugin / _HOOKS).parent.mkdir()
+            shutil.copy(plugin / _HOOKS, place.plugin / _HOOKS)
+            # The build makes the full manifest. Claude Code needs the name only, which is a part of the name of the skill.
+            manifest = place.plugin / ".claude-plugin" / "plugin.json"
+            manifest.parent.mkdir()
+            manifest.write_text('{"name": "kast"}\n', encoding="utf-8")
         return place
 
 
@@ -211,7 +229,7 @@ def isolation(arm: Arm, work: Path, place: Place, records: Path, kast: Kast, wri
     changed = [place.temporary, Path("/dev"), *writable]
     match arm:
         case Arm.SOURCE:
-            others: list[Path] = [kast.installation, kast.store, place.skill, *kast_commands()]
+            others: list[Path] = [kast.installation, kast.store, place.plugin, *kast_commands()]
         case Arm.KAST | Arm.GUIDED | Arm.BEFORE:
             # The skill of the arm is in the place of the session, and the installed one can differ from it.
             # Its scripts stay, because the short commands of Kast run them.
@@ -242,23 +260,28 @@ def build_directories(work: Path) -> list[Path]:
     return [work / path for path in listed.splitlines() if path.endswith("/")]
 
 
-def arm_text(arm: Arm, suite: Suite, skill: Path) -> str:
+def arm_text(arm: Arm, suite: Suite, skill: Path, form: Delivery) -> str:
+    """What follows the prompt. A plugin brings its own text, so the prompt says nothing of Kast."""
     match arm:
         case Arm.SOURCE:
             return ""
         case Arm.KAST | Arm.BEFORE:
-            return skill_text(skill)
+            return skill_text(skill, form)
         case Arm.GUIDED:
             section = guide(suite)
-            return f"{skill_text(skill)}\nThe section `{section.heading}` of {skill / section.file} documents a command for this task.\n"
+            return f"{skill_text(skill, form)}\nThe section `{section.heading}` of {skill / section.file} documents a command for this task.\n"
 
 
-def skill_text(skill: Path) -> str:
-    text = (skill / "SKILL.md").read_text(encoding="utf-8")
-    return (
-        f"\nThe command `kast` is installed, and this project is ready for it. You can use it or not. "
-        f"Its skill is below. The files that it names are in {skill}.\n\n{text}"
-    )
+def skill_text(skill: Path, form: Delivery) -> str:
+    match form:
+        case Delivery.PLUGIN:
+            return ""
+        case Delivery.PROMPT:
+            text = (skill / "SKILL.md").read_text(encoding="utf-8")
+            return (
+                f"\nThe command `kast` is installed, and this project is ready for it. You can use it or not. "
+                f"Its skill is below. The files that it names are in {skill}.\n\n{text}"
+            )
 
 
 @dataclass(frozen=True)
@@ -272,8 +295,8 @@ class Task:
     added: Callable[[Path], str]
 
 
-def task(case: Case, arm: Arm) -> Task:
-    return Task(case.id, checkout(case.workspace), case.inputs, lambda skill: arm_text(arm, case.suite, skill))
+def task(case: Case, arm: Arm, form: Delivery) -> Task:
+    return Task(case.id, checkout(case.workspace), case.inputs, lambda skill: arm_text(arm, case.suite, skill, form))
 
 
 @dataclass(frozen=True)
@@ -305,8 +328,8 @@ def prepared(task: Task, arm: Arm, subject: Subject, kast: Kast, records: Path) 
     work = task.work
     with tempfile.TemporaryDirectory(prefix="case-") as made, tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked, \
             tempfile.TemporaryDirectory(prefix="case-rules-") as rules:
-        place = Place.make(Path(made), task.inputs, skill_of(arm, Path(unpacked)))
-        started = launch(subject, work, place.root, place.temporary)
+        place = Place.make(Path(made), task.inputs, plugin_of(arm, Path(unpacked)))
+        started = launch(subject, work, place.root, place.temporary, None if arm is Arm.SOURCE else place.plugin)
         confined = Sandbox.write(isolation(arm, work, place, records, kast, started.writable), Path(rules) / "rules")
         yield Prepared(place, work, confined, started.command, started.environment)
 
@@ -329,10 +352,11 @@ def run(task: Task, arm: Arm, subject: Subject, prompt: str) -> Session | TimedO
     output = "\n".join(line.text for line in trace)
     name = f"{task.id}-{arm.value}-{uuid.uuid4().hex[:8]}"
     (records / f"{name}.jsonl").write_text("".join(json.dumps({"at": line.at, "line": line.text}) + "\n" for line in trace), encoding="utf-8")
+    if code is not None and code != 0 and not output:
+        raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
+    check_delivery(subject, trace, arm is not Arm.SOURCE)
     if code is None:
         return TimedOut()
-    if code != 0 and not output:
-        raise NoAnswer(f"HARNESS_ERROR: {errors[-300:]}")
     if _UNREACHABLE in output:
         raise NoAnswer("KAST_UNREACHABLE: the coordinator could not read the checkout")
     return read_trace(subject, trace, seconds)
@@ -351,7 +375,7 @@ def prove_isolation(task: Task, arm: Arm, subject: Subject, kast: Kast, records:
         needed = [ready.work, ready.place.inputs, ready.place.temporary, Path(ready.command[0])]
         match arm:
             case Arm.SOURCE:
-                secret += [kast.command, kast.store, ready.place.skill]
+                secret += [kast.command, kast.store, ready.place.plugin]
             case Arm.KAST | Arm.GUIDED | Arm.BEFORE:
                 secret.append(kast.skill / "SKILL.md")
                 needed += [kast.command, ready.place.skill]
@@ -404,7 +428,12 @@ def _observe(arguments: Sequence[str], environment: Mapping[str, str], question:
 def call_session(prompt: str, options: Mapping[str, object], context: Mapping[str, object]) -> Record:
     arm = Arm(cast(Record, options["config"])["arm"])
     case = by_id(str(cast(Record, context["vars"])["case"]))
-    return respond(lambda: run(task(case, arm), arm, Subject.chosen(), prompt))
+
+    def start() -> Session | TimedOut:
+        subject = Subject.chosen()
+        return run(task(case, arm, delivery(subject.provider)), arm, subject, prompt)
+
+    return respond(start)
 
 
 def respond(start: Callable[[], Session | TimedOut]) -> Record:
@@ -427,6 +456,6 @@ def _response(session: Session) -> Record:
         "output": session.reply,
         "cost": session.usd,
         "tokenUsage": {"total": prompt_tokens + tokens.output, "prompt": prompt_tokens, "completion": tokens.output, "cached": tokens.cached},
-        "metadata": {"seconds": session.seconds, "tool_calls": session.tool_calls, "kast_calls": session.kast_calls,
+        "metadata": {"seconds": session.seconds, "tool_calls": session.tool_calls, "kast_calls": session.kast_calls, "skill_loads": session.skill_loads,
                      "kast_seconds": session.kast_seconds},
     }

@@ -189,7 +189,7 @@ class AgentTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("text", encoding="utf-8")
         (root / "session").mkdir()
-        place = agent.Place.make(root / "session", {"rule.json": "{}"}, agent.SKILL)
+        place = agent.Place.make(root / "session", {"rule.json": "{}"}, agent.PLUGIN)
         with unittest.mock.patch.object(agent, "build_directories", lambda work: [work / "build"]), \
                 unittest.mock.patch.dict(agent.os.environ, {"PATH": f"{root / 'bin'}:{agent.os.environ['PATH']}"}):
             return sandbox.Sandbox.write(agent.isolation(arm, root / "work", place, root / "records", kast, ()), root / "rules")
@@ -198,7 +198,7 @@ class AgentTest(unittest.TestCase):
         installed = "kast/installation/share/kast/agent-tools/plugins/kast/skills/kast"
         answers = (suites.CASES, "records/r", "work/build/a.class", f"{installed}/SKILL.md", Path("/tmp"))
         # `kast find`, `kast uses` and each other recipe run this file of the installed skill.
-        kast = ("bin/kast", "store/s", "session/skill/SKILL.md", f"{installed}/scripts/kast-recipe")
+        kast = ("bin/kast", "store/s", "session/plugin/skills/kast/SKILL.md", f"{installed}/scripts/kast-recipe")
         # A session can list the build output, and it can open nothing there.
         inputs = ("work/src/a.kt", "work", "work/build", "session/inputs/rule.json", "session/tmp")
         for arm, reach in ((agent.Arm.SOURCE, False), (agent.Arm.KAST, True), (agent.Arm.GUIDED, True)):
@@ -269,7 +269,7 @@ class AgentTest(unittest.TestCase):
             root = Path(made).resolve()
             confined = self.confined(agent.Arm.SOURCE, root)
             with unittest.mock.patch.object(provider.shutil, "which", return_value="/x/claude"):
-                environment = provider.launch(provider.Subject(provider.Provider.CLAUDE, "m", "low"), root / "work", root / "session", root / "session/tmp").environment
+                environment = provider.launch(provider.Subject(provider.Provider.CLAUDE, "m", "low"), root / "work", root / "session", root / "session/tmp", None).environment
             for shell in filter(None, map(shutil.which, ("sh", "bash", "zsh"))):
                 asked = agent.subprocess.run(confined.around([shell, "-c", "cat <<E\ntext\nE"]), env=environment, capture_output=True, text=True, check=False)
                 self.assertEqual("text\n", asked.stdout, (shell, asked.stderr))
@@ -385,18 +385,47 @@ class AgentTest(unittest.TestCase):
     def test_the_older_arm_gets_the_older_skill(self):
         packed = io.BytesIO()
         with tarfile.open(fileobj=packed, mode="w") as archive:
-            name = tarfile.TarInfo("agent-tools/skills/kast/SKILL.md")
-            name.size = 3
-            archive.addfile(name, io.BytesIO(b"old"))
+            for path in ("skills/kast/SKILL.md", "hooks/hooks.json"):
+                name = tarfile.TarInfo(f"agent-tools/{path}")
+                name.size = 3
+                archive.addfile(name, io.BytesIO(b"old"))
         original = agent.subprocess.run
 
         def answer(arguments, **options):
             return SimpleNamespace(returncode=0, stdout=packed.getvalue()) if arguments[0] == "git" else original(arguments, **options)
 
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(agent.subprocess, "run", answer):
-            old = agent.skill_of(agent.Arm.BEFORE, Path(made))
-            self.assertTrue(agent.arm_text(agent.Arm.BEFORE, Suite.UNTESTED, old).endswith("old"))
-            self.assertEqual(agent.SKILL, agent.skill_of(agent.Arm.KAST, Path(made)))
+            (Path(made) / "place").mkdir()
+            place = agent.Place.make(Path(made) / "place", {}, agent.plugin_of(agent.Arm.BEFORE, Path(made)))
+            self.assertEqual(["old", "old"], [path.read_text(encoding="utf-8") for path in (place.skill / "SKILL.md", place.plugin / "hooks/hooks.json")])
+            self.assertTrue(agent.arm_text(agent.Arm.BEFORE, Suite.UNTESTED, place.skill, provider.Delivery.PROMPT).endswith("old"))
+            self.assertEqual(agent.PLUGIN, agent.plugin_of(agent.Arm.KAST, Path(made)))
+
+    def test_only_the_plugin_differs_between_two_arms_of_claude(self):
+        with unittest.mock.patch.object(provider.shutil, "which", lambda name: f"/x/{name}"):
+            source, kast = (provider.launch(self.CLAUDE, Path("/w"), Path("/s"), Path("/t"), plugin) for plugin in (None, Path("/s/plugin")))
+        self.assertEqual([*source.command, "--plugin-dir", "/s/plugin"], list(kast.command))
+        self.assertEqual(source.environment, kast.environment)
+        skill = agent.SKILL
+        self.assertEqual("", agent.arm_text(agent.Arm.KAST, Suite.UNTESTED, skill, provider.delivery(provider.Provider.CLAUDE)))
+        self.assertNotIn((skill / "SKILL.md").read_text(encoding="utf-8"),
+                         agent.arm_text(agent.Arm.GUIDED, Suite.UNTESTED, skill, provider.delivery(provider.Provider.CLAUDE)))
+
+    def test_a_session_that_did_not_get_its_plugin_is_no_answer(self):
+        def trace(skills, outcome, output):
+            events = ({"type": "system", "subtype": "hook_response", "outcome": outcome, "output": output},
+                      {"type": "system", "subtype": "init", "skills": skills})
+            return [agent.Stamped(1.0, json.dumps(event)) for event in events]
+
+        text = json.dumps({"hookSpecificOutput": {"additionalContext": "Kast answers"}})
+        whole, bare = trace(["run", "kast:kast"], "success", text), trace(["run"], "success", "")
+        provider.check_delivery(self.CLAUDE, whole, True)
+        provider.check_delivery(self.CLAUDE, bare, False)
+        provider.check_delivery(self.SOL, [], True)
+        for given, with_kast in ((bare, True), (whole, False), (trace(["run"], "success", text), True), (trace(["kast:kast"], "success", ""), True),
+                                 (trace(["kast:kast"], "error", text), True), ([], True)):
+            with self.subTest(given), self.assertRaisesRegex(agent.NoAnswer, "WRONG_DELIVERY"):
+                provider.check_delivery(self.CLAUDE, given, with_kast)
 
     def test_calls_beside_each_other_count_once(self):
         self.assertEqual(6.0, provider.covered([(1.0, 4.0), (2.0, 3.0), (3.0, 5.0), (8.0, 10.0)]))
@@ -450,7 +479,7 @@ class AgentTest(unittest.TestCase):
             with unittest.mock.patch.dict(agent.os.environ, {"CODEX_HOME": str(home), "CODEX_API_KEY": " "}):
                 self.assertIn(home, provider.own_state(Path("/home")))
                 with self.assertRaisesRegex(agent.SetupError, "MISSING_CREDENTIAL: .*session"):
-                    provider.launch(self.SOL, Path("/w"), session, session)
+                    provider.launch(self.SOL, Path("/w"), session, session, None)
                 self.assertEqual([], list(session.iterdir()))
                 self.assertEqual("private login", login.read_text(encoding="utf-8"))
 
@@ -459,11 +488,11 @@ class AgentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as made, unittest.mock.patch.object(provider.shutil, "which", lambda name: f"/x/{name}"), \
                 unittest.mock.patch.dict(agent.os.environ, keys):
             for subject, held in ((self.CLAUDE, {"ANTHROPIC_API_KEY"}), (self.SOL, {"CODEX_API_KEY"})):
-                self.assertEqual(held, keys.keys() & provider.launch(subject, Path("/w"), Path(made), Path(made)).environment.keys())
+                self.assertEqual(held, keys.keys() & provider.launch(subject, Path("/w"), Path(made), Path(made), None).environment.keys())
 
     def test_the_trace_gives_the_reply_and_counts_kast(self):
         def use(command, name):
-            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": name, "input": {"command": command}}]}}
+            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": name, "name": "Bash", "input": {"command": command}}]}}
 
         def done(name):
             return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": name}]}}
@@ -471,9 +500,11 @@ class AgentTest(unittest.TestCase):
         usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"), 1)
         result = {"type": "result", "result": "done", "total_cost_usd": 0.1, "num_turns": 3, "usage": usage}
         search = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "s", "input": {"pattern": "kast", "path": "."}}]}}
-        events = (use("kast find x", "k"), done("k"), use("ls /tmp/kast-1", "l"), done("l"), search, done("s"), result)
-        session = agent.read_trace(self.CLAUDE, [agent.Stamped(2.0 * n, json.dumps(e)) for n, e in enumerate(events, 1)], 14.0)
-        self.assertEqual(("done", 3, 1, 2.0), (session.reply, session.tool_calls, session.kast_calls, session.kast_seconds))
+        load = {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "o", "name": "Skill", "input": {"skill": "kast:kast"}}]}}
+        events = (use("kast find x", "k"), done("k"), use("ls /tmp/kast-1", "l"), done("l"), search, done("s"), load, done("o"), result)
+        session = agent.read_trace(self.CLAUDE, [agent.Stamped(2.0 * n, json.dumps(e)) for n, e in enumerate(events, 1)], 18.0)
+        self.assertEqual(("done", 4, 1, 1, 2.0),
+                         (session.reply, session.tool_calls, session.kast_calls, session.skill_loads, session.kast_seconds))
         with self.assertRaisesRegex(agent.NoAnswer, "HARNESS_ERROR"):
             agent.read_trace(self.CLAUDE, [agent.Stamped(1.0, json.dumps(result | {"is_error": True}))], 2.0)
 
