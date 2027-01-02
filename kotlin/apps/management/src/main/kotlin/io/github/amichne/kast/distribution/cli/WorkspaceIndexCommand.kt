@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.cli
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.path
@@ -42,15 +43,30 @@ private class IndexExportCommand : IndexNode("export") {
         option("--include-project", help = "Include the private Gradle model for checkouts with matching build inputs.")
             .flag()
 
+    /** Only the producer of a baseline uses it, because its layers give these files the same times. */
+    private val contentTimes by
+        option(
+                "--content-times",
+                help = "Time the library files beneath this Gradle home directory by content.",
+                hidden = true,
+            )
+            .multiple()
+
     override fun help(context: Context) =
         "Stop the workspace Host, then write its settled index storage to one portable file."
 
     override fun selection() =
         ManagementCommand.IndexExport(
-            output,
-            selectedWorkspace(),
-            json,
-            if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX,
+            output = output,
+            workspace = selectedWorkspace(),
+            json = json,
+            terms =
+                IndexExportTerms(
+                    scope = if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX,
+                    times =
+                        if (contentTimes.isEmpty()) ExportedLibraryTimes.AsOnDisk
+                        else ExportedLibraryTimes.OfContent(contentTimes),
+                ),
         )
 }
 
@@ -73,7 +89,12 @@ internal fun executeIndexExport(root: Path, command: ManagementCommand.IndexExpo
                 when (val owned = indexWorkspaceRoot(command.workspace).flatMapWorkspace(store)) {
                     is Refinement.Rejected -> WorkspaceIndexExport.Rejected(IndexExportFailure.Workspace(owned.failure))
                     is Refinement.Refined ->
-                        exportWorkspaceIndex(store, owned.value, command.output.toAbsolutePath(), command.scope) {
+                        exportWorkspaceIndex(
+                            store = store,
+                            owned = owned.value,
+                            output = command.output.toAbsolutePath(),
+                            terms = command.terms,
+                        ) {
                             shutdownContainerHost(it, environment, session)
                         }
                 }

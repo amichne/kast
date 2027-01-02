@@ -547,8 +547,20 @@ func TestProduceExportsTheGradleModelOnlyWhenThePolicyAsks(t *testing.T) {
 		}
 		_ = f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
 		position := slices.IndexFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") })
-		if position < 0 || strings.HasSuffix(ran[position], " --include-project") != wanted {
+		if position < 0 || strings.Contains(ran[position], " --include-project") != wanted {
 			t.Errorf("with the setting %v, produce ran %q", wanted, ran)
+		}
+		// The index must record the times that the layers give, and for the same directories.
+		var timed []string
+		for _, kind := range gradleComponents {
+			if selected, err := selection(kind, f.product.workspace.GradleVersion); err != nil {
+				t.Fatal(err)
+			} else if selected.TimedByContent() {
+				timed = append(timed, "--content-times "+selected.Root())
+			}
+		}
+		if position < 0 || len(timed) != 3 || !strings.HasSuffix(ran[position], " "+strings.Join(timed, " ")) {
+			t.Errorf("produce ran %q, want the directories %q", ran, timed)
 		}
 	}
 }

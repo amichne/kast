@@ -1,13 +1,16 @@
 package archive
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -162,6 +165,28 @@ func TestAnUnpackedTreeNeedsItsMarkerAndKeepsIt(t *testing.T) {
 	if strangers.Total != 2 || strangers.Named[0].Path != "jdks/edited-21/lib/security/cacerts" ||
 		strangers.Named[1].Path != "jdks/partial-21" {
 		t.Errorf("the strangers are %+v", strangers)
+	}
+}
+
+// The layer gives each file the time of its content, and a survey finds an edit by its time.
+func TestARestoredDistributionIsNotTakenForAnEditedOne(t *testing.T) {
+	home, selection := t.TempDir(), selected(t, Distribution)
+	entry := "wrapper/dists/gradle-9.9.4-bin/h4sh/"
+	for number := range 20 {
+		plant(t, home, fmt.Sprintf("%sgradle-9.9.4/lib/%d.jar", entry, number), strconv.Itoa(number), 0o644, stamp)
+	}
+	plant(t, home, entry+"gradle-9.9.4-bin.zip.ok", "", 0o644, stamp)
+	raw, summary := packed(t, home, selection)
+	restored := t.TempDir()
+	if _, err := Extract(t.Context(), bytes.NewReader(raw), restored, selection, summary.limits()); err != nil {
+		t.Fatal(err)
+	}
+	if found := inspect(t, restored, Distribution).Strangers; found.Total != 0 {
+		t.Errorf("%d files of a restored distribution are strangers: %v", found.Total, found.Named)
+	}
+	plant(t, restored, entry+"gradle-9.9.4/lib/0.jar", "edited", 0o644, time.Now())
+	if found := inspect(t, restored, Distribution).Strangers; found.Total != 1 {
+		t.Errorf("%d strangers after one edit, want 1: %v", found.Total, found.Named)
 	}
 }
 

@@ -9,9 +9,7 @@ import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -57,7 +55,15 @@ class WorkspaceIndexPreparedTest {
         for (name in listOf("content.dat", "content.dat.hashToId")) Files.writeString(caches.resolve(name), "secret")
         val output = temporary.resolve("index.zip")
         for (scope in WorkspaceSeedScope.entries) {
-            val result = exportWorkspaceIndex(store, donor.owned, output, scope) { Refinement.Refined(Unit) }
+            val result =
+                exportWorkspaceIndex(
+                    store = store,
+                    owned = donor.owned,
+                    output = output,
+                    terms = IndexExportTerms(scope),
+                ) {
+                    Refinement.Refined(Unit)
+                }
             assertTrue(result is WorkspaceIndexExport.Exported)
             ZipFile(output.toFile()).use { zip ->
                 val names = zip.entries().toList().map { it.name }
@@ -505,43 +511,6 @@ internal fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: A
     return artifact
 }
 
-/** Rewrites an artifact's entries in order; a name ending in `/` is a directory. */
-internal fun rewritten(
-    source: Path,
-    target: Path,
-    edit: MutableList<Pair<String, String>>.() -> Unit,
-): Path {
-    val entries =
-        ZipFile(source.toFile()).use { zip ->
-            zip.entries().toList().map {
-                it.name to zip.getInputStream(it).use { input -> String(input.readAllBytes()) }
-            }
-        }
-    val edited = entries.toMutableList().apply(edit)
-    Files.deleteIfExists(target)
-    ZipOutputStream(Files.newOutputStream(target)).use { output ->
-        for ((name, content) in edited) {
-            output.putNextEntry(ZipEntry(name))
-            output.write(content.toByteArray())
-            output.closeEntry()
-        }
-    }
-    return target
-}
-
-internal fun snapshots(store: ContainerStore): List<String> {
-    val seeds = store.root.resolve("shared/seeds")
-    if (Files.notExists(seeds)) return emptyList()
-    return Files.list(seeds)
-        .use { entries -> entries.map { it.fileName.toString() }.toList() }
-        .filter { !it.endsWith(".lock") }
-}
-
-internal fun deleteTree(root: Path) {
-    if (Files.notExists(root)) return
-    Files.walk(root).use { paths -> for (path in paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path) }
-}
-
 /** Stands in for a filesystem clone with a real copy, so the recipient's bytes prove where its storage came from. */
 private fun copyStorage(source: Path, destination: Path, scope: WorkspaceSeedScope): WorkspaceSeedClone {
     val paths = scope.storage(source).flatMap { directory -> Files.walk(directory).use { it.toList() } }
@@ -589,6 +558,6 @@ private fun exportWorkspace(store: ContainerStore, donor: AdmittedContainer, art
         store = store,
         owned = donor.owned,
         output = artifact,
-        scope = WorkspaceSeedScope.WORKSPACE,
+        terms = IndexExportTerms(WorkspaceSeedScope.WORKSPACE),
         retire = { Refinement.Refined(Unit) },
     )

@@ -52,13 +52,29 @@ class WorkspaceIndexCommandTest {
         assertEquals(
             ManagementParsing.Selected(
                 ManagementCommand.IndexExport(
-                    Path.of("index.zip"),
-                    IndexWorkspace.Current,
+                    output = Path.of("index.zip"),
+                    workspace = IndexWorkspace.Current,
                     json = false,
-                    scope = WorkspaceSeedScope.WORKSPACE,
+                    terms = IndexExportTerms(WorkspaceSeedScope.WORKSPACE),
                 )
             ),
             parseManagementCommand(command + "--include-project"),
+        )
+        assertEquals(
+            ManagementParsing.Selected(
+                ManagementCommand.IndexExport(
+                    output = Path.of("index.zip"),
+                    workspace = IndexWorkspace.Current,
+                    json = false,
+                    terms =
+                        IndexExportTerms(
+                            times = ExportedLibraryTimes.OfContent(listOf("wrapper/dists", "caches/modules-2"))
+                        ),
+                )
+            ),
+            parseManagementCommand(
+                command + listOf("--content-times", "wrapper/dists", "--content-times", "caches/modules-2")
+            ),
         )
     }
 
