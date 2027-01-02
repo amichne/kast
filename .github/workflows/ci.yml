@@ -646,6 +646,7 @@ jobs:
   # Pull requests give source feedback. Only landing events can qualify the product.
   # GitHub counts a skipped check as passed. Thus a draft must not report the name that the ruleset requires,
   # or a pull request could land between "ready for review" and the start of its full run.
+  # GitHub shows the name of a skipped job without evaluating it, so a draft lists the expression itself.
   required:
     name: ${{ github.event.pull_request.draft && 'Draft, without checks' || github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
     needs: [scope, source, documentation, portable, kotlin, complete-product]
