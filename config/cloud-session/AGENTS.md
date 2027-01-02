@@ -24,18 +24,17 @@ code_sources:
 
 ## Scope
 
-Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud session starts from the newest published baseline. Other sessions start from the [seed](../cloud-seed/AGENTS.md). Each one holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
+Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. Each session starts from a published baseline of Kast, which holds Gradle state and an index. Keep checkouts, worktrees and sign-ins outside both.
 
 ## Set up
 
 - Run `.agents/setup` as the development user with `sudo`, in a dedicated home. A Claude cloud session runs `config/cloud-session/setup`. Run setup again after a pin changes or a tool is missing. `.agents/resume` only checks.
-- Set `DEV_SEED` to `auto`, `required` or `off`, and `DEV_PROFILE` to `thin` (2 CPUs, 8 GiB), `standard` (4 CPUs, 16 GiB) or `evaluation` (8 CPUs, 32 GiB).
+- Set `DEV_BASELINE` to `auto`, `required` or `off`, and `DEV_PROFILE` to `thin` (2 CPUs, 8 GiB), `standard` (4 CPUs, 16 GiB) or `evaluation` (8 CPUs, 32 GiB).
 - Set `KAST_WORKSPACE_PREPARATION_WAIT=indefinite` when the provider has no deadline. Keep `GRADLE_USER_HOME` unset.
-- `CLOUD_SESSION_STATE` selects `baseline` or `seed`. Use `seed` to compare them, or when the home is not `/root`: a baseline works only at the paths that `.github/workflows/kast-baseline.yml` lists.
-- `CLOUD_SESSION_BASELINE` selects `latest` or `pinned`. A Claude setup takes the digest that the `latest` tag names, and uses the pin of `kast-baseline.json` when the registry does not answer. Keep `pinned` in CI, so that each commit gives one result.
+- A baseline works only in the home directories that `.github/workflows/kast-baseline.yml` lists. Elsewhere, `auto` starts cold and `required` fails.
+- `CLOUD_SESSION_BASELINE` selects `latest` or `pinned`. The setup takes the digest that the `latest` tag names, and uses the pin of `kast-baseline.json` when the registry does not answer. Keep `pinned` in the checks of a branch, so that each commit gives one result.
 - `CLOUD_SESSION_AGENT` names the agent that gets the Kast plugin. The setup of a Claude cloud session selects `claude`. The session hook of the plugin starts the Host with each session. A step that replaces the settings of Claude must run before the setup.
 - Keep the whole setup script of a Claude environment below five minutes. Claude [caches the result](https://code.claude.com/docs/en/claude-code-on-the-web) only of a setup that ends in roughly that time. After a longer one, each new session runs the setup again. `/tmp/env-manager.log` holds the start and end of the script.
-- After `SEED_INCOMPLETE`, start with a fresh home. Never put a seed over an existing cache or edit index paths.
 - Besides the package registries, the network policy must allow `mise-versions.jdx.dev`, `mise-java.jdx.dev`, `dl.google.com`, `tuf-repo-cdn.sigstore.dev`, `deb.debian.org`, `ghcr.io` and `pkg-containers.githubusercontent.com`.
 - A container rebuild can replace the home. Save work first. Keep sibling worktrees under `/workspaces` in Codespaces.
 
@@ -62,6 +61,7 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. A Claude cloud ses
 ## Change the setup or the image
 
 - Commit first. `mise run dev-image:build` uses only the allowlist in [image](image). Never add a home or a working tree to it.
-- Run `mise run cloud-session:verify`. For the image, set `DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_SEED=auto`. For a cold run, set `DEV_SEED=off`.
-- `CLOUD_SESSION_CASE=baseline` restores the pinned baseline of `HEAD`. `matching` builds the nearest seeded ancestor with its own seed. `earlier` builds `HEAD` with the seed of an ancestor. A push can start the check before its new seed exists. Then run the workflow again after the Cloud seed workflow passes.
+- Run `mise run cloud-session:verify`. For the image, set `DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_BASELINE=auto`. For a cold run, set `DEV_BASELINE=off`.
+- The Cloud session workflow runs on `main` after each Developer release and each new baseline, with `CLOUD_SESSION_BASELINE=latest`. A failure there can come from the newest Kast build, the newest baseline or the setup. The log names the digest.
+- A new home in `.github/workflows/kast-baseline.yml` has no baseline until that workflow passes on `main`. The pinned check uses it only after `kast-baseline.json` names the new digest.
 - Only a passing build of `main` promotes the image digest.

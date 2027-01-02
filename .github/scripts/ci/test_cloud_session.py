@@ -10,21 +10,16 @@ import tempfile
 import tomllib
 import unittest
 from copy import deepcopy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 
-from cloud_fixtures import Installation, InstalledBuild, Token, complete_answer
+from cloud_fixtures import Installation, InstalledBuild, complete_answer
 
 ROOT = Path(__file__).resolve().parents[3]
 SETUP = ROOT / "config/cloud-session/setup"
 TOOLS = ROOT / "config/cloud-session/kast-cloud-tools"
 TASKS = ROOT / "config/ci/tasks/cloud-session.toml"
 NATIVE_ANSWERS = ROOT / "kotlin/apps/control/src/test/resources/query-presentation-native.json"
-
-
-@dataclass
-class RegistryTags:
-    tags: list[str]
 
 
 @unittest.skipUnless(shutil.which("jq"), "the offline query check requires jq")
@@ -35,47 +30,27 @@ class CloudSessionVerificationTest(unittest.TestCase):
         self.root = Path(temporary.name)
         self.calls = self.root / "calls"
         self.task = tomllib.loads(TASKS.read_text())["cloud-session:verify"]["run"]
-        (self.root / "config/cloud-seed").mkdir(parents=True)
-        shutil.copy2(ROOT / "config/cloud-seed/settings.sh", self.root / "config/cloud-seed")
-        for script in ("verify", "query.sh"):
-            (self.root / "config/cloud-session").mkdir(exist_ok=True)
+        (self.root / "config/cloud-session").mkdir(parents=True)
+        for script in ("verify", "query.sh", "image"):
             shutil.copy2(SETUP.with_name(script), self.root / "config/cloud-session")
         self.command(".agents/resume", 'echo resume >> "$HOME/calls"')
+        # The root user of a Claude session and the user of the image have one setup command each.
+        self.command("config/cloud-session/setup", 'echo setup >> "$HOME/calls"')
+        self.command(".agents/setup", 'echo setup >> "$HOME/calls"')
+        self.command("config/cloud-session/access", "[[ $* == verify ]]")
         self.git("init", "-q")
-        # The fake registry, container home and command logs share this temporary checkout.
+        # The fake container home and the command logs share this temporary checkout.
         (self.root / ".git/info/exclude").write_text("/*\n")
-        self.git("commit", "-qm", "main", "--allow-empty")
-        self.main = self.git("rev-parse", "HEAD")
-        self.git("commit", "-qm", "seed", "--allow-empty")
-        self.seed = self.git("rev-parse", "HEAD")
         self.git("commit", "-qm", "checkout", "--allow-empty")
         self.head = self.git("rev-parse", "HEAD")
         self.command("bin/mise", "exit 91")
-        (self.root / "token").write_text(json.dumps(asdict(Token())))
-        self.command("bin/curl", r"""
-case "${!#}" in
-  */token\?*) cat "$HOME/token" ;;
-  */tags/list\?*)
-    last=${!#}
-    # Two tags in a page, and null after the last one, as the registry answers.
-    jq --arg last "${last##*last=}" '(.tags | index($last) // -1) as $at
-      | .tags |= (.[$at + 1:$at + 3] | if . == [] then null else . end)' "$HOME/tags" ;;
-  *) exit 91 ;;
-esac
-""")
         self.command("bin/docker", r"""
 case "$1 $2" in
-  "run --detach") echo session ;;
+  "run --detach") printf '%s\n' "$@" > "$HOME/container"; echo session ;;
   "exec --user") [[ $3 == root ]] ;;
   "rm --force") rm -f "$HOME/kotlin/apps/control/build/install/kast" ;;
-  "exec session")
-    case "$3" in
-      bash) echo setup >> "$HOME/calls" ;;
-      jq) echo "$RESTORED" ;;
-      *) exit 91 ;;
-    esac ;;
   "network disconnect") echo disconnect >> "$HOME/calls" ;;
-  "exec --workdir") cmd=${!#}; bash -euo pipefail -c "${cmd/\/mnt\/kast/$HOME}" ;;
+  "exec --workdir") bash -euo pipefail -c "${!#}" ;;
   *) exit 91 ;;
 esac
 """)
@@ -124,7 +99,7 @@ esac
         script.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
         script.chmod(0o700)
 
-    def verify(self, case: str = "latest", build_exit: int = 0, query_exit: int = 0, image: str = "") -> subprocess.CompletedProcess[str]:
+    def verify(self, build_exit: int = 0, query_exit: int = 0, **settings: str) -> subprocess.CompletedProcess[str]:
         (self.root / "answer").write_text(json.dumps(self.answer))
         (self.root / "compiled-answer").write_text(json.dumps(self.compiled_answer))
         return subprocess.run(
@@ -134,61 +109,29 @@ esac
                 "PATH": f"{self.root}/bin:{self.root}/.local/bin:{os.environ['PATH']}",
                 "BUILD_EXIT": str(build_exit),
                 "QUERY_EXIT": str(query_exit),
-                "CLOUD_SESSION_CASE": case,
-                "RESTORED": self.seed,
-                "DEV_IMAGE": image,
+                **settings,
             },
         )
 
-    def test_both_cases_use_the_closest_branch_seed_when_head_has_no_image(self) -> None:
-        # The closest seed is the newest tag, so it is on the last page.
-        tags = RegistryTags(["latest", "sha256-0", "sha256-1", self.main, self.seed])
-        (self.root / "tags").write_text(json.dumps(asdict(tags)))
-        for case, checkout in (("matching", self.seed), ("earlier", self.head)):
-            with self.subTest(case=case):
-                result = self.verify(case)
+    def test_the_container_gets_the_selected_baseline_and_the_home_of_its_user(self) -> None:
+        ubuntu = "mirror.gcr.io/library/ubuntu:24.04@sha256:"
+        for settings, baseline, selection, checkout, base in (
+            ({}, "required", "pinned", "/home/user/kast", ubuntu),
+            ({"CLOUD_SESSION_BASELINE": "latest"}, "required", "latest", "/home/user/kast", ubuntu),
+            ({"DEV_IMAGE": "candidate", "DEV_BASELINE": "auto"}, "auto", "pinned", "/home/ubuntu/kast", "candidate"),
+        ):
+            with self.subTest(settings=settings):
+                result = self.verify(**settings)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(f"checkout={checkout} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}", result.stdout)
-                self.assertIn(f"checkout={checkout} seed={self.seed}", result.stdout)
-
-    def test_non_root_image_uses_the_matching_layout_and_same_offline_gate(self) -> None:
-        tags = RegistryTags([self.head, self.seed + "-ubuntu"])
-        (self.root / "tags").write_text(json.dumps(asdict(tags)))
-        result = self.verify("matching", image="local-candidate")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"checkout={self.seed} image=ghcr.io/amichne/kast-cloud-seed:{self.seed}-ubuntu", result.stdout)
-        self.assertIn("compiledCliQuery=complete", result.stdout)
-        self.assertIn("siblingQuerySeconds=", result.stdout)
-        self.assertIn("resumeSeconds=", result.stdout)
-
-    def test_earlier_excludes_the_head_image(self) -> None:
-        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head, self.seed]))))
-        result = self.verify("earlier")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"checkout={self.head} seed={self.seed}", result.stdout)
-
-    def test_no_published_ancestor_fails_before_setup(self) -> None:
-        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags(["latest"]))))
-        result = self.verify("earlier")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("SEED_MISSING", result.stderr)
-        self.assertFalse(self.calls.exists())
-
-    def test_the_baseline_case_needs_no_seed_and_keeps_the_offline_gate(self) -> None:
-        # No registry list and no seed manifest exist here, so a read of either one fails the task.
-        result = self.verify("baseline")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"checkout={self.head} image=\n", result.stdout)
-        self.assertNotIn("seed=", result.stdout)
-        self.assertIn("disconnect", self.calls.read_text())
-        self.assertIn("compiledCliQuery=complete", result.stdout)
-
-    def test_mismatched_manifest_stops_before_the_build(self) -> None:
-        (self.root / "tags").write_text(json.dumps(asdict(RegistryTags([self.head]))))
-        result = self.verify("matching")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("SEED_REVISION_MISMATCH", result.stderr)
-        self.assertNotIn("gradle", self.calls.read_text())
+                arguments = (self.root / "container").read_text().splitlines()
+                for name, value in (
+                    ("DEV_BASELINE", baseline), ("CLOUD_SESSION_BASELINE", selection), ("CHECKOUT", checkout)
+                ):
+                    self.assertIn(f"{name}={value}", arguments)
+                self.assertTrue(arguments[-3].startswith(base), arguments)
+                self.assertIn("compiledCliQuery=complete", result.stdout)
+                self.assertIn("siblingQuerySeconds=", result.stdout)
+                self.assertIn("resumeSeconds=", result.stdout)
 
     def test_build_and_first_query_require_a_disconnected_container(self) -> None:
         result = self.verify()
@@ -322,20 +265,23 @@ class CloudSessionSetupTest(unittest.TestCase):
         self.script.parent.mkdir(parents=True)
         shutil.copy2(SETUP, self.script)
         shutil.copy2(SETUP.with_name("environment"), self.script.parent)
+        profile = self.home / ".config/kast/environment.sh"
+        profile.parent.mkdir(parents=True)
+        profile.touch()
 
     def run_setup(self, *failing: str) -> subprocess.CompletedProcess[str]:
         stubs = {
-            self.checkout / "config/cloud-seed/kast-cloud-seed": "seed",
             self.checkout / "config/cloud-session/kast-cloud-tools": "tools",
             self.home / ".local/bin/kast": "kast",
             self.bin / "mise": "mise",
             self.bin / "claude": "claude",
+            self.checkout / "install.sh": "install",
         }
         for path, name in stubs.items():
             path.parent.mkdir(parents=True, exist_ok=True)
-            rejected = " | ".join(f'"{call}"' for call in failing) or '"no call fails"'
+            rejected = " | ".join(f'"{call}"*' for call in failing) or '"no call fails"'
             path.write_text(
-                f'#!/bin/bash\necho "{name} $*" >> "{self.calls}"\ncase "{name} $1" in {rejected}) exit 7 ;; esac\n'
+                f'#!/bin/bash\necho "{name} $*" >> "{self.calls}"\ncase "{name} $*" in {rejected}) exit 7 ;; esac\n'
             )
             path.chmod(0o755)
         self.calls.write_text("")
@@ -345,8 +291,8 @@ class CloudSessionSetupTest(unittest.TestCase):
             env={
                 "HOME": str(self.home),
                 "PATH": f"{self.bin}:{os.environ['PATH']}",
-                "DEV_SEED": "required",
-                "CLOUD_SESSION_STATE": "seed",
+                "DEV_BASELINE": "required",
+                "CLOUD_SESSION_BASELINE": "pinned",
                 "CLOUD_SESSION_KAST_LINK": str(self.link),
             },
             text=True,
@@ -357,16 +303,18 @@ class CloudSessionSetupTest(unittest.TestCase):
     def test_every_step_runs_in_order(self) -> None:
         result = self.run_setup()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("tools=passed restore=passed gradle=passed upgrade=passed index=passed stop=passed", result.stdout)
+        self.assertIn("tools=passed restore=baseline gradle=passed index=passed stop=passed", result.stdout)
         self.assertRegex(result.stdout, r"stop=passed agent=passed seconds=\d+\n$")
         self.assertEqual(
             self.calls.read_text().splitlines(),
             [
                 "tools install",
-                "seed restore",
+                "install --channel preview",
+                "tools trust-store",
                 "tools gradle",
+                "tools properties",
+                "kast workspace prepare --baseline required --json",
                 "tools prepare",
-                "kast upgrade --channel preview",
                 f"kast workspace wait --workspace {self.checkout}",
                 f"kast stop --workspace {self.checkout}",
                 "kast agent install claude",
@@ -376,17 +324,18 @@ class CloudSessionSetupTest(unittest.TestCase):
         self.assertEqual(self.calls.read_text().splitlines()[-1], "kast status")
 
     def test_a_failed_restore_skips_the_steps_that_need_kast(self) -> None:
-        result = self.run_setup("seed restore")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("tools=passed restore=failed gradle=skipped upgrade=skipped index=skipped stop=skipped", result.stdout)
-        self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "seed restore"])
-        self.assertFalse(self.link.exists())
+        for call in ("install --channel", "tools trust-store", "tools gradle", "kast workspace prepare"):
+            with self.subTest(step=call):
+                result = self.run_setup(call)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("tools=passed restore=failed gradle=skipped index=skipped stop=skipped", result.stdout)
+                self.assertTrue(self.calls.read_text().splitlines()[-1].startswith(call))
+                self.assertFalse(self.link.exists())
 
     def test_a_later_failure_is_reported_and_the_host_still_stops(self) -> None:
         for call, name in (
-            ("tools gradle", "gradle"),
-            ("kast upgrade", "upgrade"),
-            ("kast workspace", "index"),
+            ("tools prepare", "gradle"),
+            ("kast workspace wait", "index"),
             ("kast stop", "stop"),
             ("kast agent", "agent"),
             ("tools install", "tools"),
@@ -395,16 +344,16 @@ class CloudSessionSetupTest(unittest.TestCase):
                 result = self.run_setup(call)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(f"{name}=failed", result.stdout)
-                self.assertEqual(result.stdout.count("=passed"), 6)
+                self.assertEqual(result.stdout.count("=passed"), 4)
                 self.assertIn(f"kast stop --workspace {self.checkout}", self.calls.read_text())
 
 
-class SeedGradleHomeTest(unittest.TestCase):
+class GradleHomeTest(unittest.TestCase):
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory(prefix="kast gradle ")
         self.addCleanup(temporary.cleanup)
         self.home: Path = Path(temporary.name).resolve()
-        self.seed: Path = self.home / ".local/share/kast-workspaces/shared/gradle"
+        self.store: Path = self.home / ".local/share/kast-workspaces/shared/gradle"
         self.gradle: Path = self.home / ".gradle"
 
     def link(self) -> subprocess.CompletedProcess[str]:
@@ -416,25 +365,25 @@ class SeedGradleHomeTest(unittest.TestCase):
             check=False,
         )
 
-    def restore_seed(self) -> None:
-        (self.seed / "caches").mkdir(parents=True)
-        (self.seed / "gradle.properties").write_text("systemProp.javax.net.ssl.trustStore=/cacerts\n")
+    def create_store(self) -> None:
+        (self.store / "caches").mkdir(parents=True)
+        (self.store / "gradle.properties").write_text("systemProp.javax.net.ssl.trustStore=/cacerts\n")
 
-    def test_the_default_gradle_home_is_the_seed_with_the_properties_of_both(self) -> None:
-        self.restore_seed()
+    def test_the_default_gradle_home_is_the_store_with_the_properties_of_both(self) -> None:
+        self.create_store()
         (self.gradle / "native").mkdir(parents=True)
         (self.gradle / "gradle.properties").write_text("org.gradle.java.home=/jdk\n")
         for _ in range(2):
             result = self.link()
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.gradle.resolve(), self.seed)
+        self.assertEqual(self.gradle.resolve(), self.store)
         self.assertEqual(
             (self.gradle / "gradle.properties").read_text(),
             "systemProp.javax.net.ssl.trustStore=/cacerts\norg.gradle.java.home=/jdk\n",
         )
 
     def test_a_gradle_home_in_use_is_left_as_it_is(self) -> None:
-        self.restore_seed()
+        self.create_store()
         kept = self.gradle / "wrapper/dists"
         kept.mkdir(parents=True)
         (self.gradle / "native").mkdir()
@@ -444,11 +393,88 @@ class SeedGradleHomeTest(unittest.TestCase):
         self.assertTrue(kept.is_dir())
         self.assertTrue((self.gradle / "native").is_dir())
 
-    def test_no_link_points_at_a_seed_that_was_not_restored(self) -> None:
+    def test_no_link_points_at_a_store_that_does_not_exist(self) -> None:
         result = self.link()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("SEED_GRADLE_MISSING", result.stderr)
+        self.assertIn("GRADLE_HOME_MISSING", result.stderr)
         self.assertFalse(self.gradle.exists())
+
+
+class ContainerToolsTest(unittest.TestCase):
+    """Install the container packages against stub apt-get, curl and sleep commands."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast tools ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.calls = self.root / "calls"
+        self.command("uname", "echo Linux x86_64")
+        self.command("sudo", 'exec "$@"')
+        self.command("dpkg-query", "exit 1")
+        for name in ("curl", "sleep"):
+            self.command(name, f'echo "{name} $*" >> "{self.calls}"')
+
+    def command(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text(f"#!/usr/bin/env bash\n{body}\n")
+        path.chmod(0o755)
+
+    def apt_failing(self, failures: int) -> None:
+        count = self.root / "apt-count"
+        self.command(
+            "apt-get",
+            f"""echo "apt-get $1" >> "{self.calls}"
+[[ $1 == install ]] || exit 0
+n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "{count}"
+(( n > {failures} )) || {{ echo "E: Failed to fetch 404 Not Found" >&2; exit 100; }}""",
+        )
+
+    def run_tools(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", ROOT / "config/cloud-session/environment", "packages"],
+            env={"HOME": str(self.root), "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def calls_made(self) -> list[str]:
+        return [line.split()[0] + " " + line.split()[1] for line in self.calls.read_text().splitlines()]
+
+    def test_a_failed_install_updates_the_index_and_tries_again(self) -> None:
+        self.apt_failing(2)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("APT_RETRY"), 2)
+        self.assertEqual(
+            self.calls_made(),
+            ["apt-get update", "apt-get install", "sleep 30"] * 2
+            + ["apt-get update", "apt-get install"],
+        )
+
+    def test_three_failed_attempts_stop_with_the_apt_exit_code(self) -> None:
+        self.apt_failing(3)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 100)
+        self.assertIn("APT_UNAVAILABLE", result.stderr)
+        self.assertEqual(self.calls_made().count("apt-get install"), 3)
+        self.assertNotIn("curl -LsSf", self.calls_made())
+
+    def test_the_install_names_the_sandbox_of_the_tool_suites(self) -> None:
+        # `./gradlew build` runs experiments/answer-truth, whose sessions need bwrap on Linux.
+        self.command("apt-get", f'echo "apt-get $*" >> "{self.calls}"')
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = [line.split() for line in self.calls.read_text().splitlines() if line.startswith("apt-get install")]
+        self.assertEqual(len(installed), 1, installed)
+        self.assertIn("bubblewrap", installed[0])
+
+
+
+BUILD = "62e357c98d517d185cb41327f8bb140b69fc999c"
 
 
 class GradleMemoryLimitTest(unittest.TestCase):

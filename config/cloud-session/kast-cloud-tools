@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared operations for bare hosts, seed jobs and the development image.
+# Shared operations for bare hosts and the development image.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -307,6 +307,46 @@ prepare() {
   echo "kast-cloud-tools prepare gradleSeconds=$((SECONDS-start)) seconds=$SECONDS"
 }
 
+# A cloud session reaches the network through a gateway that signs TLS with its own CA. The JVM
+# options of the session name a trust store that holds it; Kast's Gradle daemon runs on Kast's own
+# runtime and does not read those options. Gradle reads system properties from the Gradle home, so
+# the trust-store settings go there and Gradle can download what the baseline lacks. Proxy settings are
+# left out: their port changes during a session.
+# The setup script runs before the session sets JAVA_TOOL_OPTIONS. Then the system Java trust store
+# stands in: it already holds the gateway CA, and the session refreshes that same file later.
+system_trust_store=/etc/ssl/certs/java/cacerts
+trust_store() {
+  local option key value properties=$gradle_home/gradle.properties source=JAVA_TOOL_OPTIONS
+  local -a lines=()
+  # Kast refuses a workspace store that other users can read.
+  (umask 077; mkdir -p "$gradle_home")
+  for option in ${JAVA_TOOL_OPTIONS:-}; do
+    [[ $option == -Djavax.net.ssl.trustStore*=* ]] || continue
+    key=${option#-D}
+    value=${key#*=}
+    key=${key%%=*}
+    case $key in
+      javax.net.ssl.trustStore | javax.net.ssl.trustStoreType) lines+=("systemProp.$key=$value") ;;
+      *) ;;
+    esac
+  done
+  if ((${#lines[@]} == 0)) && [[ -f $system_trust_store ]]; then
+    source="the system Java trust store, as JAVA_TOOL_OPTIONS names none"
+    # Each client of a Gradle daemon sends its own trust store password, and the shell of an agent can name one. The
+    # system store of public certificates has the password that every Java ships, so name it for all clients.
+    lines=("systemProp.javax.net.ssl.trustStore=$system_trust_store" "systemProp.javax.net.ssl.trustStoreType=JKS"
+      "systemProp.javax.net.ssl.trustStorePassword=changeit")
+  fi
+  ((${#lines[@]} > 0)) || { echo "kast-cloud-tools: no trust store in JAVA_TOOL_OPTIONS or at $system_trust_store; Gradle keeps its own"; return 0; }
+  if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
+    # A setup that runs again finds its own lines.
+    if [[ $(grep '^systemProp.javax.net.ssl.trustStore' "$properties") == "$(printf '%s\n' "${lines[@]}")" ]]; then return 0; fi
+    fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
+  fi
+  printf '%s\n' "# kast-cloud-tools: the session's trust store, from $source" "${lines[@]}" >> "$properties"
+  echo "kast-cloud-tools: Gradle trusts ${lines[0]#*=}"
+}
+
 check_gradle_link() {
   if [[ -L $HOME/.gradle && ! $HOME/.gradle -ef $gradle_home ]]; then
     fail "GRADLE_HOME_IN_USE: $HOME/.gradle points outside $gradle_home"
@@ -318,18 +358,18 @@ check_gradle_link() {
 # but not a link inside it, and fails to open the configuration cache keystore below a linked caches.
 gradle() {
   local home=$HOME/.gradle others
-  [[ -d $gradle_home ]] || fail "SEED_GRADLE_MISSING: $gradle_home does not exist; restore the cloud seed first"
+  [[ -d $gradle_home ]] || fail "GRADLE_HOME_MISSING: $gradle_home does not exist; run the setup"
   check_gradle_link
   if [[ ! -L $home ]]; then
     mkdir -p "$home"
     # The image may supply native and notifications, which Gradle makes again.
     others=$(find "$home" -mindepth 1 -maxdepth 1 ! -name gradle.properties ! -name native ! -name notifications)
-    [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the seed was linked: ${others//$'\n'/ }"
+    [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the store of Kast was linked: ${others//$'\n'/ }"
     if [[ -f $home/gradle.properties ]]; then cat "$home/gradle.properties" >> "$gradle_home/gradle.properties"; fi
     rm -rf "$home"
     ln -s "$gradle_home" "$home"
   fi
-  echo "kast-cloud-tools gradle home=$home seed=$gradle_home"
+  echo "kast-cloud-tools gradle home=$home store=$gradle_home"
 }
 
 case ${1:-} in
@@ -339,6 +379,7 @@ case ${1:-} in
   properties) properties ;;
   java) gradle_java "${@:2}" ;;
   gradle) gradle ;;
+  trust-store) trust_store ;;
   check)
     check_gradle_java
     verify_tools
@@ -349,5 +390,5 @@ case ${1:-} in
     kast --version
     echo "kast-cloud-tools resume seconds=$SECONDS"
     ;;
-  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | java | gradle | resume" 2 ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | java | trust-store | gradle | resume" 2 ;;
 esac

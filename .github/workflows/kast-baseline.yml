@@ -33,5 +33,5 @@ jobs:
     with:
       kast: 1.2.0
       public: true
-      homes: '["/root", "/home/runner"]'
+      homes: '["/root", "/home/runner", "/home/ubuntu"]'
       packages: python3
