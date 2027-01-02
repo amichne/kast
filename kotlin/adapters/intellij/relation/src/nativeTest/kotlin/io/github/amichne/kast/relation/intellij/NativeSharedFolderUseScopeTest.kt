@@ -79,14 +79,14 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val folder = fixture.callerFile.parent
         val missed = runReadAction {
             listOf("First", "Second", "AfterFirst").associateWith { name ->
-                SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"), hasOwnSyntax = false)
+                SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"), SubjectRows.NAMED_USES)
                     .openNames(folder.toNioPath())
             }
         }
         assertEquals(1, listOf("First", "Second").count { missed.getValue(it) == setOf("in$it") })
         assertEquals(emptySet<String>(), missed.getValue("AfterFirst"))
         val declared = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"), hasOwnSyntax = false)
+            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"), SubjectRows.NAMED_USES)
                 .openNames(folder.toNioPath())
         }
         assertEquals(emptySet<String>(), declared)
@@ -99,7 +99,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
     fun testASharedFolderCanMissADeclarationThatOnlyItsReadingModuleOverloads() {
         val fixture = sharedFolderFixture()
         val missed = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"), hasOwnSyntax = false)
+            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"), SubjectRows.NAMED_USES)
                 .openNames(fixture.callerFile.parent.toNioPath())
         }
         assertEquals(setOf("choose"), missed)
@@ -153,6 +153,15 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(1, fixture.missed("div"))
     }
 
+    /** `Amount` is another type in each module, so `OwnChosen` overrides another declaration there. */
+    fun testAnOverrideCanBeOfAnotherDeclarationInEachModule() {
+        val fixture = sharedFolderFixture()
+        for (meaning in listOf(RelationMeaning.Overrides, RelationMeaning.Implementations)) {
+            assertEquals(2, fixture.missed("chosen", meaning))
+            assertEquals(0, fixture.missed("plainChosen", meaning))
+        }
+    }
+
     /** `marked` is in the Kotlin file only. That file must not end the search for the name that the Java file has. */
     fun testEachFileIsReadWhenADeclarationHasTwoNames() {
         val fixture = sharedFolderFixture()
@@ -161,7 +170,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
                 SharedFolderFacts(
                         declaration(fixture.callerFile, "calledFromJava", place),
                         setOf("marked", "calledFromJava"),
-                        hasOwnSyntax = false,
+                        SubjectRows.NAMED_USES,
                     )
                     .openNames(fixture.callerFile.parent.toNioPath())
             }
@@ -173,8 +182,10 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
      * How many of the two declarations with [name] have a use that the read leaves open. The one call is a use of one
      * of them in the module that IntelliJ reads the folder for, and can be a use of the other one in the other module.
      */
-    private fun NativeReferenceFixture.missed(name: String): Int =
-        listOf(0, 1).count { shared(RelationMeaning.References, name, it) is RelationCompilation.Qualified }
+    private fun NativeReferenceFixture.missed(
+        name: String,
+        meaning: RelationMeaning = RelationMeaning.References,
+    ): Int = listOf(0, 1).count { shared(meaning, name, it) is RelationCompilation.Qualified }
 
     private fun NativeReferenceFixture.isComplete(meaning: RelationMeaning, name: String): Boolean =
         when (val read = shared(meaning, name)) {
@@ -337,6 +348,16 @@ private val SHARED =
     fun onlyWorthCall(): Int = onlyWorthOf(null)
     fun pick(value: Any): Int = 1
     fun unnamedPackageCall(): Int = pick("")
+    abstract class Chosen {
+        abstract fun chosen(value: String): Int
+        abstract fun chosen(value: Int): Int
+        abstract fun plainChosen(value: String): Int
+        abstract fun plainChosen(value: Int): Int
+    }
+    abstract class OwnChosen : Chosen() {
+        override fun chosen(value: Amount): Int = 1
+        override fun plainChosen(value: String): Int = 1
+    }
     interface Marker { fun extended(): Int = 1 }
     fun Any.extended(): Int = 2
     fun extendedCall(value: twin.Value): Int = value.extended()

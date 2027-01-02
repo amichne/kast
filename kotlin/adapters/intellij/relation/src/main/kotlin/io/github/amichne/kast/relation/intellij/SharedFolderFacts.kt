@@ -18,16 +18,27 @@ import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.idea.references.KtSimpleNameReference
 import org.jetbrains.kotlin.psi.KtFile
 
+/** What the rows of a read are. */
+internal enum class SubjectRows(val hasOwnSyntax: Boolean, val areDeclarations: Boolean) {
+    /** Declarations that override or implement the subject, which a parameter type can decide without a use. */
+    DEFINITIONS(hasOwnSyntax = false, areDeclarations = true),
+    NAMED_USES(hasOwnSyntax = false, areDeclarations = false),
+
+    /** Uses that Kotlin can also write without the name of the subject, as an operator. */
+    NAMED_USES_OR_SYNTAX(hasOwnSyntax = true, areDeclarations = false),
+}
+
 /**
  * The compiler facts of a source folder that several modules compile. IntelliJ reads the folder for one of them. A name
  * in the folder can be a use of the subject in another module only: the reading module does not see the subject, it
- * also sees a declaration with the same name that the other module does not see, or the two choose another overload.
- * Kotlin can also use a subject with [hasOwnSyntax] without its name, as an operator.
+ * also sees a declaration with the same name that the other module does not see, or the two choose another overload. A
+ * declaration there overrides or implements the subject by the types of its parameters, so it is open where another
+ * module can have another type for one of them.
  */
 internal class SharedFolderFacts(
     private val subject: PsiNamedElement,
     private val names: Set<String>,
-    private val hasOwnSyntax: Boolean,
+    private val rows: SubjectRows,
 ) {
     private val project: Project = subject.project
     private val declared: VirtualFile? = subject.containingFile?.virtualFile
@@ -48,7 +59,9 @@ internal class SharedFolderFacts(
         return when {
             others.isEmpty() -> emptySet()
             reader == null || !reader.contains(declared) -> names
-            names.any { readings.hasChoice(it) } && missesUse(readings, folder) -> names
+            names.any { readings.hasChoice(it) } &&
+                (rows.areDeclarations && names.any(readings::hasVaryingOverload) || missesUse(readings, folder)) ->
+                names
             else ->
                 names.filterTo(linkedSetOf()) { name ->
                     others.any { readings.hasOwnRival(Views(own = reader, other = it), name, subject) }
@@ -71,7 +84,7 @@ internal class SharedFolderFacts(
         // The search ends when the processor gives false, and a file can have more than one of the names.
         val addEach = CommonProcessors.CollectProcessor(files)
         for (name in names) PsiSearchHelper.getInstance(project).processAllFilesWithWord(name, scope, addEach, true)
-        if (hasOwnSyntax)
+        if (rows.hasOwnSyntax)
             FileTypeIndex.getFiles(KotlinFileType.INSTANCE, scope).mapNotNullTo(files) {
                 PsiManager.getInstance(project).findFile(it)
             }
@@ -89,8 +102,8 @@ internal class SharedFolderFacts(
 
     private fun PsiReference.canName(written: Set<String>): Boolean =
         when (this) {
-            is KtSimpleNameReference -> hasOwnSyntax || expression.getReferencedName() in written
-            is KtReference -> hasOwnSyntax
+            is KtSimpleNameReference -> rows.hasOwnSyntax || expression.getReferencedName() in written
+            is KtReference -> rows.hasOwnSyntax
             else -> canonicalText.substringAfterLast('.') in written
         }
 }

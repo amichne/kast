@@ -178,7 +178,7 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
         } || use.targets().mapNotNull { (it as? PsiNamedElement)?.name }.any(::hasVaryingOverload)
 
     /** Whether one of the declarations with [name], in a shared folder, accepts other types for a module. */
-    private fun hasVaryingOverload(name: String): Boolean =
+    fun hasVaryingOverload(name: String): Boolean =
         reader?.let { declared(name, it) }.orEmpty().any { it is KtCallableDeclaration && acceptsOtherTypes(it) }
 
     /**

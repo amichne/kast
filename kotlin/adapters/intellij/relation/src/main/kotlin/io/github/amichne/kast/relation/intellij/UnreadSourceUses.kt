@@ -49,7 +49,7 @@ internal class UnreadSourceUses(
                                 sites(
                                     request,
                                     rows.evidence,
-                                    SharedFolderFacts(plan.subject, rows.names, rows.hasKotlinSyntax)::openNames,
+                                    SharedFolderFacts(plan.subject, rows.names, rows.rows)::openNames,
                                 )
                         }
         }
@@ -109,7 +109,7 @@ private sealed interface UnreadRows {
     data class Possible(
         val names: Set<String>,
         val evidence: UnreadSourceEvidence,
-        val hasKotlinSyntax: Boolean = false,
+        val rows: SubjectRows,
     ) : UnreadRows
 
     companion object {
@@ -139,7 +139,7 @@ private sealed interface UnreadRows {
                         declaration.namesWithSubtypes(observation)
                     else declaration.usedNames()
                 }
-            return Possible(names, UnreadSourceEvidence.Names(names))
+            return Possible(names, UnreadSourceEvidence.Names(names), SubjectRows.DEFINITIONS)
         }
 
         private fun uses(
@@ -150,7 +150,12 @@ private sealed interface UnreadRows {
             val syntax = plan.kotlinCallSyntax()
             return Possible(
                 names = names,
-                hasKotlinSyntax = syntax != KotlinCallSyntax.None,
+                rows =
+                    when (syntax) {
+                        KotlinCallSyntax.None -> SubjectRows.NAMED_USES
+                        KotlinCallSyntax.Anywhere,
+                        is KotlinCallSyntax.Spelled -> SubjectRows.NAMED_USES_OR_SYNTAX
+                    },
                 evidence =
                     UnreadSourceEvidence.NamesOrSyntax(
                         names = names,
