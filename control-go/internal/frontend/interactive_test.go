@@ -225,7 +225,7 @@ func TestAnUninstallSettlesHostsThroughTheInstalledEntry(t *testing.T) {
 			},
 		}, "uninstall")
 		if result.status != test.want || !strings.Contains(result.stderr, test.wantError) ||
-			!slices.Equal(ran[len(ran)-3:], []string{"stop", "--all", "--json"}) {
+			!slices.Equal(ran[len(ran)-4:], []string{"stop", "--all", "--json", "--for-removal"}) {
 			t.Errorf("%+v, ran %v", result, ran)
 		}
 	}

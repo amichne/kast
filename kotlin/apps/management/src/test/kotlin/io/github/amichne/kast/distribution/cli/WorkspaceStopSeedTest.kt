@@ -46,8 +46,24 @@ class WorkspaceStopSeedTest {
         assertEquals(emptyList<String>(), transfers)
     }
 
-    private fun stop(store: ContainerStore): WorkspaceStopOutcome =
-        workspaceStopOutcome(stopManagedWorkspaces(store, WorkspaceScope.All, temporary) { Refinement.Refined(Unit) })
+    @Test
+    fun `a stop before a removal saves nothing`() {
+        val store = store(WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = settledWorkspace(store)
+        assertEquals(
+            WorkspaceStopOutcome.Stopped(listOf(donor.workspace.toString())),
+            stop(store, StoppedHostIndex.LEAVE),
+        )
+        assertFalse(WorkspaceSeedSnapshots(store).holds(donor))
+        assertEquals(emptyList<String>(), transfers)
+    }
+
+    private fun stop(store: ContainerStore, index: StoppedHostIndex = StoppedHostIndex.SAVE): WorkspaceStopOutcome =
+        workspaceStopOutcome(
+            stopManagedWorkspaces(store = store, scope = WorkspaceScope.All, directory = temporary, index = index) {
+                Refinement.Refined(Unit)
+            }
+        )
 
     /** The index directories stand in for a filesystem clone, and each transfer is counted. */
     private fun store(endpoint: WorkspaceSeedEndpoint) =

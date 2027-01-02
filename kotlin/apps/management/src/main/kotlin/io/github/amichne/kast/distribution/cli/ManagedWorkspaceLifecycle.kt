@@ -68,6 +68,15 @@ internal sealed interface WorkspaceHostStop {
     data class Rejected(override val workspace: String, val failure: ContainerFailure) : WorkspaceHostStop
 }
 
+/** What a stop does with the settled index. */
+internal enum class StoppedHostIndex {
+    /** Keeps a copy for the next workspace of this repository. */
+    SAVE,
+
+    /** Makes no copy, because the caller deletes the workspaces next. */
+    LEAVE,
+}
+
 /**
  * Scoped stop holds an exclusive request lease on each Host while it retires that Host, but writes no shutdown fence or
  * persistent disablement. A rejection here means no Host was attempted. Otherwise every admitted Host is attempted and
@@ -77,6 +86,7 @@ internal fun stopManagedWorkspaces(
     store: ContainerStore,
     scope: WorkspaceScope,
     directory: Path,
+    index: StoppedHostIndex = StoppedHostIndex.SAVE,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<List<WorkspaceHostStop>, ContainerFailure> =
     when (val admitted = admitStopScope(store, scope, directory)) {
@@ -84,7 +94,7 @@ internal fun stopManagedWorkspaces(
         is Refinement.Refined -> {
             val outcomes = mutableListOf<WorkspaceHostStop>()
             for (container in admitted.value) {
-                val outcome = stopWorkspaceHost(store, container, retire)
+                val outcome = stopWorkspaceHost(store, container, index, retire)
                 outcomes += outcome
                 if (outcome is WorkspaceHostStop.Rejected && outcome.failure in STOP_CANCELLATIONS) break
             }
@@ -111,6 +121,7 @@ private fun admitStopScope(
 private fun stopWorkspaceHost(
     store: ContainerStore,
     container: AdmittedContainer,
+    index: StoppedHostIndex,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): WorkspaceHostStop {
     val stopped = containerFiles {
@@ -121,7 +132,8 @@ private fun stopWorkspaceHost(
                 is Refinement.Refined ->
                     store.recordRetirement(container, beforeShutdown).also { recorded ->
                         // The stop is complete here. What the snapshot kept does not change its result.
-                        if (recorded is Refinement.Refined) store.captureRetiredHostSnapshot(container)
+                        if (recorded is Refinement.Refined && index == StoppedHostIndex.SAVE)
+                            store.captureRetiredHostSnapshot(container)
                     }
             }
         }
@@ -175,7 +187,12 @@ internal fun executeWorkspaceStop(
         when (val store = containerStore(ManagementRoot.of(root).share.workspaceStore)) {
             is Refinement.Rejected -> store
             is Refinement.Refined ->
-                stopManagedWorkspaces(store.value, command.scope, Path.of("").toAbsolutePath()) {
+                stopManagedWorkspaces(
+                    store = store.value,
+                    scope = command.scope,
+                    directory = Path.of("").toAbsolutePath(),
+                    index = command.index,
+                ) {
                     shutdownContainerHost(it, environment, session)
                 }
         }

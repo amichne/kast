@@ -276,7 +276,7 @@ func runInstall(process Process, home string, arguments []string) int {
 }
 
 // settleHosts stops every workspace Host through the installed JVM entry, which owns settlement. Any other outcome is a
-// refusal.
+// refusal. The caller deletes the workspaces next, so the stop saves no index for them.
 func settleHosts(process Process, environment map[string]string) error {
 	installation, err := locateInstallation(process.Executable, environment)
 	if err != nil {
@@ -291,7 +291,7 @@ func settleHosts(process Process, environment map[string]string) error {
 		return &reset.Refused{Reason: "the runtime is unavailable"}
 	}
 	command := catalog.jvmCommand(installation, javaHome, process.Executable,
-		invocation{entry: "management", arguments: []string{"stop", "--all", "--json"}})
+		invocation{entry: "management", arguments: []string{"stop", "--all", "--json", "--for-removal"}})
 	var out strings.Builder
 	status, err := process.Capture(context.Background(), command, process.jvmEnvironment(), strings.NewReader(""), &out,
 		io.Discard)

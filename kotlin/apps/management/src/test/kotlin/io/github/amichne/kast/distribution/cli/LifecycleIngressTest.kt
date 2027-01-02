@@ -13,8 +13,13 @@ class LifecycleIngressTest {
             ManagementParsing.Selected(ManagementCommand.Stop(WorkspaceScope.All, true)),
             stop,
         )
+        assertEquals(
+            ManagementParsing.Selected(ManagementCommand.Stop(WorkspaceScope.All, true, StoppedHostIndex.LEAVE)),
+            parseManagementCommand(listOf("stop", "--all", "--json", "--for-removal")),
+        )
         val help = parseManagementCommand(listOf("stop", "--help")) as ManagementParsing.Print
         assertFalse(help.error)
+        assertFalse(help.text.contains("--for-removal"))
         assertTrue(help.text.contains("--workspace"))
         assertTrue(
             (parseManagementCommand(listOf("stop", "--all", "--workspace", "/repo")) as ManagementParsing.Print).error

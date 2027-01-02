@@ -168,10 +168,16 @@ private class StopCommand : ManagementNode("stop") {
     private val json by option("--json", help = "Print the typed lifecycle outcome.").flag()
     private val workspace by option("--workspace", help = "Select one Gradle workspace.")
     private val all by option("--all", help = "Stop every recorded workspace Host.").flag()
+    private val removal by option("--for-removal", hidden = true).flag()
 
     override fun help(context: Context) = "Stop owned workspace Hosts; the next semantic request may restart them."
 
-    override fun selection() = ManagementCommand.Stop(selectWorkspaceScope(workspace, all), json)
+    override fun selection() =
+        ManagementCommand.Stop(
+            selectWorkspaceScope(workspace, all),
+            json,
+            if (removal) StoppedHostIndex.LEAVE else StoppedHostIndex.SAVE,
+        )
 }
 
 private class VersionsCommand : ManagementNode("versions") {

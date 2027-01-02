@@ -11,7 +11,11 @@ internal sealed interface ManagementCommand {
 
     data class Config(val workspace: Path, val action: WorkspaceConfigAction, val json: Boolean) : ManagementCommand
 
-    data class Stop(val scope: WorkspaceScope, val json: Boolean) : ManagementCommand
+    data class Stop(
+        val scope: WorkspaceScope,
+        val json: Boolean,
+        val index: StoppedHostIndex = StoppedHostIndex.SAVE,
+    ) : ManagementCommand
 
     /** Stops one workspace's Host and writes its settled index storage to [output]. */
     data class IndexExport(

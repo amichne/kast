@@ -67,7 +67,9 @@ internal abstract class RetiredProfileLockFixture {
     }
 
     protected fun stop(retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>) =
-        workspaceStopOutcome(stopManagedWorkspaces(store, WorkspaceScope.All, temporary, retire))
+        workspaceStopOutcome(
+            stopManagedWorkspaces(store = store, scope = WorkspaceScope.All, directory = temporary, retire = retire)
+        )
 
     protected fun success() = WorkspaceStopOutcome.Stopped(listOf(host.workspace.toString()))
 
