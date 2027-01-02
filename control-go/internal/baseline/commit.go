@@ -32,7 +32,7 @@ const importAttempts = 20
 func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJournal, root string) (
 	receipt wire.BaselineReceipt, err error) {
 	if actionOf(journal) == wire.BaselineJournalActionReplace {
-		return i.change(ctx, s, journal, root)
+		return i.change(ctx, s, journal, root, oldIndex)
 	}
 	receipt = journal.Receipt
 	receipt.Restored = slices.Clone(receipt.Restored)
@@ -76,7 +76,7 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 		if unmet(index.Candidate) {
 			continue
 		}
-		imported, err := i.importIndex(ctx, root, index, keepSavedIndex)
+		imported, err := i.importIndex(ctx, root, index, freeSlot())
 		if err != nil {
 			return receipt, err
 		}
@@ -198,19 +198,21 @@ func (s store) settle(staging string) error {
 	return nil
 }
 
-// savedIndex says what an import does with the index that this machine already saved.
-type savedIndex string
+// savedIndexPlace is where an import puts the index, as the operands of its request.
+type savedIndexPlace []string
 
-const (
-	keepSavedIndex    savedIndex = "keep"
-	replaceSavedIndex savedIndex = "replace"
-)
+// freeSlot is the slot of the Gradle home that the checkout uses, while nothing is there.
+func freeSlot() savedIndexPlace { return savedIndexPlace{"keep"} }
 
-func (i *invocation) importIndex(ctx context.Context, root string, index wire.BaselineMove, saved savedIndex) (imported wire.BaselineImport, err error) {
+// replacedSlot is the slot of this Gradle home, in place of what it holds.
+func replacedSlot(gradleHome string) savedIndexPlace { return savedIndexPlace{"replace", gradleHome} }
+
+func (i *invocation) importIndex(ctx context.Context, root string, index wire.BaselineMove, place savedIndexPlace) (imported wire.BaselineImport, err error) {
 	for attempt := 1; ; attempt++ {
 		imported = wire.BaselineImport{}
-		if err := i.ask(ctx, &imported, "import", root, index.From,
-			strconv.FormatInt(index.Candidate.Blob.ExpandedBytes, 10), string(saved)); err != nil {
+		arguments := append([]string{"import", root, index.From,
+			strconv.FormatInt(index.Candidate.Blob.ExpandedBytes, 10)}, place...)
+		if err := i.ask(ctx, &imported, arguments...); err != nil {
 			return imported, err
 		}
 		if imported.Outcome != wire.BaselineImportOutcomeBusy || attempt == importAttempts {

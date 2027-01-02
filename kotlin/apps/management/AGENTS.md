@@ -111,7 +111,9 @@ Export records the SHA-256 of each Gradle home archive whose file still matches 
 Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 `WorkspaceBaseline.kt` owns the manifest of a baseline and the one table that decides which components fit. It decides an index with `decideIndexImport`, as import does.
-`--internal-baseline` answers the Go Control only. Its `import` keeps an existing snapshot and stops at the size that the manifest declares.
+`--internal-baseline` answers the Go Control only. Its `import keep` keeps an existing snapshot, and its `import replace` takes the shared slot of the Gradle home that the request names. `discard` names one too, because a checkout with another Gradle home can end a change. Both stop at the size that the manifest declares.
+`BaselineVacancy.kt` decides whose processes prevent a replacement. Stop only an idle Host or Gradle daemon of the same checkout, and name every other one.
+Before an import takes the shared slot, move a snapshot that a workspace of the store saved there to a slot of its own.
 Create no workspace while a restore journal exists. Compare the restore receipt again under `container.lock` when a staged workspace is published.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
 The snapshot is the one seed store for later workspaces. A vanished shared workspace offers its settled index to the snapshot once, then is reclaimed. Only an unproven Host stop or a busy lock keeps it for a later request.
@@ -120,6 +122,7 @@ Preserve an imported project model until its own workspace imports other Gradle 
 Check Gradle cache availability when selecting a prepared project's files for a new workspace. Missing dependencies leave the portable index usable. The Host decides whether the model is current.
 Where cloning is unsupported, a recipient copies the requested storage. A local capture copies an index only within its disk budget.
 It copies into an empty or incomplete slot, or after the donor's model changes its Gradle cache JARs.
+A replacement also reclaims the workspace of its own checkout, because only a new workspace takes an index. Its receipt records the cause, so a later command can complete it.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 

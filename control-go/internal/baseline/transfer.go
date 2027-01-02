@@ -88,7 +88,8 @@ func (i *invocation) stage(ctx context.Context, s store, seen observation, works
 		some(inOrder(moves)), receipt)
 	if seen.request.replace {
 		action, retired := wire.BaselineJournalActionReplace, filepath.Join(s.directory, retiredPrefix+receipt.Id)
-		journal.Action, journal.Retired, journal.GradleVersion = &action, &retired, &seen.gradleVersion
+		journal.Action, journal.Retired = &action, &retired
+		journal.GradleVersion, journal.GradleHome = &seen.gradleVersion, &workspace.GradleHome
 	}
 	return journal, nil
 }

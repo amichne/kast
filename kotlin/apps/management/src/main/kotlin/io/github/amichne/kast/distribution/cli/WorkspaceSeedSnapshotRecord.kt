@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.FileSystem
 import java.nio.file.Path
 import kotlinx.serialization.EncodeDefault
@@ -98,3 +99,17 @@ internal fun snapshotCapture(saved: WorkspaceSeedSnapshotRecord?, source: Snapsh
  */
 internal fun modelSuperseded(saved: WorkspaceSeedSnapshotRecord?, source: SnapshotDonor): Boolean =
     saved?.project != null && saved.donor == source.donor && snapshotCapture(saved, source) == SnapshotCapture.REPLACE
+
+internal fun WorkspaceSeedSnapshotRecord.received(
+    container: AdmittedContainer,
+    system: Path,
+    transfer: WorkspaceSeedTransfer,
+    affinity: WorkspaceSeedAffinity,
+): WorkspaceSeedResult {
+    if (donor == container.id.text && project == null) {
+        val refreshed = containerFiles { Refinement.Refined(refreshLegacyIndex(container, system)) }
+        if (refreshed !is Refinement.Refined || !refreshed.value)
+            return WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.REFRESH_RECORDS)
+    }
+    return WorkspaceSeedResult.SnapshotSeeded(donor, transfer, affinity)
+}

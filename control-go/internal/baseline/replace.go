@@ -241,7 +241,11 @@ func (e exchange) away(name string) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 		return err
 	}
-	return errors.Join(os.Rename(e.move.To, to), syncDirectory(filepath.Dir(to)), syncDirectory(home), syncDirectory(e.directory))
+	if err := os.Rename(e.move.To, to); err != nil {
+		// This home is free, so it holds only the new directories.
+		return errors.Join(err, os.RemoveAll(home))
+	}
+	return errors.Join(syncDirectory(filepath.Dir(to)), syncDirectory(home), syncDirectory(e.directory))
 }
 
 // exchangeAttempts bounds the exchanges with a process that makes the target again.
@@ -304,18 +308,26 @@ func (e exchange) release(ctx context.Context, i *invocation, s store, carry boo
 		if err != nil {
 			return err
 		}
-		if carry {
+		// An edit of a released file can keep its time. Only the same file in the tree that stays shows it.
+		changed, err := survey.Changed(ctx, e.gradle)
+		if err != nil {
+			return err
+		}
+		unknown := survey.Strangers
+		unknown.Add(changed)
+		// A complete distribution or JDK that only the other tree has is useful in each state.
+		if carry || e.kind == wire.BaselineComponentKindGradleDistribution || e.kind == wire.BaselineComponentKindGradleJdks {
 			if err := survey.Carry(ctx, e.gradle); err != nil {
 				return err
 			}
 		}
 		to := filepath.Join(s.directory, stagingPrefix+randomName())
-		if survey.Strangers.Total > 0 {
+		if unknown.Total > 0 {
 			to = filepath.Join(s.directory, keptPrefix+e.change, entry.Name())
 			if err := os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 				return unwritable(err)
 			}
-			for _, stranger := range survey.Strangers.Named {
+			for _, stranger := range unknown.Named {
 				i.log("%s appeared during the change (%s). It is now beneath %s", plain(stranger.Path), stranger.Reason, to)
 			}
 		}
@@ -323,7 +335,7 @@ func (e exchange) release(ctx context.Context, i *invocation, s store, carry boo
 		if err := errors.Join(os.Rename(home, to), syncDirectory(s.directory)); err != nil {
 			return unwritable(err)
 		}
-		if survey.Strangers.Total == 0 {
+		if unknown.Total == 0 {
 			// The next sweep removes what stays.
 			_ = os.RemoveAll(to)
 		}
@@ -339,13 +351,13 @@ func wrapped(err error) error {
 }
 
 // change runs a replacement. The caller holds the lock and the journal is durable. An index that the product rejects
-// returns the machine to its old state, and the saved index is still the old one then.
-func (i *invocation) change(ctx context.Context, s store, journal wire.BaselineJournal, root string) (
-	receipt wire.BaselineReceipt, err error) {
+// or a target that cannot move returns the machine to its old state, where saved is what the caller knows then.
+func (i *invocation) change(ctx context.Context, s store, journal wire.BaselineJournal, root string,
+	saved savedIndexAfter) (receipt wire.BaselineReceipt, err error) {
 	err = run(ctx, i.replacing(s, journal, root, &receipt))
 	var rejected *spoiled
 	if errors.As(err, &rejected) {
-		if undone := run(ctx, i.undoing(s, journal, oldIndex)); undone != nil {
+		if undone := run(ctx, i.undoing(s, journal, saved)); undone != nil {
 			return receipt, undone
 		}
 	}
@@ -369,15 +381,28 @@ func (i *invocation) replacing(s store, journal wire.BaselineJournal, root strin
 	*receipt = journal.Receipt
 	receipt.Restored = slices.Clone(receipt.Restored)
 	var steps []step
+	// The old targets move first. A file system that refuses one shows it while the index and the workspace are still the
+	// old ones, and the product then reads the index beside the Gradle files that an empty machine has.
+	for _, move := range journal.Moves {
+		e := exchangeOf(journal, move)
+		steps = append(steps, step{"the retirement of " + string(e.kind), func(ctx context.Context) error {
+			if err := e.retire(ctx); err != nil {
+				return &spoiled{wire.BaselineObservationStorageUnavailable,
+					fmt.Sprintf("%s cannot move, as in a layer of a container image: %v", move.To, err)}
+			}
+			return nil
+		}})
+	}
 	for _, index := range journal.Index {
 		steps = append(steps,
-			step{"the import of the index", func(ctx context.Context) error { return i.replaceIndex(ctx, s, root, index, receipt) }},
+			step{"the import of the index", func(ctx context.Context) error {
+				return i.replaceIndex(ctx, s, root, *journal.GradleHome, index, receipt)
+			}},
 			step{"the retirement of the workspace", func(ctx context.Context) error { return i.retireWorkspace(ctx, journal.Workspace) }})
 	}
 	for _, move := range journal.Moves {
 		e := exchangeOf(journal, move)
 		steps = append(steps,
-			step{"the retirement of " + string(e.kind), e.retire},
 			step{"the placement of " + string(e.kind), func(ctx context.Context) error {
 				if err := e.place(ctx); err != nil {
 					return err
@@ -415,7 +440,8 @@ func (i *invocation) releasing(s store, journal wire.BaselineJournal, carry bool
 type savedIndexAfter int
 
 const (
-	// oldIndex: the product refused the new index, and it writes a saved index in one step.
+	// oldIndex: this process wrote the journal. It returns only before the product has written the new index, which takes
+	// one step.
 	oldIndex savedIndexAfter = iota
 	// unknownIndex: an earlier process can have imported the new index. The old receipt does not describe that one.
 	unknownIndex
@@ -428,6 +454,10 @@ func (i *invocation) undoing(s store, journal wire.BaselineJournal, saved savedI
 		action := wire.BaselineJournalActionUndo
 		returning := journal
 		returning.Action = &action
+		if saved == oldIndex {
+			// A later process that finishes the return must not remove the saved index.
+			returning.Index = []wire.BaselineMove{}
+		}
 		return s.write(journalName, returning)
 	}}}
 	for _, move := range slices.Backward(journal.Moves) {
@@ -437,7 +467,14 @@ func (i *invocation) undoing(s store, journal wire.BaselineJournal, saved savedI
 	if len(journal.Index) > 0 && saved == unknownIndex {
 		steps = append(steps, step{"the removal of the new index", func(ctx context.Context) error {
 			var retirement wire.BaselineRetirement
-			if err := i.ask(ctx, &retirement, "discard", i.directory); err != nil {
+			// Any checkout can ask, because the request names the Gradle home of the change.
+			directory := journal.Workspace
+			if present, err := exists(directory); err != nil {
+				return unwritable(err)
+			} else if !present {
+				directory = i.directory
+			}
+			if err := i.ask(ctx, &retirement, "discard", directory, *journal.GradleHome); err != nil {
 				return err
 			}
 			return settledRetirement(retirement)
@@ -446,9 +483,9 @@ func (i *invocation) undoing(s store, journal wire.BaselineJournal, saved savedI
 	return append(steps, i.releasing(s, journal, false)...)
 }
 
-func (i *invocation) replaceIndex(ctx context.Context, s store, root string, index wire.BaselineMove,
+func (i *invocation) replaceIndex(ctx context.Context, s store, root, gradleHome string, index wire.BaselineMove,
 	receipt *wire.BaselineReceipt) error {
-	imported, err := i.importIndex(ctx, root, index, replaceSavedIndex)
+	imported, err := i.importIndex(ctx, root, index, replacedSlot(gradleHome))
 	if err != nil {
 		return err
 	}
@@ -492,8 +529,12 @@ func settledRetirement(retirement wire.BaselineRetirement) error {
 }
 
 // resume completes an interrupted replacement in every mode, because its files are between two states. It goes forward
-// while the new files are here, and otherwise it returns to the old state.
+// while the new files are here, and otherwise it returns to the old state. The saved index and each target belong to the
+// Gradle home of the change, so the product answers for that one.
 func (i *invocation) resume(ctx context.Context, s store, journal wire.BaselineJournal, caller wire.BaselineWorkspace) error {
+	first := *i
+	first.gradleHome = *journal.GradleHome
+	i = &first
 	receipt, _, err := s.receipt()
 	if err != nil {
 		return err
@@ -527,7 +568,7 @@ func (i *invocation) resume(ctx context.Context, s store, journal wire.BaselineJ
 	}
 	if !back {
 		i.log("finishing the interrupted change to %s", journal.Receipt.Digest)
-		_, err := i.change(ctx, s, journal, root)
+		_, err := i.change(ctx, s, journal, root, unknownIndex)
 		var rejected *spoiled
 		if errors.As(err, &rejected) {
 			i.log("the interrupted change was undone: %v", rejected)

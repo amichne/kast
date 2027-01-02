@@ -525,6 +525,11 @@ func TestAnInterruptedReturnIsFinishedFromEachStep(t *testing.T) {
 func underway(t *testing.T) (*used, []step) {
 	t.Helper()
 	u := newUsed(t)
+	return u, u.underway(t)
+}
+
+func (u *used) underway(t *testing.T) []step {
+	t.Helper()
 	workspace := u.product.workspace
 	r := request{mode: wire.BaselineModeRequired, reference: u.next, replace: true}
 	seen, err := u.observe(t.Context(), r, workspace)
@@ -538,7 +543,144 @@ func underway(t *testing.T) (*used, []step) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return u, u.replacing(u.store, journal, workspace.Root, new(wire.BaselineReceipt))
+	return u.replacing(u.store, journal, workspace.Root, new(wire.BaselineReceipt))
+}
+
+// A busy product ends the command, and the journal still needs each staged file.
+func TestAResumeThatFailsKeepsItsStagedFiles(t *testing.T) {
+	u, _ := underway(t)
+	journal, _, err := u.store.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	staged := files(t, journal.Staging)
+	install := u.product.importing
+	u.product.importing = func() wire.BaselineImport {
+		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeBusy, Detail: "BUSY"}
+	}
+	u.reference = u.next
+	if _, err := u.try(t.Context(), wire.BaselineModeRequired); err == nil {
+		t.Error("a busy product did not end the command")
+	}
+	if left := files(t, journal.Staging); !maps.Equal(left, staged) {
+		t.Errorf("the staging directory holds %v", slices.Sorted(maps.Keys(left)))
+	}
+	u.product.importing = install
+	u.must(t, wire.BaselineModeRequired)
+	u.requireFiles(t, changed())
+	u.requireSettled(t)
+}
+
+// The environment of the next command can name another Gradle home, and the change is still one of the first home.
+func TestAnotherGradleHomeEndsTheChangeOfTheFirst(t *testing.T) {
+	for done := 0; ; done++ {
+		u, steps := underway(t)
+		if done == len(steps) {
+			return
+		}
+		for _, step := range steps[:done] {
+			if err := step.run(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		first := u.product.workspace.GradleHome
+		u.product.workspace.GradleHome = t.TempDir()
+		if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, u.product.workspace); err != nil {
+			t.Fatal(err)
+		}
+		u.product.workspace.GradleHome = first
+		u.requireFiles(t, changed())
+		if want := "the donor of next"; u.product.saved != want {
+			t.Errorf("after %q the saved index is from %q, want %q", name(steps, done), u.product.saved, want)
+		}
+	}
+}
+
+// The product refused the new index, so an interruption of the return does not remove the old one.
+func TestAnInterruptedReturnAfterARejectionKeepsTheSavedIndex(t *testing.T) {
+	u, _ := underway(t)
+	journal, _, err := u.store.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := u.product.saved
+	if err := u.undoing(u.store, journal, oldIndex)[0].run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	u.reference = u.old
+	u.must(t, wire.BaselineModeRequired)
+	u.requireFiles(t, held())
+	if u.product.saved != saved {
+		t.Errorf("the saved index is from %q, want %q", u.product.saved, saved)
+	}
+}
+
+const launcher = "wrapper/dists/gradle-9.9.4-bin/h4sh/gradle-9.9.4/bin/gradle"
+
+// distributed is underway with a baseline that supplies the Gradle distribution of this machine again, with one more
+// file. Both trees are on the disk after the placement.
+func distributed(t *testing.T) (*used, []step) {
+	t.Helper()
+	u := newUsed(t)
+	content := nextBaseline()
+	content["wrapper/dists/gradle-9.9.4-bin/h4sh/gradle-9.9.4/LICENSE"] = "terms"
+	u.next, u.nextLayout = u.publish(t, "distributed", content)
+	return u, u.underway(t)
+}
+
+func stepsUntil(t *testing.T, steps []step, last string) []step {
+	t.Helper()
+	at := slices.IndexFunc(steps, func(step step) bool { return step.name == last })
+	if at < 0 {
+		t.Fatalf("no step is %q", last)
+	}
+	return steps[:at+1]
+}
+
+// An edit can keep an old time. In either direction, only a comparison with the released file shows it.
+func TestALateEditOfAReleasedFileIsNeverDeleted(t *testing.T) {
+	for _, test := range []struct {
+		name, last string
+		gone       bool
+	}{
+		{"before the change goes forward", "", false},
+		{"before the change returns", "the placement of GRADLE_DISTRIBUTION", true},
+	} {
+		u, steps := distributed(t)
+		if test.last != "" {
+			for _, step := range stepsUntil(t, steps, test.last) {
+				if err := step.run(t.Context()); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		home := u.product.workspace.GradleHome
+		marker, err := os.Stat(filepath.Join(home, "wrapper/dists/gradle-9.9.4-bin/h4sh/gradle-9.9.4-bin.zip.ok"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plant(t, home, map[string]string{launcher: "edited"})
+		if err := os.Chtimes(filepath.Join(home, launcher), marker.ModTime(), marker.ModTime()); err != nil {
+			t.Fatal(err)
+		}
+		if test.gone {
+			journal, _, err := u.store.journal()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.RemoveAll(filepath.Join(journal.Staging, string(wire.BaselineComponentKindGradleModules))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, u.product.workspace); err != nil {
+			t.Fatal(err)
+		}
+		found := slices.ContainsFunc(slices.Collect(maps.Values(files(t, u.product.workspace.StoreRoot))),
+			func(content string) bool { return content == "edited" })
+		if !found || !strings.Contains(u.log.String(), launcher) {
+			t.Errorf("%s, the edit is gone or has no name in\n%s", test.name, u.log)
+		}
+	}
 }
 
 // A file can appear between the last look and the rename. It is never deleted.
@@ -569,11 +711,11 @@ func TestWhatAppearsDuringTheDownloadRefusesTheReplacement(t *testing.T) {
 	} {
 		u := newUsed(t)
 		ask := u.effects.Ask
-		u.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+		u.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 			if arguments[0] == "vacate" && arguments[2] == "stop" {
 				appear(u)
 			}
-			return ask(ctx, arguments...)
+			return ask(ctx, gradleHome, arguments...)
 		}
 		_, err := u.replace(t.Context(), wire.BaselineModeRequired, u.next)
 		requireRefusal(t, err, observation)
@@ -619,6 +761,34 @@ func TestARejectedIndexLeavesTheOldState(t *testing.T) {
 	}
 }
 
+// A file system can refuse to move a directory, as the layers of a container image do. Nothing else changed before that.
+func TestATargetThatCannotMoveLeavesTheOldState(t *testing.T) {
+	u, _ := underway(t)
+	journal, _, err := u.store.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere, err := os.MkdirTemp("/dev/shm", "kast-")
+	if err != nil {
+		t.Skip("this machine has no second file system")
+	}
+	t.Cleanup(func() { os.RemoveAll(elsewhere) })
+	if err := os.Symlink(elsewhere, *journal.Retired); err != nil {
+		t.Fatal(err)
+	}
+	saved := u.product.saved
+	var refused *spoiled
+	if _, err := u.change(t.Context(), u.store, journal, u.product.workspace.Root, oldIndex); !errors.As(err, &refused) ||
+		!strings.Contains(refused.detail, "cannot move") {
+		t.Errorf("the change ended with %v", err)
+	}
+	u.requireFiles(t, held())
+	u.requireSettled(t)
+	if u.product.saved != saved || len(u.product.retired) != 0 {
+		t.Errorf("the saved index is from %q, and %v was retired", u.product.saved, u.product.retired)
+	}
+}
+
 // Another checkout finishes an interrupted change in every mode. When the first one cannot be read, it goes back.
 func TestAnotherCheckoutEndsAnInterruptedReplacement(t *testing.T) {
 	for name, test := range map[string]struct {
@@ -639,11 +809,11 @@ func TestAnotherCheckoutEndsAnInterruptedReplacement(t *testing.T) {
 		other.Root = t.TempDir()
 		u.directory = other.Root
 		ask := u.effects.Ask
-		u.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+		u.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 			if test.unreadable && arguments[0] == "describe" && arguments[1] == first {
 				return nil, errors.New("invalid kast-baseline.json")
 			}
-			return ask(ctx, arguments...)
+			return ask(ctx, gradleHome, arguments...)
 		}
 		if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, other); err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -713,4 +883,114 @@ func TestAReplacementOnAnEmptyMachineIsARestore(t *testing.T) {
 		t.Errorf("the restore ended with %+v, %v", result, err)
 	}
 	f.requireFiles(t, wholeFiles)
+}
+
+// obstructed puts a target that the next move of this kind cannot reach, and the target itself, as another Gradle does.
+func (u *used) obstructed(t *testing.T, kind wire.BaselineComponentKind, target map[string]string) {
+	t.Helper()
+	journal, _, err := u.store.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere, err := os.MkdirTemp("/dev/shm", "kast-")
+	if err != nil {
+		t.Skip("this machine has no second file system")
+	}
+	t.Cleanup(func() { os.RemoveAll(elsewhere) })
+	plant(t, u.product.workspace.GradleHome, target)
+	if err := os.Symlink(elsewhere, filepath.Join(*journal.Retired, string(kind)+"-1")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Only the process that wrote the journal knows that the saved index is still the old one.
+func TestAReturnAfterAnInterruptedImportRemovesTheNewIndex(t *testing.T) {
+	u, steps := underway(t)
+	for _, step := range stepsUntil(t, steps, "the import of the index") {
+		if err := step.run(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	u.obstructed(t, wire.BaselineComponentKindGradleModules, map[string]string{library("lib", "again"): "again"})
+	if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, u.product.workspace); err != nil {
+		t.Fatalf("%v\n%s", err, u.log)
+	}
+	if receipt, _, err := u.store.receipt(); err != nil || receipt.Digest != digestOf(u.old) || u.product.saved != "" {
+		t.Errorf("the receipt is %+v, %v, and the saved index is from %q", receipt, err, u.product.saved)
+	}
+	u.requireSettled(t)
+}
+
+// The checkout of the change is gone, and the one that ends it has a workspace with another Gradle home.
+func TestACheckoutWithAnotherGradleHomeEndsTheChangeOfOneThatIsGone(t *testing.T) {
+	for name, test := range map[string]struct {
+		gone  bool
+		saved string
+		want  map[string]string
+	}{
+		"forward": {false, "the donor of next", changed()},
+		"back":    {true, "", held()},
+	} {
+		u, steps := underway(t)
+		for _, step := range stepsUntil(t, steps, "the import of the index") {
+			if err := step.run(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		journal, _, err := u.store.journal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.RemoveAll(u.product.workspace.Root); err != nil {
+			t.Fatal(err)
+		}
+		if test.gone {
+			if err := os.RemoveAll(journal.Staging); err != nil {
+				t.Fatal(err)
+			}
+		}
+		other := u.product.workspace
+		other.Root, other.GradleHome = t.TempDir(), t.TempDir()
+		u.product.homes = map[string]string{other.Root: other.GradleHome}
+		u.directory = other.Root
+		if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, other); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		u.requireFiles(t, test.want)
+		u.requireSettled(t)
+		if u.product.saved != test.saved {
+			t.Errorf("%s: the saved index is from %q, want %q", name, u.product.saved, test.saved)
+		}
+	}
+}
+
+// The wrapper of another project can be at work while the change returns. A tree without its marker is no download.
+func TestAnIncompleteDistributionIsNotCarried(t *testing.T) {
+	u, steps := distributed(t)
+	for _, step := range stepsUntil(t, steps, "the retirement of GRADLE_DISTRIBUTION") {
+		if err := step.run(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	journal, _, err := u.store.journal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(journal.Staging, string(wire.BaselineComponentKindGradleModules))); err != nil {
+		t.Fatal(err)
+	}
+	const partial = "wrapper/dists/gradle-8.1-bin/h4sh/gradle-8.1/bin/gradle"
+	plant(t, u.product.workspace.GradleHome, map[string]string{partial: "partly unpacked"})
+	if _, _, err := u.restore(t.Context(), request{mode: wire.BaselineModeOff}, u.product.workspace); err != nil {
+		t.Fatal(err)
+	}
+	if _, found := files(t, u.product.workspace.GradleHome)[partial]; found {
+		t.Error("the Gradle home holds the incomplete distribution")
+	}
+	kept := slices.ContainsFunc(slices.Sorted(maps.Keys(files(t, u.store.directory))), func(name string) bool {
+		return strings.HasPrefix(name, keptPrefix) && strings.HasSuffix(name, partial)
+	})
+	if !kept || !strings.Contains(u.log.String(), "gradle-8.1-bin") {
+		t.Errorf("the incomplete distribution is gone or has no name in\n%s", u.log)
+	}
 }

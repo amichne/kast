@@ -131,10 +131,11 @@ func (s Selection) classify(name string) verdict {
 		if shape.component != s.component || !shape.fits(parts) {
 			continue
 		}
+		entry := strings.Join(parts[:shape.entry], "/")
 		if reason := s.private(path.Join(s.root, name), false); reason != "" {
-			return verdict{class: Unknown, reason: reason}
+			return verdict{class: Unknown, entry: entry, reason: reason}
 		}
-		return verdict{class: shape.class, entry: strings.Join(parts[:shape.entry], "/"), open: shape.open,
+		return verdict{class: shape.class, entry: entry, open: shape.open,
 			hashed: shape.component == Modules && strings.HasPrefix(name, moduleFiles)}
 	}
 	return verdict{class: Unknown, reason: unrecognized}

@@ -81,7 +81,7 @@ func Inspect(ctx context.Context, home string, s Selection) (Survey, error) {
 		return survey, err
 	}
 	defer component.Close()
-	w := surveyor{ctx: ctx, survey: &survey, component: component, entries: map[string]bool{},
+	w := surveyor{ctx: ctx, survey: &survey, component: component, entries: map[string]bool{}, refused: map[string]bool{},
 		unpacked: map[string]*unpacked{}, hash: sha1.New(), buffer: make([]byte, copyBytes)}
 	if err := fs.WalkDir(component.FS(), ".", w.visit); err != nil {
 		var rejection *Rejection
@@ -100,6 +100,8 @@ type surveyor struct {
 	component *os.Root
 	// entries are those that were counted.
 	entries map[string]bool
+	// refused are the entries that hold a stranger.
+	refused map[string]bool
 	// unpacked are the distributions and JDKs by their entry.
 	unpacked map[string]*unpacked
 	hash     hash.Hash
@@ -117,7 +119,9 @@ type dated struct {
 	modified time.Time
 }
 
+// stranger names a path, and the entry that holds it is no download.
 func (w *surveyor) stranger(name, reason string) {
+	w.refused[w.survey.selection.classify(name).entry] = true
 	w.survey.Strangers.add(path.Join(w.survey.selection.root, name), reason)
 }
 
@@ -251,6 +255,7 @@ func (w *surveyor) finish() {
 		tree := w.unpacked[entry]
 		if tree.marked.IsZero() {
 			w.stranger(entry, "Gradle did not complete it")
+			w.refused[entry] = true
 			continue
 		}
 		for _, file := range tree.files {
@@ -259,6 +264,7 @@ func (w *surveyor) finish() {
 			}
 		}
 	}
+	w.survey.downloaded = slices.DeleteFunc(w.survey.downloaded, func(entry string) bool { return w.refused[entry] })
 }
 
 // unpacks tells whether the entries of the component are trees that Gradle unpacks and then marks.

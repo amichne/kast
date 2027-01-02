@@ -156,26 +156,28 @@ internal class BaselineTenants(
         listOf(BaselineUser(BaselineUserKind.HOST, project.toString(), detail))
 
     private fun daemons(mode: VacancyMode): List<BaselineUser> =
-        GradleDaemon.of(gradleHome).flatMap { daemon ->
-            val directory =
-                when (val build = daemon.build) {
-                    is GradleDaemonBuild.Served -> build.directory
-                    GradleDaemonBuild.None -> ""
-                }
-            val stops = daemon.activity == GradleDaemonActivity.IDLE && ours(directory)
-            when {
-                stops && mode == VacancyMode.CHECK -> emptyList()
-                stops && daemon.stopped(DAEMON_EXIT) -> emptyList()
-                else ->
-                    listOf(
-                        BaselineUser(
-                            BaselineUserKind.GRADLE_DAEMON,
-                            directory,
-                            "process ${daemon.pid}, ${daemon.activity.text}",
+        GradleDaemon.of(gradleHome)
+            .flatMap { daemon ->
+                val directory =
+                    when (val build = daemon.build) {
+                        is GradleDaemonBuild.Served -> build.directory
+                        GradleDaemonBuild.None -> ""
+                    }
+                val stops = daemon.activity == GradleDaemonActivity.IDLE && ours(directory)
+                when {
+                    stops && mode == VacancyMode.CHECK -> emptyList()
+                    stops && daemon.stopped(DAEMON_EXIT) -> emptyList()
+                    else ->
+                        listOf(
+                            BaselineUser(
+                                BaselineUserKind.GRADLE_DAEMON,
+                                directory,
+                                "process ${daemon.pid}, ${daemon.activity.text}",
+                            )
                         )
-                    )
+                }
             }
-        }
+            .toList()
 
     private fun ours(directory: String): Boolean =
         when (val path = absoluteNormalPath(directory)) {
@@ -208,12 +210,15 @@ internal fun BaselineInstallation.retire(shutdown: HostShutdown): BaselineRetire
         tenants(shutdown).retireOwnWorkspace(WorkspaceSeedSnapshots.snapshotKey(target.storage, target.gradleHome))
     )
 
-/** Removes the saved index that an undone replacement imported. */
-internal fun BaselineInstallation.discard(): BaselineRetirement =
-    retirement(
-        WorkspaceSeedSnapshots(store)
-            .discardShared(WorkspaceSeedSnapshots.snapshotKey(target.storage, target.gradleHome))
-    )
+/** Removes the saved index that an undone replacement imported. One that another workspace saved stays. */
+internal fun BaselineInstallation.discard(): BaselineRetirement {
+    val snapshots = WorkspaceSeedSnapshots(store)
+    val key = WorkspaceSeedSnapshots.snapshotKey(target.storage, target.gradleHome)
+    return when (val kept = snapshots.setAside(key)) {
+        is Refinement.Rejected -> retirement(kept)
+        is Refinement.Refined -> retirement(snapshots.discardShared(key))
+    }
+}
 
 private fun BaselineInstallation.tenants(shutdown: HostShutdown) =
     BaselineTenants(store = store, root = root, gradleHome = target.gradleHome, shutdown = shutdown)

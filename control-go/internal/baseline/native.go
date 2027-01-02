@@ -91,8 +91,8 @@ func Native(ctx context.Context, product Product, registry Registry, executable,
 		return err
 	}
 	effects := Effects{
-		Ask: func(ctx context.Context, arguments ...string) ([]byte, error) {
-			return ask(ctx, product, log, arguments)
+		Ask: func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
+			return ask(ctx, product, log, gradleHome, arguments)
 		},
 		Kast: func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error) {
 			return product(ctx, variables, out, log, arguments...)
@@ -123,9 +123,13 @@ func Native(ctx context.Context, product Product, registry Registry, executable,
 }
 
 // ask shows what the product said only when it gave no answer, because its progress lines are for other commands.
-func ask(ctx context.Context, product Product, log io.Writer, arguments []string) ([]byte, error) {
+func ask(ctx context.Context, product Product, log io.Writer, gradleHome string, arguments []string) ([]byte, error) {
 	var answer, said bytes.Buffer
-	status, err := product(ctx, nil, &answer, &said, append([]string{privateEntry}, arguments...)...)
+	var variables []string
+	if gradleHome != "" {
+		variables = []string{"GRADLE_USER_HOME=" + gradleHome}
+	}
+	status, err := product(ctx, variables, &answer, &said, append([]string{privateEntry}, arguments...)...)
 	if err == nil && status == 0 && answer.Len() <= maximumAnswer {
 		return answer.Bytes(), nil
 	}

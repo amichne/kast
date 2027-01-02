@@ -70,11 +70,18 @@ internal class GradleDaemon(
          */
         private val START_ACCURACY = Duration.ofMinutes(1)
 
-        /** The live daemons of [gradleHome], of every Gradle version and every project, in PID order. */
-        fun of(gradleHome: Path): List<GradleDaemon> {
+        /**
+         * The live daemons of [gradleHome], of every Gradle version and every project, in PID order. Each log is read
+         * when the caller takes its daemon, because a daemon can start a build while the caller handles another one.
+         */
+        fun of(gradleHome: Path): Sequence<GradleDaemon> {
             val versions = gradleHome.resolve("daemon")
-            if (!Files.isDirectory(versions, NOFOLLOW_LINKS)) return emptyList()
-            return directories(versions).flatMap { logs(it) }.sortedBy { it.pid }
+            if (!Files.isDirectory(versions, NOFOLLOW_LINKS)) return emptySequence()
+            return directories(versions)
+                .flatMap(::logs)
+                .sortedBy { (_, process) -> process.pid() }
+                .asSequence()
+                .map { (log, process) -> read(log, process) }
         }
 
         private fun directories(parent: Path): List<Path> =
@@ -82,15 +89,15 @@ internal class GradleDaemon(
                 entries.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }
             }
 
-        private fun logs(directory: Path): List<GradleDaemon> =
+        private fun logs(directory: Path): List<Pair<Path, ProcessHandle>> =
             Files.newDirectoryStream(directory, "daemon-*.out.log").use { entries -> entries.flatMap(::running) }
 
         /** The log of an ended daemon stays, so most logs name no live process. */
-        private fun running(log: Path): List<GradleDaemon> =
+        private fun running(log: Path): List<Pair<Path, ProcessHandle>> =
             LOG.findAll(log.fileName.toString())
                 .flatMap { ProcessHandle.of(it.groupValues[1].toLong()).stream().toList() }
                 .filter { it.isAlive && !reused(log, it) }
-                .map { read(log, it) }
+                .map { log to it }
                 .toList()
 
         private fun reused(log: Path, process: ProcessHandle): Boolean {

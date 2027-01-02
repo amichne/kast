@@ -168,12 +168,27 @@ func (s store) sweep() error {
 	}
 	for _, entry := range entries {
 		if strings.HasPrefix(entry.Name(), stagingPrefix) {
-			if err := os.RemoveAll(filepath.Join(s.directory, entry.Name())); err != nil {
+			if err := discard(filepath.Join(s.directory, entry.Name())); err != nil {
 				return unwritable(err)
 			}
 		}
 	}
 	return nil
+}
+
+// discard deletes a tree of this package. A tree that Gradle unpacked can hold directories without write permission.
+func discard(path string) error {
+	err := os.RemoveAll(path)
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	err = filepath.WalkDir(path, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.IsDir() {
+			return err
+		}
+		return os.Chmod(name, 0o700)
+	})
+	return errors.Join(err, os.RemoveAll(path))
 }
 
 func syncDirectory(path string) error {

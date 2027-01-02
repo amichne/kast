@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 class BaselineRequestTest {
     private val root = Path.of("/work")
     private val file = Path.of("/work/document")
+    private val home = Path.of("/gradle")
 
     @Test
     fun `each request of a replacement has its own operands`() {
@@ -19,14 +20,14 @@ class BaselineRequestTest {
                 "assess /work /work/document" to BaselineRequest.Assess(root, file),
                 "assess /work /work/document GRADLE_MODULES WORKSPACE_INDEX" to
                     BaselineRequest.Assess(root, file, released),
-                "import /work /work/document 5 keep" to import(ExistingSnapshot.KEEP),
-                "import /work /work/document 5 replace" to import(ExistingSnapshot.REPLACE),
+                "import /work /work/document 5 keep" to import(SavedIndexPlace.Free),
+                "import /work /work/document 5 replace /gradle" to import(SavedIndexPlace.Replaced(home)),
                 "vacate /work check workspace" to
                     BaselineRequest.Vacate(root, VacancyMode.CHECK, VacancyScope.WORKSPACE),
                 "vacate /work stop gradle-home" to
                     BaselineRequest.Vacate(root, VacancyMode.STOP, VacancyScope.GRADLE_HOME),
                 "retire /work" to BaselineRequest.Retire(root),
-                "discard /work" to BaselineRequest.Discard(root),
+                "discard /work /gradle" to BaselineRequest.Discard(root, home),
             )) assertEquals(request, parse(arguments), arguments)
     }
 
@@ -37,16 +38,19 @@ class BaselineRequestTest {
                 "assess /work /work/document MODULES",
                 "import /work /work/document 5",
                 "import /work /work/document 5 merge",
+                "import /work /work/document 5 replace",
+                "import /work /work/document 5 keep /gradle",
                 "vacate /work stop",
                 "vacate /work force gradle-home",
                 "retire",
                 "retire /work now",
-                "discard work",
+                "discard work /gradle",
+                "discard /work",
             )) assertThrows(ManagementRejected::class.java) { parse(arguments) }
     }
 
-    private fun import(existing: ExistingSnapshot) =
-        BaselineRequest.Import(workspace = root, document = file, expandedBytes = 5, existing = existing)
+    private fun import(place: SavedIndexPlace) =
+        BaselineRequest.Import(workspace = root, document = file, expandedBytes = 5, place = place)
 
     private fun parse(arguments: String) = BaselineRequest.parse(listOf("--internal-baseline") + arguments.split(" "))
 }

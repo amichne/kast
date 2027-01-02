@@ -30,7 +30,8 @@ const (
 // Effects are the only contacts with the machine.
 type Effects struct {
 	// Ask runs one private request of the installed product and returns its document.
-	Ask func(ctx context.Context, arguments ...string) ([]byte, error)
+	// Without a Gradle home, the product takes the one of its environment.
+	Ask func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error)
 	// Kast runs one public command of the installed product with additional variables, and returns its status.
 	Kast func(ctx context.Context, variables []string, out io.Writer, arguments ...string) (int, error)
 	// Run runs one program in a directory with additional variables, and returns its status.
@@ -49,6 +50,8 @@ type invocation struct {
 	effects Effects
 	// caller is the directory that relative paths start from, and directory is in the checkout.
 	caller, directory string
+	// gradleHome is the one of an interrupted replacement while this command finishes it.
+	gradleHome string
 	// executable is the public command, which answers a readiness query.
 	executable  string
 	environment map[string]string
@@ -149,7 +152,8 @@ func Run(ctx context.Context, effects Effects, executable, caller string, enviro
 			directory = filepath.Clean(parsed.workspace)
 		}
 	}
-	return chosen.run(&invocation{effects, caller, directory, executable, environment, out, parsed.json}, ctx, parsed)
+	return chosen.run(&invocation{effects: effects, caller: caller, directory: directory, executable: executable,
+		environment: environment, out: out, json: parsed.json}, ctx, parsed)
 }
 
 // parse admits the flags of one action. A value follows its flag as the next argument or after an equals sign.

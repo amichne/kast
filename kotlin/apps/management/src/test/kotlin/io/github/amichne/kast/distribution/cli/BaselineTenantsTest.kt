@@ -111,13 +111,59 @@ class BaselineTenantsTest {
     }
 
     @Test
+    fun `a daemon that takes the build of another project while the first one stops is kept and named`() {
+        val store = store()
+        val own = workspace(store, "own")
+        val other = Files.createDirectory(own.workspace.resolve("nested-project"))
+        for (project in listOf(own.workspace, other)) Files.createFile(project.resolve("settings.gradle.kts"))
+        val daemons = List(2) { GradleDaemonFixture(own.gradleHome) }
+        try {
+            val (first, second) = daemons.sortedBy { it.pid }
+            second.builds(other)
+            first.writesAtItsEnd(second)
+            for (daemon in daemons) {
+                daemon.builds(own.workspace)
+                daemon.finishes()
+            }
+            val expected = BaselineUser(BaselineUserKind.GRADLE_DAEMON, "$other", "process ${second.pid}, busy")
+            assertEquals(named(expected), tenants(store, own).remaining(VacancyMode.STOP, VacancyScope.GRADLE_HOME))
+            assertFalse(first.alive)
+            assertTrue(second.alive)
+        } finally {
+            daemons.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `a saved index of a project outside Git leaves the shared slot before an import and an undo`() {
+        val store = store()
+        val own = workspace(store, "own")
+        val other = workspace(store, "other")
+        val snapshots = WorkspaceSeedSnapshots(store)
+        val key = WorkspaceSeedSnapshots.snapshotKey(own.runtime, own.gradleHome)
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(other, ::copied))
+        repeat(2) {
+            assertEquals(Refinement.Refined(Unit), snapshots.setAside(key))
+            assertEquals(Refinement.Refined(Unit), snapshots.discardShared(key))
+            assertTrue(snapshots.holds(other))
+        }
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(own, ::copied))
+        assertEquals(Refinement.Refined(Unit), snapshots.setAside(key))
+        assertEquals(Refinement.Refined(Unit), snapshots.discardShared(key))
+        assertTrue(snapshots.holds(own))
+        assertEquals(Refinement.Refined(Unit), tenants(store, own).retireOwnWorkspace(key))
+        assertFalse(snapshots.holds(own))
+        assertTrue(snapshots.holds(other))
+    }
+
+    @Test
     fun `a log that is older than its process names an ended daemon`() {
         val home = temporary.toRealPath()
         GradleDaemonFixture(home).use { daemon ->
             daemon.builds(home)
-            assertEquals(listOf(daemon.pid), GradleDaemon.of(home).map { it.pid })
+            assertEquals(listOf(daemon.pid), GradleDaemon.of(home).map { it.pid }.toList())
             val _ = Files.setLastModifiedTime(daemon.log, FileTime.from(Instant.now() - Duration.ofDays(1)))
-            assertEquals(emptyList<Long>(), GradleDaemon.of(home).map { it.pid })
+            assertEquals(emptyList<Long>(), GradleDaemon.of(home).map { it.pid }.toList())
         }
     }
 

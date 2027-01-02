@@ -26,7 +26,7 @@ internal sealed interface BaselineRequest {
         override val workspace: Path,
         val document: Path,
         val expandedBytes: Long,
-        val existing: ExistingSnapshot,
+        val place: SavedIndexPlace,
     ) : BaselineRequest
 
     /** Who prevents a replacement of the files in this [scope]? */
@@ -35,8 +35,8 @@ internal sealed interface BaselineRequest {
     /** Remove the workspace of this checkout, so that the next one starts from the saved index. */
     data class Retire(override val workspace: Path) : BaselineRequest
 
-    /** Remove the saved index that an undone replacement imported. */
-    data class Discard(override val workspace: Path) : BaselineRequest
+    /** Remove the saved index that an undone replacement imported for [gradleHome]. */
+    data class Discard(override val workspace: Path, val gradleHome: Path) : BaselineRequest
 
     /** What did IntelliJ index again in this checkout's workspace? */
     data class Indexing(override val workspace: Path) : BaselineRequest
@@ -57,11 +57,15 @@ internal sealed interface BaselineRequest {
                             workspace = path(next()),
                             document = path(next()),
                             expandedBytes = size(next()),
-                            existing = named(EXISTING, next()),
+                            place =
+                                when (named(EXISTING, next())) {
+                                    ExistingSnapshot.KEEP -> SavedIndexPlace.Free
+                                    ExistingSnapshot.REPLACE -> SavedIndexPlace.Replaced(path(next()))
+                                },
                         )
                     "vacate" -> Vacate(path(next()), named(MODES, next()), named(SCOPES, next()))
                     "retire" -> Retire(path(next()))
-                    "discard" -> Discard(path(next()))
+                    "discard" -> Discard(path(next()), path(next()))
                     else -> throw invalid
                 }
             return if (operands.hasNext()) throw invalid else request
@@ -87,3 +91,38 @@ internal sealed interface BaselineRequest {
             }
     }
 }
+
+/**
+ * Where an import puts the saved index. A change belongs to the Gradle home of its journal. Another checkout can finish
+ * it, and the workspace of that one can record another Gradle home.
+ */
+internal sealed interface SavedIndexPlace {
+    /** The slot of the Gradle home that this checkout uses, while it is free. */
+    data object Free : SavedIndexPlace
+
+    /** The slot of [gradleHome], in place of what it holds. */
+    data class Replaced(val gradleHome: Path) : SavedIndexPlace
+}
+
+/** The Gradle home of a request: the one that it names, or the one that the workspace of its checkout uses. */
+internal sealed interface NamedGradleHome {
+    data object Workspace : NamedGradleHome
+
+    data class Change(val path: Path) : NamedGradleHome
+}
+
+internal fun BaselineRequest.namedGradleHome(): NamedGradleHome =
+    when (this) {
+        is BaselineRequest.Discard -> NamedGradleHome.Change(gradleHome)
+        is BaselineRequest.Import ->
+            when (place) {
+                SavedIndexPlace.Free -> NamedGradleHome.Workspace
+                is SavedIndexPlace.Replaced -> NamedGradleHome.Change(place.gradleHome)
+            }
+        is BaselineRequest.Assess,
+        is BaselineRequest.Compose,
+        is BaselineRequest.Describe,
+        is BaselineRequest.Indexing,
+        is BaselineRequest.Retire,
+        is BaselineRequest.Vacate -> NamedGradleHome.Workspace
+    }

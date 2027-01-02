@@ -304,6 +304,8 @@ data class BaselineJournal(
     val retired: String = "",
     /** The version that is part of two targets, or an empty string for a restore. */
     val gradleVersion: String = "",
+    /** The Gradle home of the change, whatever the environment of a later command names. Empty for a restore. */
+    val gradleHome: String = "",
 ) {
     companion object {
         /** The journal's path beneath the store root. While it exists, no workspace can be created. */

@@ -64,17 +64,28 @@ type product struct {
 	// scopes are the parts of the machine whose users a replacement asked for.
 	scopes []string
 	// retired are the workspaces that made place for another index, and saved is the donor of the saved index.
-	retired    []string
-	imported   string
-	saved      string
+	retired  []string
+	imported string
+	saved    string
+	// homes are the Gradle homes that the workspaces of other checkouts record. The product uses these whatever the
+	// environment names.
+	homes map[string]string
+	// indexHome is the Gradle home that each index names, and the saved index is for it.
+	indexHome  string
 	modelReuse []wire.ManagedImportReuse
 }
 
-func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
+func (p *product) ask(_ context.Context, gradleHome string, arguments ...string) ([]byte, error) {
+	if gradleHome == "" {
+		gradleHome = p.workspace.GradleHome
+	}
+	if recorded, found := p.homes[arguments[1]]; found {
+		gradleHome = recorded
+	}
 	switch arguments[0] {
 	case "describe":
 		described := p.workspace
-		described.Root = arguments[1]
+		described.Root, described.GradleHome = arguments[1], gradleHome
 		return json.Marshal(described)
 	case "assess":
 		config, err := os.ReadFile(arguments[2])
@@ -104,7 +115,9 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 		p.workspace.Prepared = false
 		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
 	case "discard":
-		p.saved, p.workspace.Seedable = "", false
+		if arguments[2] == p.indexHome {
+			p.saved, p.workspace.Seedable = "", false
+		}
 		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
 	case "import":
 		p.imports++
@@ -114,6 +127,12 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 			p.wrongImports++
 		}
 		answer := p.importing()
+		if arguments[4] == "replace" {
+			gradleHome = arguments[5]
+		}
+		if gradleHome != p.indexHome {
+			answer = wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeRejected, Detail: "GRADLE_HOME"}
+		}
 		if answer.Outcome == wire.BaselineImportOutcomeInstalled {
 			p.workspace.Seedable, p.saved = true, answer.Donor
 		}
@@ -180,7 +199,7 @@ func newFixture(t *testing.T) *fixture {
 		StoreRoot: filepath.Join(directory, "store"), GradleHome: filepath.Join(directory, "store/shared/gradle"),
 		GradleVersion: testGradle, Machine: "machine", Settings: wire.BaselineSettings{Trust: wire.BaselineTrustDigestPin},
 	}
-	p := &product{t: t, workspace: machine, rejections: map[wire.BaselineComponentKind]wire.BaselineRejection{},
+	p := &product{t: t, workspace: machine, indexHome: machine.GradleHome, rejections: map[wire.BaselineComponentKind]wire.BaselineRejection{},
 		others: map[string]wire.BaselineAssessment{}}
 	p.importing = func() wire.BaselineImport {
 		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeInstalled, Donor: "donor"}
@@ -511,11 +530,11 @@ func TestAnOccupiedTargetIsNeverReplaced(t *testing.T) {
 	f := newFixture(t)
 	own := map[string]string{"caches/modules-2/own": "local"}
 	ask := f.effects.Ask
-	f.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "assess" {
 			plant(t, f.product.workspace.GradleHome, own)
 		}
-		return ask(ctx, arguments...)
+		return ask(ctx, gradleHome, arguments...)
 	}
 	result := f.must(t, wire.BaselineModeAuto)
 	if f.product.imports != 0 {
@@ -692,11 +711,11 @@ func TestACancelledTransferLeavesNothing(t *testing.T) {
 	f := newFixture(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	ask := f.effects.Ask
-	f.effects.Ask = func(inner context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(inner context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "assess" {
 			defer cancel()
 		}
-		return ask(inner, arguments...)
+		return ask(inner, gradleHome, arguments...)
 	}
 	if _, err := f.try(ctx, wire.BaselineModeAuto); !errors.Is(err, context.Canceled) {
 		t.Errorf("the error is %v, want the cancellation", err)
@@ -853,11 +872,11 @@ func TestOffRemovesTheRestoreOfAnUnreadableCheckout(t *testing.T) {
 	other.Root += "-other"
 	f.directory = other.Root
 	ask := f.effects.Ask
-	f.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "describe" && arguments[1] == journal.Workspace {
 			return nil, errors.New("invalid kast-baseline.json")
 		}
-		return ask(ctx, arguments...)
+		return ask(ctx, gradleHome, arguments...)
 	}
 	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other); err == nil {
 		t.Error("auto discarded the restore of another checkout")

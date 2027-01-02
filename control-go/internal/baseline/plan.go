@@ -303,7 +303,7 @@ func (i *invocation) askAbout(ctx context.Context, document []byte, answer any, 
 }
 
 func (i *invocation) ask(ctx context.Context, answer any, arguments ...string) error {
-	raw, err := i.effects.Ask(ctx, arguments...)
+	raw, err := i.effects.Ask(ctx, i.gradleHome, arguments...)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()

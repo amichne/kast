@@ -790,6 +790,7 @@ type BaselineJournal struct {
 	Action        *BaselineJournalAction `json:"action,omitempty"`
 	Retired       *string                `json:"retired,omitempty"`
 	GradleVersion *string                `json:"gradleVersion,omitempty"`
+	GradleHome    *string                `json:"gradleHome,omitempty"`
 }
 
 type BaselineJournalWorkspace string

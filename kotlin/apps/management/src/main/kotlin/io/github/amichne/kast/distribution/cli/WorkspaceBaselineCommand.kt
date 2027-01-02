@@ -39,7 +39,7 @@ internal fun executeInternalBaseline(arguments: List<String>, environment: Map<S
 }
 
 private fun answerBaseline(request: BaselineRequest, environment: Map<String, String>): String {
-    val installation = baselineInstallation(request.workspace, environment)
+    val installation = baselineInstallation(request, environment)
     fun shutdown(container: AdmittedContainer) = shutdownContainerHost(container, environment, OwnedChildSession())
     return when (request) {
         is BaselineRequest.Describe -> managementJson.encodeToString(installation.describe())
@@ -66,7 +66,7 @@ internal class BaselineInstallation(
 )
 
 @Suppress("ThrowsCount")
-private fun baselineInstallation(workspace: Path, environment: Map<String, String>): BaselineInstallation {
+private fun baselineInstallation(request: BaselineRequest, environment: Map<String, String>): BaselineInstallation {
     fun reject(failure: ContainerFailure): Nothing = throw ManagementRejected("baseline", failure.name)
     val management =
         when (val resolved = resolveManagementRoot(environment)) {
@@ -78,16 +78,20 @@ private fun baselineInstallation(workspace: Path, environment: Map<String, Strin
             is Refinement.Rejected -> reject(store.failure)
             is Refinement.Refined -> store.value
         }
-    val canonical = indexWorkspaceRoot(IndexWorkspace.Explicit(workspace))
+    val canonical = indexWorkspaceRoot(IndexWorkspace.Explicit(request.workspace))
     val root =
         when (canonical) {
             is Refinement.Rejected -> reject(canonical.failure)
             is Refinement.Refined -> canonical.value
         }
     val gradleHome =
-        when (val home = importGradleHome(selected, canonical, environment)) {
-            is Refinement.Rejected -> reject(home.failure)
-            is Refinement.Refined -> home.value
+        when (val named = request.namedGradleHome()) {
+            is NamedGradleHome.Change -> named.path
+            NamedGradleHome.Workspace ->
+                when (val home = importGradleHome(selected, canonical, environment)) {
+                    is Refinement.Rejected -> reject(home.failure)
+                    is Refinement.Refined -> home.value
+                }
         }
     return BaselineInstallation(
         product = selected.product,
@@ -284,6 +288,11 @@ private fun unassessed(defect: BaselineDefect): BaselineAssessment =
  */
 private fun BaselineInstallation.install(request: BaselineRequest.Import): BaselineImport {
     val archive = request.document
+    val existing =
+        when (request.place) {
+            SavedIndexPlace.Free -> ExistingSnapshot.KEEP
+            is SavedIndexPlace.Replaced -> ExistingSnapshot.REPLACE
+        }
     val manifest =
         when (val read = readIndexLibraries(archive, request.expandedBytes)) {
             is Refinement.Rejected -> return importAnswer(BaselineImportOutcome.REJECTED, read.failure.name)
@@ -299,7 +308,7 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
         snapshots().holds(snapshotKey(), source) ->
             importAnswer(BaselineImportOutcome.INSTALLED, "INSTALLED", source.donor)
         else ->
-            when (val seeding = importSeeding(request.existing)) {
+            when (val seeding = importSeeding(existing)) {
                 is Refinement.Rejected -> importAnswer(BaselineImportOutcome.BUSY, seeding.failure.name)
                 is Refinement.Refined ->
                     when (seeding.value) {
@@ -313,7 +322,7 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
                                     runtime = product.runtime,
                                     gradleHome = target.gradleHome,
                                     input = archive,
-                                    terms = IndexImportTerms(request.existing, request.expandedBytes),
+                                    terms = IndexImportTerms(existing, request.expandedBytes),
                                 )
                             )
                     }
@@ -321,13 +330,20 @@ private fun BaselineInstallation.install(request: BaselineRequest.Import): Basel
     }
 }
 
-/** A replacement takes the place of a saved index, and it removes the workspace of this checkout after the import. */
+/**
+ * A replacement takes the place of a saved index, but it keeps one that a workspace saved. It removes the workspace of
+ * its checkout after the import, with what that one saved.
+ */
 private fun BaselineInstallation.importSeeding(
     existing: ExistingSnapshot
 ): Refinement<BaselineSeeding, ContainerFailure> =
     when (existing) {
         ExistingSnapshot.KEEP -> committedSeeding(store, root, snapshotKey())
-        ExistingSnapshot.REPLACE -> Refinement.Refined(BaselineSeeding.OPEN)
+        ExistingSnapshot.REPLACE ->
+            when (val kept = snapshots().setAside(snapshotKey())) {
+                is Refinement.Rejected -> kept
+                is Refinement.Refined -> Refinement.Refined(BaselineSeeding.OPEN)
+            }
     }
 
 private fun importAnswer(outcome: BaselineImportOutcome, detail: String, donor: String = "") =

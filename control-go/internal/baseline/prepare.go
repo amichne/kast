@@ -111,7 +111,11 @@ func (i *invocation) finish(ctx context.Context, s store, r request, workspace w
 		return false, errors.Join(err, s.sweep())
 	}
 	if actionOf(journal) != wire.BaselineJournalActionRestore {
-		return true, errors.Join(i.resume(ctx, s, journal, workspace), s.sweep())
+		if err := i.resume(ctx, s, journal, workspace); err != nil {
+			// The journal stays, and the next run needs the staged files that it names.
+			return true, err
+		}
+		return true, s.sweep()
 	}
 	complete, err := whole(journal)
 	if err != nil {

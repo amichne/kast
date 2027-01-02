@@ -24,6 +24,7 @@ internal class WorkspaceSeedSnapshots(
     store: ContainerStore,
     private val usableSpace: (Path) -> Long = { Files.getFileStore(it).usableSpace },
 ) {
+    private val containers: Path = store.containers
     private val root: Path = store.root.resolve("shared/seeds")
     private val slots = WorkspaceSeedSnapshotSlots(root)
     private val files = WorkspaceSeedSnapshotFiles(root)
@@ -165,44 +166,48 @@ internal class WorkspaceSeedSnapshots(
 
     /** Removes what local captures of [donor] saved under [base]. The shared slot and the slots of others stay. */
     fun forget(base: String, donor: ContainerId): Refinement<Unit, ContainerFailure> = containerFiles {
-        removeAll(slots.of(base).filter { it != base }) { it?.donor == donor.text }
+        locked(slots.of(base).filter { it != base }) { slot, record ->
+            if (record?.donor == donor.text) remove(slot)
+            Refinement.Refined(Unit)
+        }
     }
 
-    /** Removes the shared slot of [base], which an import replaced. */
-    fun discardShared(base: String): Refinement<Unit, ContainerFailure> = containerFiles {
-        removeAll(listOf(base)) { true }
-    }
-
-    private fun removeAll(
-        selected: List<String>,
-        matches: (WorkspaceSeedSnapshotRecord?) -> Boolean,
-    ): Refinement<Unit, ContainerFailure> {
-        for (slot in selected) {
-            val removed =
-                files.withLock(slot) {
-                    if (matches(files.read(slot))) remove(slot)
+    /**
+     * Frees the shared slot of [base] when it holds what a workspace of this store saved, as a checkout outside Git
+     * does. That snapshot moves to a slot of its own, where its workspace finds it again. [forget] removes it with the
+     * workspace.
+     */
+    fun setAside(base: String): Refinement<Unit, ContainerFailure> =
+        locked(listOf(base)) { _, record ->
+            if (record == null || Files.notExists(containers.resolve(record.donor))) Refinement.Refined(Unit)
+            else {
+                val slot = WorkspaceSeedSnapshotSlots.donorSlot(base, record.donor)
+                locked(listOf(slot)) { _, _ ->
+                    remove(slot)
+                    Files.move(root.resolve(base), root.resolve(slot), StandardCopyOption.ATOMIC_MOVE)
                     Refinement.Refined(Unit)
                 }
-            when (removed) {
-                is Refinement.Rejected -> return removed
-                is Refinement.Refined -> if (removed.value == null) return Refinement.Rejected(ContainerFailure.BUSY)
             }
         }
-        return Refinement.Refined(Unit)
-    }
 
-    private fun WorkspaceSeedSnapshotRecord.received(
-        container: AdmittedContainer,
-        system: Path,
-        transfer: WorkspaceSeedTransfer,
-        affinity: WorkspaceSeedAffinity,
-    ): WorkspaceSeedResult {
-        if (donor == container.id.text && project == null) {
-            val refreshed = containerFiles { Refinement.Refined(refreshLegacyIndex(container, system)) }
-            if (refreshed !is Refinement.Refined || !refreshed.value)
-                return WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.REFRESH_RECORDS)
+    /** Removes the shared slot of [base], which an import replaced. */
+    fun discardShared(base: String): Refinement<Unit, ContainerFailure> =
+        locked(listOf(base)) { slot, _ ->
+            remove(slot)
+            Refinement.Refined(Unit)
         }
-        return WorkspaceSeedResult.SnapshotSeeded(donor, transfer, affinity)
+
+    private fun locked(
+        selected: List<String>,
+        change: (String, WorkspaceSeedSnapshotRecord?) -> Refinement<Unit, ContainerFailure>,
+    ): Refinement<Unit, ContainerFailure> {
+        for (slot in selected) {
+            val changed = containerFiles { files.withLock(slot) { change(slot, files.read(slot)) } }
+            if (changed is Refinement.Rejected) return changed
+            if (changed is Refinement.Refined && changed.value == null)
+                return Refinement.Rejected(ContainerFailure.BUSY)
+        }
+        return Refinement.Refined(Unit)
     }
 
     private fun replace(
