@@ -62,7 +62,7 @@ class DevelopmentImageTest(unittest.TestCase):
     def test_invalidation_and_context(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for path in ("config/cloud-seed/settings.sh", "config/cloud-session/environment",
+            for path in ("config/cloud-session/environment",
                          "config/cloud-session/access", "mise.toml", "mise.lock", ".python-version"):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / path, root / path)

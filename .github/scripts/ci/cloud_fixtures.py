@@ -1,4 +1,4 @@
-"""Shared registry, installation and query fixtures for the cloud checks."""
+"""Installation and query fixtures for the cloud session checks."""
 
 import json
 from dataclasses import dataclass
@@ -6,11 +6,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ANSWERS = ROOT / "kotlin/apps/control/src/test/resources/recipe/answers.json"
-
-
-@dataclass
-class Token:
-    token: str = "fixture"
 
 
 @dataclass
@@ -25,7 +20,7 @@ class Installation:
 
 
 def complete_answer() -> dict:
-    # Preserve the CLI fixture's wire spelling, substituting the declaration the seed looks up.
+    # Preserve the CLI fixture's wire spelling, substituting the declaration that the check looks up.
     answer = json.loads(ANSWERS.read_text())["widget"]
     item = answer["document"]["items"][0]
     item["name"] = "KastDirectToolSession"

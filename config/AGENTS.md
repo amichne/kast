@@ -42,7 +42,6 @@ Use `mise run generated` to check generated artifacts. Keep copied upstream evid
 | An allowance for manual JSON | [JSON contract allowances](json-contracts/AGENTS.md) |
 | A semantic case, a carrier or the compiler pin | [Kotlin semantic coverage](kotlin-semantic-coverage/AGENTS.md) |
 | The setup, image or remote access of a Linux workspace | [Linux development sessions](cloud-session/AGENTS.md) |
-| The Gradle home and index that a session restores | [Cloud seed](cloud-seed/AGENTS.md) |
 | Code that nothing in production reaches | [Unused code](unused/AGENTS.md) |
 | The baseline workflow for other repositories | [Workspace baseline workflow](workspace-baseline/AGENTS.md) |
 
