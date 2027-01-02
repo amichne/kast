@@ -97,6 +97,8 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/SharedJdkStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),
+                // A runtime change deletes the settled storage of earlier generations of the same workspace.
+                JvmClassName("io/github/amichne/kast/distribution/cli/RetiredGenerationReclamationKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceOverlayFile"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerRuntimeKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerManagementKt"),
