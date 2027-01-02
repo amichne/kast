@@ -179,7 +179,8 @@ internal class WorkspaceSeedSnapshots(
      */
     fun setAside(base: String): Refinement<Unit, ContainerFailure> =
         locked(listOf(base)) { _, record ->
-            if (record == null || Files.notExists(containers.resolve(record.donor))) Refinement.Refined(Unit)
+            if (record == null || record.imported || Files.notExists(containers.resolve(record.donor)))
+                Refinement.Refined(Unit)
             else {
                 val slot = WorkspaceSeedSnapshotSlots.donorSlot(base, record.donor)
                 locked(listOf(slot)) { _, _ ->
@@ -277,7 +278,7 @@ internal class WorkspaceSeedSnapshots(
                             WorkspaceSeedSnapshotInstall.FillRejected(filled.failure)
                         }
                         is Refinement.Refined -> {
-                            publish(key, staging, source.copy(libraries = libraries(system)))
+                            publish(key, staging, source.copy(libraries = libraries(system), imported = true))
                             WorkspaceSeedSnapshotInstall.Installed
                         }
                     }

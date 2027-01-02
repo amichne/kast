@@ -157,6 +157,25 @@ class BaselineTenantsTest {
     }
 
     @Test
+    fun `an undo removes an imported index that names a workspace of this machine as its donor`() {
+        val store = store()
+        val own = workspace(store, "own")
+        val snapshots = WorkspaceSeedSnapshots(store)
+        val key = WorkspaceSeedSnapshots.snapshotKey(own.runtime, own.gradleHome)
+        val source = WorkspaceSeedSnapshotRecord(own.id.text, "2".repeat(36))
+        val installed =
+            snapshots.install(key, source) { system ->
+                for (storage in WORKSPACE_SEED_STORAGE) Files.createDirectories(system.resolve(storage))
+                Refinement.Refined(Unit)
+            }
+        assertEquals(WorkspaceSeedSnapshotInstall.Installed, installed)
+        assertTrue(snapshots.holds(key, source))
+        assertEquals(Refinement.Refined(Unit), snapshots.setAside(key))
+        assertEquals(Refinement.Refined(Unit), snapshots.discardShared(key))
+        assertFalse(snapshots.occupied(key))
+    }
+
+    @Test
     fun `a log that is older than its process names an ended daemon`() {
         val home = temporary.toRealPath()
         GradleDaemonFixture(home).use { daemon ->

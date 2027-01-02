@@ -24,6 +24,8 @@ internal data class WorkspaceSeedSnapshotRecord(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val buildInputs: String? = null,
     /** The donor's workspace root, when the slot also saved its Gradle model under `model`. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val modelRoot: String? = null,
+    /** An import wrote the slot. Its donor can have the same checkout path as a workspace of this machine. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val imported: Boolean = false,
 ) {
     /** What the donor shares with a recipient, for ranking. */
     fun identity(fileSystem: FileSystem): WorkspaceSeedIdentity =
