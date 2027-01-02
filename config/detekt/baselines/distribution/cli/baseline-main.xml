@@ -95,8 +95,6 @@
     <ID>NamedArguments:WorkspaceIndexArchive.kt:runRecordsTool( container.runtime, container.home, DETACH_TOOL, listOf(copy.toString(), container.workspace.toString()), )</ID>
     <ID>NamedArguments:WorkspaceIndexArtifact.kt:WorkspaceSeedSnapshotRecord( manifest.donor, manifest.hostLifetime, manifest.project, buildInputs = manifest.buildInputs, )</ID>
     <ID>NamedArguments:WorkspaceIndexCommand.kt:Create(null, workspace.toString(), gradle, false)</ID>
-    <ID>NamedArguments:WorkspaceIndexCommand.kt:IndexExportCommand$IndexExport( output, selectedWorkspace(), json, if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX, )</ID>
-    <ID>NamedArguments:WorkspaceIndexCommand.kt:exportWorkspaceIndex(store, owned.value, command.output.toAbsolutePath(), command.scope) { shutdownContainerHost(it, environment, session) }</ID>
     <ID>NamedArguments:WorkspaceIndexCommand.kt:importWorkspaceIndex( selected.value.store, selected.value.product.runtime, gradleHome.value, command.input.toAbsolutePath(), )</ID>
     <ID>NamedArguments:WorkspaceIndexImport.kt:restoreLibraryStamps(runtime, system, gradleHome, extracted.value)</ID>
     <ID>NamedArguments:WorkspaceIndexLibraryStamps.kt:runRecordsTool( container.runtime, container.home, STAMP_TOOL, listOf("record", copy.toString(), container.gradleHome.toString()), STAMP_SECONDS, )</ID>

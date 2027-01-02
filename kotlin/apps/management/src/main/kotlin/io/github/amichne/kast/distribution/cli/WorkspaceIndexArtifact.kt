@@ -223,7 +223,7 @@ internal fun exportWorkspaceIndex(
     store: ContainerStore,
     owned: AdmittedWorkspace,
     output: Path,
-    scope: WorkspaceSeedScope = WorkspaceSeedScope.INDEX,
+    terms: IndexExportTerms = IndexExportTerms(),
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): WorkspaceIndexExport {
     val container =
@@ -234,7 +234,7 @@ internal fun exportWorkspaceIndex(
         }
     val leased = containerFiles {
         ContainerQueryLease.whileIdle(container) {
-            Refinement.Refined(exportStopped(store, container, output, scope, retire))
+            Refinement.Refined(exportStopped(store, container, output, terms, retire))
         }
     }
     return when (leased) {
@@ -247,7 +247,7 @@ private fun exportStopped(
     store: ContainerStore,
     container: AdmittedContainer,
     output: Path,
-    scope: WorkspaceSeedScope,
+    terms: IndexExportTerms,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): WorkspaceIndexExport {
     val retired =
@@ -272,14 +272,14 @@ private fun exportStopped(
             is Refinement.Refined -> settled.value
         }
     if (!ideStopped(container)) return WorkspaceIndexExport.Rejected(IndexExportFailure.HostRunning)
-    return exportStorage(store, container, output, scope, exit)
+    return exportStorage(store, container, output, terms, exit)
 }
 
 private fun exportStorage(
     store: ContainerStore,
     container: AdmittedContainer,
     output: Path,
-    scope: WorkspaceSeedScope,
+    terms: IndexExportTerms,
     exit: HostExitRecord,
 ): WorkspaceIndexExport {
     val system = container.state.resolve("system")
@@ -290,7 +290,7 @@ private fun exportStorage(
             is Refinement.Refined -> selected.value
         }
     val project =
-        when (scope) {
+        when (terms.scope) {
             WorkspaceSeedScope.INDEX -> null
             WorkspaceSeedScope.WORKSPACE -> IndexProjectLayout(container.workspace).select(system, ModelUse.ARCHIVE)
         }
@@ -308,7 +308,14 @@ private fun exportStorage(
             buildInputs = buildInputs?.hex,
             model = buildInputs?.let { project.checkout?.archivedModel() },
         )
-    return when (writeIndexArtifact(manifest, container, files, project, output)) {
+    return when (
+        writeIndexArtifact(
+            manifest = manifest,
+            container = container,
+            content = IndexArtifactContent(files, project, terms.times),
+            output = output,
+        )
+    ) {
         IndexArtifactWrite.WRITTEN -> WorkspaceIndexExport.Exported(manifest, output.toString())
         IndexArtifactWrite.RECORDS_UNAVAILABLE -> WorkspaceIndexExport.Rejected(IndexExportFailure.RecordsUnavailable)
         IndexArtifactWrite.UNWRITABLE -> WorkspaceIndexExport.Rejected(IndexExportFailure.Unwritable)

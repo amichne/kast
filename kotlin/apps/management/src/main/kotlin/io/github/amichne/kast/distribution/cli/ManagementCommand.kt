@@ -18,7 +18,7 @@ internal sealed interface ManagementCommand {
         val output: Path,
         val workspace: IndexWorkspace,
         val json: Boolean,
-        val scope: WorkspaceSeedScope = WorkspaceSeedScope.INDEX,
+        val terms: IndexExportTerms = IndexExportTerms(),
     ) : ManagementCommand
 
     /** Installs an index artifact as the seed snapshot that new workspaces start from. */

@@ -27,12 +27,18 @@ internal enum class IndexArtifactWrite {
     RECORDS_UNAVAILABLE,
 }
 
+/** The settled [files] of the index, the optional model of its [project], and the [times] of its library records. */
+internal class IndexArtifactContent(
+    val files: List<Path>,
+    val project: IndexProjectFiles?,
+    val times: ExportedLibraryTimes,
+)
+
 /** Writes beside [output] and renames, so [output] is either absent, the previous file, or a complete artifact. */
 internal fun writeIndexArtifact(
     manifest: WorkspaceIndexManifest,
     container: AdmittedContainer,
-    files: List<Path>,
-    project: IndexProjectFiles?,
+    content: IndexArtifactContent,
     output: Path,
 ): IndexArtifactWrite {
     val partial =
@@ -46,10 +52,10 @@ internal fun writeIndexArtifact(
             zip.putNextEntry(ZipEntry(WorkspaceIndexManifest.ENTRY))
             zip.write(containerJson.encodeToString(manifest).toByteArray())
             zip.closeEntry()
-            if (!writeIndexStorage(container, files, zip)) return IndexArtifactWrite.RECORDS_UNAVAILABLE
-            project?.names?.forEach { name ->
+            if (!writeIndexStorage(container, content, zip)) return IndexArtifactWrite.RECORDS_UNAVAILABLE
+            content.project?.names?.forEach { name ->
                 zip.putNextEntry(ZipEntry("system/$name"))
-                project.write(name, zip)
+                content.project.write(name, zip)
                 zip.closeEntry()
             }
         }
@@ -62,17 +68,23 @@ internal fun writeIndexArtifact(
     }
 }
 
-private fun writeIndexStorage(container: AdmittedContainer, files: List<Path>, zip: ZipOutputStream): Boolean {
+private fun writeIndexStorage(
+    container: AdmittedContainer,
+    content: IndexArtifactContent,
+    zip: ZipOutputStream,
+): Boolean {
     val system = container.state.resolve("system")
-    for (path in files) {
+    for (path in content.files) {
         val name = system.relativize(path).joinToString("/")
         when {
             name.startsWith(VFS_CONTENT) -> continue
             name == VFS_RECORDS -> {
                 val ready =
                     withDetachedRecords(container, system) { copy ->
-                        writeStorageEntry(zip, name, copy.resolve(RECORDS_FILE))
-                        writeLibraryStamps(container, copy, zip)
+                        writeLibraryStamps(container = container, copy = copy, times = content.times, zip = zip).also {
+                            written ->
+                            if (written) writeStorageEntry(zip, name, copy.resolve(RECORDS_FILE))
+                        }
                     }
                 if (!ready) return false
             }

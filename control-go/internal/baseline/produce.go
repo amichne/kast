@@ -82,6 +82,15 @@ func (i *invocation) produce(ctx context.Context, o options) error {
 	if workspace.Settings.GradleModel {
 		export = append(export, "--include-project")
 	}
+	for _, kind := range gradleComponents {
+		selected, err := selection(kind, workspace.GradleVersion)
+		if err != nil {
+			return reject(SourceUnfit, "Add a Gradle wrapper that names a release.", "%v", err)
+		}
+		if selected.TimedByContent() {
+			export = append(export, "--content-times", selected.Root())
+		}
+	}
 	if err := i.kast(ctx, i.effects.Log, export...); err != nil {
 		return err
 	}

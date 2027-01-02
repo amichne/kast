@@ -5,6 +5,7 @@ import io.github.amichne.kast.cli.publicshell.PublicFrontendCatalogDocument
 import io.github.amichne.kast.coordinator.PublicInvocationProtocol
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.LIBRARY_CONTENT_TIME_DIGITS
 import io.github.amichne.kast.distribution.contract.RUNTIME_CONTENT_TIME_SECONDS
 import io.github.amichne.kast.distribution.contract.baseline.BASELINE_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.baseline.BaselineAssessment
@@ -39,6 +40,7 @@ object GoContracts {
                     GoNumber("InstallationManifestSchemaVersion", INSTALLATION_MANIFEST_SCHEMA_VERSION),
                     GoNumber("BaselineSchemaVersion", BASELINE_SCHEMA_VERSION),
                     GoNumber("RuntimeContentTimeSeconds", RUNTIME_CONTENT_TIME_SECONDS),
+                    GoNumber("LibraryContentTimeDigits", LIBRARY_CONTENT_TIME_DIGITS),
                 ),
             contracts =
                 listOf(

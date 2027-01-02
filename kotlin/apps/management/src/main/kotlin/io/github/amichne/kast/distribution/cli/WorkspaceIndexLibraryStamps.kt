@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.GradleLibraryContentTimes
 import io.github.amichne.kast.distribution.contract.GradleLibraryStampRecording
 import io.github.amichne.kast.distribution.contract.GradleLibraryStampRestoration
 import io.github.amichne.kast.distribution.contract.GradleLibraryStamps
@@ -23,11 +24,32 @@ import kotlinx.serialization.SerializationException
  * [WorkspaceIndexArchive.kt] owns the artifact entries and the VFS record copies.
  */
 
+/** What an exported index holds: the storage of [scope], with [times] in its library records. */
+internal data class IndexExportTerms(
+    val scope: WorkspaceSeedScope = WorkspaceSeedScope.INDEX,
+    val times: ExportedLibraryTimes = ExportedLibraryTimes.AsOnDisk,
+)
+
+/** Which time each library record of an exported index has. */
+internal sealed interface ExportedLibraryTimes {
+    /** The time of the file on this machine. */
+    data object AsOnDisk : ExportedLibraryTimes
+
+    /** The time that the bytes of a file give, for each file beneath these directories of the Gradle home. */
+    data class OfContent(val directories: List<String>) : ExportedLibraryTimes
+}
+
 /**
  * Records the digests of the Gradle home archives that still match the detached VFS copy, and adds the table as one
- * entry. A recipient with the same bytes can then keep their indexes. A failure rejects the whole export.
+ * entry. A recipient with the same bytes can then keep their indexes. The records get their exported [times] after it,
+ * because the table takes only a file with the time of its record. A failure rejects the whole export.
  */
-internal fun writeLibraryStamps(container: AdmittedContainer, copy: Path, zip: ZipOutputStream): Boolean {
+internal fun writeLibraryStamps(
+    container: AdmittedContainer,
+    copy: Path,
+    times: ExportedLibraryTimes,
+    zip: ZipOutputStream,
+): Boolean {
     val table = copy.resolve(GradleLibraryStamps.ENTRY)
     val recording =
         decodeToolReport<GradleLibraryStampRecording>(
@@ -38,10 +60,48 @@ internal fun writeLibraryStamps(container: AdmittedContainer, copy: Path, zip: Z
                 listOf("record", copy.toString(), container.gradleHome.toString()),
                 STAMP_SECONDS,
             )
-        ) ?: return false
-    System.err.println(containerJson.encodeToString(LibraryStampRecordProgress(recording)))
-    writeStorageFile(zip, GradleLibraryStamps.ENTRY, table)
-    return true
+        )
+    return when (recording) {
+        is Refinement.Rejected -> refusedByTool(recording.failure)
+        is Refinement.Refined -> {
+            System.err.println(containerJson.encodeToString(LibraryStampRecordProgress(recording.value)))
+            writeStorageFile(zip, GradleLibraryStamps.ENTRY, table)
+            when (times) {
+                ExportedLibraryTimes.AsOnDisk -> true
+                is ExportedLibraryTimes.OfContent -> settleLibraryTimes(container, copy, times)
+            }
+        }
+    }
+}
+
+private fun settleLibraryTimes(
+    container: AdmittedContainer,
+    copy: Path,
+    times: ExportedLibraryTimes.OfContent,
+): Boolean {
+    val settled =
+        decodeToolReport<GradleLibraryContentTimes>(
+            runRecordsTool(
+                runtime = container.runtime,
+                home = container.home,
+                tool = STAMP_TOOL,
+                arguments = listOf("content", copy.toString(), container.gradleHome.toString()) + times.directories,
+                seconds = STAMP_SECONDS,
+            )
+        )
+    return when (settled) {
+        is Refinement.Rejected -> refusedByTool(settled.failure)
+        is Refinement.Refined -> {
+            System.err.println(containerJson.encodeToString(LibraryContentTimeProgress(settled.value)))
+            true
+        }
+    }
+}
+
+/** Says why the storage tool gave no report. The caller then rejects its copy of the records. */
+private fun refusedByTool(failure: StampToolFailure): Boolean {
+    System.err.println(containerJson.encodeToString(LibraryStampToolRefusal(failure)))
+    return false
 }
 
 /**
@@ -74,27 +134,43 @@ internal fun restoreLibraryStamps(
                         listOf("restore", copy.toString(), gradleHome.toString()),
                         STAMP_SECONDS,
                     )
-                ) ?: return@withRecordsCopy false
-            Files.move(copy.resolve(RECORDS_FILE), system.resolve(VFS_RECORDS), StandardCopyOption.REPLACE_EXISTING)
-            restored = LibraryStampRestore.Restored(restoration)
-            true
+                )
+            when (restoration) {
+                is Refinement.Rejected -> refusedByTool(restoration.failure)
+                is Refinement.Refined -> {
+                    Files.move(
+                        copy.resolve(RECORDS_FILE),
+                        system.resolve(VFS_RECORDS),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                    restored = LibraryStampRestore.Restored(restoration.value)
+                    true
+                }
+            }
         }
     System.err.println(containerJson.encodeToString(LibraryStampRestoreProgress(restored)))
     return restored
 }
 
-private inline fun <reified T> decodeToolReport(observation: ProcessObservation): T? =
+/** Why the storage tool of the IDE gave no report. */
+internal enum class StampToolFailure {
+    NOT_RUN,
+    ENDED_WITH_FAILURE,
+    REPORT_UNREADABLE,
+}
+
+private inline fun <reified T> decodeToolReport(observation: ProcessObservation): Refinement<T, StampToolFailure> =
     when (observation) {
-        ProcessObservation.Unavailable -> null
+        ProcessObservation.Unavailable -> Refinement.Rejected(StampToolFailure.NOT_RUN)
         is ProcessObservation.Exited ->
-            if (observation.code != 0) null
+            if (observation.code != 0) Refinement.Rejected(StampToolFailure.ENDED_WITH_FAILURE)
             else
                 try {
-                    containerJson.decodeFromString<T>(observation.output.trim())
+                    Refinement.Refined(containerJson.decodeFromString<T>(observation.output.trim()))
                 } catch (_: SerializationException) {
-                    null
+                    Refinement.Rejected(StampToolFailure.REPORT_UNREADABLE)
                 } catch (_: IllegalArgumentException) {
-                    null
+                    Refinement.Rejected(StampToolFailure.REPORT_UNREADABLE)
                 }
     }
 
@@ -126,6 +202,18 @@ internal sealed interface LibraryStampRestore {
 private data class LibraryStampRecordProgress(
     val result: GradleLibraryStampRecording,
     @Required val event: String = "kast_index_library_stamps_recorded",
+)
+
+@Serializable
+private data class LibraryStampToolRefusal(
+    val failure: StampToolFailure,
+    @Required val event: String = "kast_index_library_tool_refused",
+)
+
+@Serializable
+private data class LibraryContentTimeProgress(
+    val result: GradleLibraryContentTimes,
+    @Required val event: String = "kast_index_library_times_settled",
 )
 
 @Serializable

@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.openapi.vfs.newvfs.persistent.PersistentFSRecordsStorageFactory
 import com.intellij.platform.util.io.storages.enumerator.DurableStringEnumerator
+import io.github.amichne.kast.distribution.contract.GradleLibraryContentTimes
 import io.github.amichne.kast.distribution.contract.GradleLibraryFile
 import io.github.amichne.kast.distribution.contract.GradleLibraryStampRecording
 import io.github.amichne.kast.distribution.contract.GradleLibraryStampRestoration
@@ -13,6 +14,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -101,6 +103,39 @@ class WorkspaceLibraryStampsTest {
         assertEquals(STAMP, fixture.timestamp(copy, ids.getValue(outside)))
     }
 
+    @Test
+    fun `a baseline records the time that the bytes of each packed file give`(@TempDir directory: Path) {
+        val fixture = Fixture(directory.toRealPath())
+        val library = fixture.file("caches/modules-2/a/lib.jar", "abc", STAMP)
+        val klib = fixture.file("caches/modules-2/b/lib.klib", "abc", STAMP + 1_000)
+        val sameSize = fixture.file("caches/modules-2/c/lib.jar", "abd", STAMP)
+        val changed = fixture.file("caches/modules-2/d/lib.jar", "abc", STAMP)
+        val transform = fixture.file("caches/modules-22/lib.jar", "abc", STAMP)
+        val ids = fixture.records(listOf(library, klib, sameSize, changed, transform))
+        Files.setLastModifiedTime(changed, FileTime.fromMillis(STAMP + 60_000))
+        val copy = fixture.copy()
+
+        val report = run(mode = "content", copy = copy, home = fixture.home, "caches/modules-2")
+
+        assertEquals(
+            GradleLibraryContentTimes(settled = 3, stale = 1),
+            json.decodeFromString<GradleLibraryContentTimes>(report),
+        )
+        fun recorded(file: Path) = fixture.timestamp(copy, ids.getValue(file))
+        assertEquals(ABC_TIME, recorded(library))
+        assertEquals(ABC_TIME, recorded(klib))
+        // IntelliJ compares only size and time, so a library of equal size must not look like this one.
+        assertNotEquals(ABC_TIME, recorded(sameSize))
+        assertEquals(STAMP, recorded(changed))
+        assertEquals(STAMP, recorded(transform))
+        assertEquals(STAMP, Files.getLastModifiedTime(library).toMillis())
+        for (refused in listOf(emptyArray(), arrayOf("../elsewhere"))) {
+            assertThrows(IllegalArgumentException::class.java) {
+                val _ = run(mode = "content", copy = copy, home = fixture.home, directories = refused)
+            }
+        }
+    }
+
     /** A VFS file table whose records describe real files beneath a Gradle home. */
     private class Fixture(val root: Path) {
         val home: Path = Files.createDirectories(root.resolve("store/gradle"))
@@ -150,12 +185,12 @@ class WorkspaceLibraryStampsTest {
             factory.open(directory.resolve("records.dat")).use { it.getTimestamp(id) }
     }
 
-    private fun run(mode: String, copy: Path, home: Path): String {
+    private fun run(mode: String, copy: Path, home: Path, vararg directories: String): String {
         val captured = ByteArrayOutputStream()
         val previous = System.out
         System.setOut(PrintStream(captured, true))
         try {
-            WorkspaceLibraryStamps.main(arrayOf(mode, copy.toString(), home.toString()))
+            WorkspaceLibraryStamps.main(arrayOf(mode, copy.toString(), home.toString(), *directories))
         } finally {
             System.setOut(previous)
         }
@@ -166,6 +201,8 @@ class WorkspaceLibraryStampsTest {
         const val STAMP = 1_700_000_000_000L
         /** SHA-256 of the three bytes `abc`, from FIPS 180-2 appendix B.1. */
         const val ABC_SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        /** 2000-01-01 UTC and 0xba7816b seconds, in milliseconds. The Go test of the layers has the same value. */
+        const val ABC_TIME = (946_684_800L + 195_527_019L) * 1_000
         val factory = PersistentFSRecordsStorageFactory.storageImplementation()
         val json = Json { encodeDefaults = true }
     }
