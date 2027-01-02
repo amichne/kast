@@ -13,16 +13,16 @@
       "uses-accuracy.second-key": "NO_UNIT"
     }
   },
-  "agents-give-more-trusted-answers": {
-    "statement": "With Kast, the agent gave more answers that you can act on without a check.",
+  "no-trust-gain-shown": {
+    "statement": "The study does not show that Kast gives more answers that you can act on without a check.",
     "supports": {
-      "agent-answers.trusted": "PLANNED_GAIN"
+      "agent-answers.trusted": "PLANNED_GAIN_NOT_SHOWN"
     }
   },
-  "no-cost-saving-shown": {
-    "statement": "The study does not show that Kast saves money.",
+  "middle-session-cost-less": {
+    "statement": "In this run, the middle session with Kast cost less.",
     "supports": {
-      "agent-answers.cost": "RATIO_NOT_SETTLED"
+      "agent-answers.cost": "RATIO_BELOW_ONE"
     }
   },
   "no-time-saving-shown": {

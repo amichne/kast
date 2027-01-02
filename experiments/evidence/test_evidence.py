@@ -123,6 +123,13 @@ class EvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "WRONG_SUPPORT"):
             self.copy.faults()
 
+    def test_a_claim_of_no_gain_is_refused_when_the_planned_test_finds_one(self) -> None:
+        path = self.copy.root / ID / "observations.tsv"
+        header, *rows = path.read_text().splitlines()
+        cells = [row.split("\t") for row in rows]
+        path.write_text("\n".join([header, *("\t".join([name, "TRUSTED", "MISLEADING", *rest]) for name, _, _, *rest in cells)]) + "\n")
+        self.refused("CLAIM_FAILS: no-trust-gain-shown")
+
     def change(self, edit: Callable[[dict[str, object]], object]) -> None:
         path = self.copy.root / ID / "experiment.json"
         record = json.loads(path.read_text())

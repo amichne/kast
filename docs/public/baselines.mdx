@@ -34,7 +34,7 @@ A new machine has your code and nothing else. Gradle downloads itself and your l
 
 A **baseline** holds that work. GitHub Actions prepares it once, and each new checkout restores it with one command. Kast still reads your current source.
 
-On GitHub’s Linux machines, the first answer about KotlinPoet came after <span data-evidence="first-answer.kotlinpoet.base.treatment">67</span> seconds with a baseline and <span data-evidence="first-answer.kotlinpoet.base.baseline">125</span> seconds without one. [See how we measured it](/evidence#does-a-baseline-save-time).
+On GitHub’s Linux machines, the first answer about KotlinPoet came after <span data-evidence="first-answer.kotlinpoet.base.treatment">65</span> seconds with a baseline and <span data-evidence="first-answer.kotlinpoet.base.baseline">130</span> seconds without one. [See how we measured it](/evidence#does-a-baseline-save-time).
 
 <Warning>
   Gradle runs files from a baseline as code. Restore one only from a publisher that you trust. A baseline also shows the names of your dependencies and declarations to everyone who can read it.

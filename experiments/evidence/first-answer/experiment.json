@@ -5,16 +5,15 @@
     "The trials ran on hosted Linux runners with 4 cores. They show nothing about a Mac.",
     "Two projects ran, Kast and KotlinPoet, and one question for each.",
     "The time to make the baseline is not in the result.",
-    "One of the 48 KotlinPoet trials of the first run failed, because Gradle could not download a plugin. The plan says to run all trials again, so the KotlinPoet rows come from a second run. The Kast rows come from the first run, whose Kast trials were all valid. The plan did not say what a failure of one project does to the other, and we decided it after the failure.",
     "The range of the ratio assumes that one ratio holds for each trial. The test does not need that."
   ],
   "run": {
-    "date": "2027-01-01",
-    "kast": "0.0.6605",
-    "commit": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
-    "harness": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62"
+    "date": "2027-01-02",
+    "kast": "0.0.6841",
+    "commit": "1a476b38063ffe91b0074736041ba52b26de8917",
+    "harness": "605b3758567fc4ebcc4662716866f55df19225f7"
   },
-  "plan": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62",
+  "plan": "74606ce4dbcf66b1bec02388eb0963673f397188",
   "subjects": [
     {
       "repository": "amichne/kast",
@@ -26,9 +25,9 @@
     }
   ],
   "inputs": {
-    "experiments/first-answer/design.json": "971d9a99f272e375f078fe649ef76c74f563eca0c7236abf2756b7634dbc434d",
+    "experiments/first-answer/design.json": "68372e941c69a2d92a7800501e08e5d0f4f41f2ffc7b3b17c8d9638d7cbf94c1",
     "experiments/first-answer/subjects/kast/subject.json": "0692bff3a00ea6e9ffec92646dc689184b4f605f83a00ff864bb733902dac906",
-    "experiments/first-answer/subjects/kotlinpoet/subject.json": "97515633fb69b45aabcbbcc35d7926f6cb47c064b085e85f2cd2766eca5a9f97"
+    "experiments/first-answer/subjects/kotlinpoet/subject.json": "dbfe439108e2498d41f65cce41840a19d97c57542477eb9593513cf8016c9392"
   },
   "measures": {
     "kast": {

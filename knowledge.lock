@@ -224,9 +224,15 @@
       }
     },
     "evidence-cost": {
-      "key experiments/evidence/claims.json#/no-cost-saving-shown": {
+      "key experiments/evidence/claims.json#/middle-session-cost-less": {
         "algorithm": "sha256",
-        "sha256": "6568e8f60fc6ea0f60b3cae78a1e4982fb09fb3c8b52938a3c4cfeb02c91561d"
+        "sha256": "5c919619cd312606d6d65d74255dd4c7e986b598f9d8c371375f25e9f912e504"
+      }
+    },
+    "evidence-gain-not-repeated": {
+      "key experiments/evidence/agent-answers/experiment.json#/limits": {
+        "algorithm": "sha256",
+        "sha256": "77d6df245c56166afaec8b9749d67cc661c5082d22d3532169c8fc2c6959c062"
       }
     },
     "evidence-keys-agree": {
@@ -241,16 +247,16 @@
         "sha256": "af53164b5629ec28077165f020f759d248b1162069aac34ae7273c286f037c91"
       }
     },
-    "evidence-prompt-form": {
-      "key experiments/evidence/agent-answers/experiment.json#/limits": {
+    "evidence-plugin": {
+      "key experiments/evidence/agent-answers/experiment.json#/method": {
         "algorithm": "sha256",
-        "sha256": "ab282caabde14e0ea1f5a31361faf83f532a00de8ab7a68ae62b6b5b62f38e2a"
+        "sha256": "defaa679e84632df5bcfd61bd16efcccfe24dcf9c1830e650fc1dfa1b273ef75"
       }
     },
     "evidence-repeated-questions": {
       "key experiments/evidence/agent-answers/experiment.json#/limits": {
         "algorithm": "sha256",
-        "sha256": "ab282caabde14e0ea1f5a31361faf83f532a00de8ab7a68ae62b6b5b62f38e2a"
+        "sha256": "77d6df245c56166afaec8b9749d67cc661c5082d22d3532169c8fc2c6959c062"
       }
     },
     "evidence-restored-start": {
@@ -266,9 +272,15 @@
       }
     },
     "evidence-trusted-answers": {
-      "key experiments/evidence/claims.json#/agents-give-more-trusted-answers": {
+      "key experiments/evidence/claims.json#/no-trust-gain-shown": {
         "algorithm": "sha256",
-        "sha256": "005d66be1f8a2b602a57e978ef5cf64b0cffcf54006337d73db1ec226e252530"
+        "sha256": "3eecb5ab1212615f165d4461868cb5a65b6afff7dc415b2bfa865869c07e7c7e"
+      }
+    },
+    "evidence-wrong-list": {
+      "key experiments/evidence/agent-answers/experiment.json#/limits": {
+        "algorithm": "sha256",
+        "sha256": "77d6df245c56166afaec8b9749d67cc661c5082d22d3532169c8fc2c6959c062"
       }
     },
     "extractor-dependency": {

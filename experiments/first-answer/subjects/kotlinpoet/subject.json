@@ -20,9 +20,7 @@
     {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeName.kt", 433, 51, "USE"], "reason": "the type of a vararg parameter; kotlinc gives no deprecation warning for it"},
     {"site": ["kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/ClassNameTest.kt", 181, 7, "USE"], "reason": "a call of the constructor that already has its own @Deprecated message, so the mark is not reported"}
   ],
-  "knownGaps": [
-    {"site": ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeName.kt", 61, 67, "LINK"], "reason": "[ClassName.bestGuess] goes through the companion, and Kast omits it: https://github.com/amichne/kast/issues/2097"}
-  ],
+  "knownGaps": [],
   "oracleTasks": [
     ":kotlinpoet:compileKotlinJvm", ":kotlinpoet:compileTestKotlinJvm", ":kotlinpoet:compileJvmTestJava",
     ":interop:kotlin-metadata:compileTestKotlin", ":interop:ksp:compileKotlin", ":interop:ksp:test-processor:compileTestKotlin"

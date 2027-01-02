@@ -3,9 +3,7 @@
   "revision": "base",
   "origin": {"compiler": 542, "text": 37, "reviewed": 6},
   "knownUse": ["interop/ksp/src/main/kotlin/com/squareup/kotlinpoet/ksp/utils.kt", 31, 34, "USE"],
-  "knownGaps": [
-    ["kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/TypeName.kt", 61, 67, "LINK"]
-  ],
+  "knownGaps": [],
   "sites": [
     ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/classinspectors/ClassInspectorUtil.kt", 24, 32, "IMPORT"],
     ["interop/kotlin-metadata/src/main/kotlin/com/squareup/kotlinpoet/metadata/classinspectors/ClassInspectorUtil.kt", 50, 17, "USE"],
