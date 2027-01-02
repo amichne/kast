@@ -1,0 +1,1 @@
+{"version":4,"files":{"config/detekt/baselines/build-logic/baseline-main.xml":{"blob":"3d3c443de5d3c108272ef33f4160f6c783d06354","ranges":[{"start":1,"end":302,"author":"untracked"}]},"config/detekt/baselines/runtime/hosted/baseline-main.xml":{"blob":"6a656f08afd16d8d35969b528ab8b3464201cbb0","ranges":[{"start":1,"end":235,"author":"untracked"}]}},"sessions":{}}
