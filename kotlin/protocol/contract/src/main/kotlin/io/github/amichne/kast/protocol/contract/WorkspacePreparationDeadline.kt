@@ -33,6 +33,9 @@ data class WorkspacePreparationTiming(
     val remainingMillis: Long?,
     val limitingOwner: WorkspacePreparationDeadlineOwner,
     val waitMode: WorkspacePreparationWaitMode = WorkspacePreparationWaitMode.BOUNDED,
+    /** What the preparation last waited for. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val waitingFor: WorkspaceInspectionReadinessReason? = null,
 )
 
 @Serializable

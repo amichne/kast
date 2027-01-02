@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 
 /** One accepted command and its latest result. The owning state guards every transition with its monitor. */
 internal class LifecycleOperation private constructor(val command: IdeLifecycleCommand, private var phase: Phase) {
@@ -22,6 +23,13 @@ internal class LifecycleOperation private constructor(val command: IdeLifecycleC
     fun advance(stage: IdeLifecycleStage) {
         when (val current = phase) {
             is Phase.Running -> phase = Phase.Running(current.pending.copy(stage = stage))
+            is Phase.Settled -> Unit
+        }
+    }
+
+    fun waitFor(reason: WorkspaceInspectionReadinessReason?) {
+        when (val current = phase) {
+            is Phase.Running -> phase = Phase.Running(current.pending.copy(waitingFor = reason))
             is Phase.Settled -> Unit
         }
     }

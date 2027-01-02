@@ -24,6 +24,7 @@ import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -98,7 +99,12 @@ internal sealed interface PublicRuntimeSettingsFailure {
 internal sealed interface PublicDemandCause {
     @Serializable
     @SerialName("PREPARATION")
-    data class Preparation(val failure: WorkspacePreparationFailure) : PublicDemandCause
+    data class Preparation(
+        val failure: WorkspacePreparationFailure,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("waiting_for")
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
+    ) : PublicDemandCause
 
     @Serializable
     @SerialName("LIFECYCLE")
@@ -108,6 +114,9 @@ internal sealed interface PublicDemandCause {
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @SerialName("gradle_import")
         val gradleImport: GradleImportRejection? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("waiting_for")
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
     ) : PublicDemandCause
 
     @Serializable @SerialName("HOST_CHANGED") data object HostChanged : PublicDemandCause
@@ -192,8 +201,14 @@ private fun DaemonRuntimeSettingsFailure.publicFailure(): PublicRuntimeSettingsF
 
 private fun WorkspaceDemandCause.publicCause(): PublicDemandCause =
     when (this) {
-        is WorkspaceDemandCause.Preparation -> PublicDemandCause.Preparation(failure)
-        is WorkspaceDemandCause.Lifecycle -> PublicDemandCause.Lifecycle(reason, gradleJvm, gradleImport)
+        is WorkspaceDemandCause.Preparation -> PublicDemandCause.Preparation(failure, waitingFor)
+        is WorkspaceDemandCause.Lifecycle ->
+            PublicDemandCause.Lifecycle(
+                reason = reason,
+                gradleJvm = gradleJvm,
+                gradleImport = gradleImport,
+                waitingFor = waitingFor,
+            )
         WorkspaceDemandCause.HostChanged -> PublicDemandCause.HostChanged
         is WorkspaceDemandCause.HostIncarnation -> PublicDemandCause.HostIncarnation(reason)
     }

@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
@@ -270,9 +271,14 @@ class IdeLifecycleReadinessTest {
 
     @Test
     fun `indexing consumes parent allowance without a competing reload`() = runTest {
+        val observations = mutableListOf<NativePreparationObservation>()
         val operation =
-            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
-                    as Refinement.Refined)
+            (NativeWorkspacePreparation.admit(
+                    requestId = "parent",
+                    allowanceMillis = 1000,
+                    nanoTime = { testScheduler.currentTime * NANOS_PER_MILLI },
+                    observe = observations::add,
+                ) as Refinement.Refined)
                 .value
         delay(700)
         var reloads = 0
@@ -298,6 +304,13 @@ class IdeLifecycleReadinessTest {
         assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
         assertEquals(1000, testScheduler.currentTime)
         assertEquals(0, reloads)
+        val waits = observations.filter { it.outcome == NativePreparationOutcome.WAIT_CHANGED }
+        assertEquals(
+            listOf(WorkspaceInspectionReadinessReason.INDEXING),
+            waits.map { it.preparation.waitingFor },
+        )
+        val finished = operation.finish(result) as IdeLifecycleResult.Blocked
+        assertEquals(WorkspaceInspectionReadinessReason.INDEXING, finished.preparation?.waitingFor)
     }
 
     @Test

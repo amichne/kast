@@ -263,7 +263,7 @@ private fun WorkspaceReadOperationIdentity.document(): WorkspaceInspectionReadOp
         is WorkspaceReadOperationIdentity.Traced -> WorkspaceInspectionReadOperation.Traced(trace.toString())
     }
 
-private fun WorkspaceReadinessReason.document(): WorkspaceInspectionReadinessReason =
+internal fun WorkspaceReadinessReason.document(): WorkspaceInspectionReadinessReason =
     when (this) {
         WorkspaceReadinessReason.PROJECT_DISPOSED -> WorkspaceInspectionReadinessReason.PROJECT_DISPOSED
         WorkspaceReadinessReason.RETIRED_INCARNATION -> WorkspaceInspectionReadinessReason.RETIRED_INCARNATION

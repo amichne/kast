@@ -9,8 +9,6 @@ import io.github.amichne.kast.coordinator.ide.HostedPresemanticRecovery
 import io.github.amichne.kast.coordinator.ide.ObservedHost
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.GradleImportRejection
-import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
@@ -68,29 +66,6 @@ internal sealed interface WorkspaceDemandFailure {
 
     data class Operation(val id: WorkspacePreparationId, val root: CanonicalRoot, val cause: WorkspaceDemandCause) :
         WorkspaceDemandFailure
-}
-
-@Serializable
-sealed interface WorkspaceDemandCause {
-    @Serializable
-    @SerialName("preparation")
-    data class Preparation(val failure: WorkspacePreparationFailure) : WorkspaceDemandCause
-
-    @Serializable
-    @SerialName("lifecycle")
-    data class Lifecycle(
-        val reason: IdeLifecycleFailure,
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val gradleJvm: GradleJvmRejection? = null,
-        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val gradleImport: GradleImportRejection? = null,
-    ) : WorkspaceDemandCause
-
-    @Serializable @SerialName("host_changed") data object HostChanged : WorkspaceDemandCause
-
-    @Serializable
-    @SerialName("host_incarnation")
-    data class HostIncarnation(val reason: HostIncarnationFailure) : WorkspaceDemandCause
 }
 
 /** [confirmReady] inspects the current Host for this exact retained target. It sends no semantic operation. */
@@ -189,9 +164,7 @@ internal class PreparedWorkspaceDemand(
         return when (val outcome = entry.state.filterIsInstance<WorkspacePreparationOutcome.Terminal>().first()) {
             is WorkspacePreparationOutcome.Complete -> Refinement.Refined(Ready(entry, outcome.workspace))
             is WorkspacePreparationOutcome.Rejected ->
-                Refinement.Rejected(
-                    WorkspaceDemandFailure.Operation(entry.id, root, WorkspaceDemandCause.Preparation(outcome.failure))
-                )
+                Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
             is WorkspacePreparationOutcome.Blocked ->
                 Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
         }

@@ -51,6 +51,7 @@ class IdeLifecycleApplication(private val scope: CoroutineScope) : Disposable {
     private val progress = HostProgressRecords.forManagedHost(ManagedHeadlessHost.current(), state.host.toString())
     private val native =
         IdeLifecycleNative(state) { observation ->
+            state.waiting(LifecycleRequest(observation.requestId), observation.preparation.waitingFor)
             progress?.prepared(observation)
             Logger.getInstance(IdeLifecycleApplication::class.java)
                 .info("kast_preparation " + json.encodeToString(NativePreparationObservation.serializer(), observation))

@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectDescription
 import io.github.amichne.kast.protocol.contract.IdeProjectOwnership
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.util.UUID
 
@@ -230,14 +231,20 @@ internal class IdeLifecycleState(
             }
     }
 
+    @Synchronized fun progress(id: LifecycleRequest, stage: IdeLifecycleStage) = updateJoined(id) { it.advance(stage) }
+
     @Synchronized
-    fun progress(id: LifecycleRequest, stage: IdeLifecycleStage) {
+    fun waiting(id: LifecycleRequest, reason: WorkspaceInspectionReadinessReason?) =
+        updateJoined(id) { it.waitFor(reason) }
+
+    /** Every client that joined the open of [id] sees the same native operation. */
+    private fun updateJoined(id: LifecycleRequest, update: (LifecycleOperation) -> Unit) {
         val entry = operations[id] ?: return
         if (entry.result !is IdeLifecycleResult.Pending) return
         val open = entry.command as? IdeLifecycleCommand.Open
         operations.forEach { (request, operation) ->
             val joinedOpen = open != null && (operation.command as? IdeLifecycleCommand.Open)?.root == open.root
-            if (request == id || joinedOpen) operation.advance(stage)
+            if (request == id || joinedOpen) update(operation)
         }
     }
 

@@ -191,11 +191,10 @@ internal class WorkspacePreparations(
         try {
             val result =
                 when (val remaining = entry.deadline.remaining(nanoTime())) {
-                    is Refinement.Rejected ->
-                        WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED)
+                    is Refinement.Rejected -> entry.expired()
                     is Refinement.Refined ->
                         withTimeoutOrNull(remaining.value.duration) { prepareNative(entry, previous) }
-                            ?: WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED)
+                            ?: entry.expired()
                 }
             publish(entry, result)
         } finally {

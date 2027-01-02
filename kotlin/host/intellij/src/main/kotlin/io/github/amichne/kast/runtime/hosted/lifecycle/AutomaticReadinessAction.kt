@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
 internal sealed interface WorkspacePreparationAction {
     data object Ready : WorkspacePreparationAction
 
-    data object Wait : WorkspacePreparationAction
+    /** [reason] is the native observation that must change before the preparation can go on. */
+    data class Wait(val reason: WorkspaceReadinessReason) : WorkspacePreparationAction
 
     /** [evidence] names the native observation that asked for the reload, for the Host log. */
     data class ReloadModel(val evidence: ModelReloadEvidence) : WorkspacePreparationAction
@@ -45,7 +46,7 @@ internal class WorkspaceReadinessPreparation {
                     WorkspacePreparationAction.ReloadModel(ModelReloadEvidence(reason, modelReloadDetail(detail)))
                 }
             WorkspaceReadinessNextAction.OBSERVE_AGAIN,
-            WorkspaceReadinessNextAction.OBSERVE_SETTLEMENT -> WorkspacePreparationAction.Wait
+            WorkspaceReadinessNextAction.OBSERVE_SETTLEMENT -> WorkspacePreparationAction.Wait(reason)
             WorkspaceReadinessNextAction.REOPEN_PROJECT ->
                 WorkspacePreparationAction.Blocked(IdeLifecycleFailure.DISPOSED)
             WorkspaceReadinessNextAction.ATTACH_HOST ->
