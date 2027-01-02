@@ -1,27 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="t">
 <title id="t">A value moves through three places to a fourth.</title>
 <style>
-  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
-  .quiet { fill: #E9EBEF; stroke: #14161A; stroke-width: 4; }
-  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
-  .open { fill: #FFE03D; stroke: #14161A; stroke-width: 4; }
-  .edge, .found, .pen { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-  .found { stroke: #0B7A34; }
-  .pen { stroke: #D0142C; }
+  .node { fill: #FFFFFF; stroke: #1B1C1A; stroke-width: 4; }
+  .quiet { fill: #E4E4DF; stroke: #1B1C1A; stroke-width: 4; }
+  .answer { fill: #8FA7FF; stroke: #1B1C1A; stroke-width: 4; }
+  .edge { fill: none; stroke: #1B1C1A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { fill: none; stroke: #3154C7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   @media (prefers-color-scheme: dark) {
-    .node { fill: #1B1E24; stroke: #F1F3F5; }
-    .quiet { fill: #3A3F49; stroke: #F1F3F5; }
-    .answer, .open { stroke: #F1F3F5; }
-    .edge { stroke: #F1F3F5; }
-    .found { stroke: #52F56C; }
-    .pen { stroke: #FF6B78; }
+    .node { fill: #1F201E; stroke: #ECECE8; }
+    .quiet { fill: #43453E; stroke: #ECECE8; }
+    .answer { fill: #3154C7; stroke: #ECECE8; }
+    .edge { stroke: #ECECE8; }
+    .mark { stroke: #8FA7FF; }
   }
 </style>
 <circle cx="50" cy="34" r="17" class="node"/>
-<path d="M70 42Q103.2 49.4 134 62M122.2 48.4L134 62L116.5 66.4" class="edge"/>
+<path d="M70 42L134 62M122.2 48.4L134 62L116.5 66.4" class="edge"/>
 <circle cx="158" cy="70" r="17" class="node"/>
-<path d="M180 70Q218.0 67.0 256 70M240.7 60.6L256 70L240.7 79.4" class="edge"/>
+<path d="M180 70L256 70M240.7 60.6L256 70L240.7 79.4" class="edge"/>
 <circle cx="280" cy="70" r="17" class="node"/>
-<path d="M300 62Q336.3 45.0 376 34M358.3 30.5L376 34L364.9 48.1" class="edge"/>
+<path d="M300 62L376 34M358.3 30.5L376 34L364.9 48.1" class="edge"/>
 <circle cx="400" cy="26" r="17" class="answer"/>
 </svg>

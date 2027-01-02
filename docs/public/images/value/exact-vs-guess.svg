@@ -2,33 +2,36 @@
 <title id="t">Searching for getTotal versus finding uses of Order.getTotal</title>
 <desc id="d">Text search misses the Kotlin property and includes a comment, a string and a different method. The compiler resolves three uses of the getter.</desc>
 <style>
-  text { font-family: Archivo, ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #14161A; }
-  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .pen { font-family: "Roboto Slab", Rockwell, "Rockwell Nova", Georgia, serif; }
-  .card { fill: #FEFEFC; stroke: #14161A; stroke-width: 2; }
-  .mut { fill: #474C56; }
-  .ok { fill: #0B7A34; }
-  .no { fill: #D0142C; }
-  .plain { fill: #FFFFFF; }
-  .green { fill: #D6FCDC; }
-  .yellow { fill: #FFF1A8; }
-  .red { fill: #FFD9DD; }
-  .ink-s, .ok-s, .no-s { fill: none; stroke: #14161A; stroke-linecap: round; stroke-linejoin: round; }
-  .ok-s { stroke: #0B7A34; }
-  .no-s { stroke: #D0142C; }
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #575D68; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .tick { stroke: #FFFFFF; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
   @media (prefers-color-scheme: dark) {
-    text { fill: #F1F3F5; }
-    .card { fill: #1B1E24; stroke: #F1F3F5; }
-    .mut { fill: #B4BAC5; }
-    .ok { fill: #52F56C; }
-    .no { fill: #FF6B78; }
-    .plain { fill: #111317; }
-    .green { fill: #17361F; }
-    .yellow { fill: #453C10; }
-    .red { fill: #4A1C24; }
-    .ink-s { stroke: #F1F3F5; }
-    .ok-s { stroke: #52F56C; }
-    .no-s { stroke: #FF6B78; }
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .tick { stroke: #171816; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
   }
 </style>
 <style>
@@ -47,37 +50,27 @@
     .c5 { fill: #5ECC71; }
   }
 </style>
-<rect class="card" x="1" y="1" width="502" height="276" rx="10"/>
+<rect class="card" x="0.5" y="0.5" width="503" height="277" rx="14"/>
 <text x="24" y="34" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Source</text>
 <text x="306" y="34" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Text match</text>
 <text x="430" y="34" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Getter use</text>
-<rect x="12" y="119" width="480" height="36" rx="3" class="green"/>
+<rect x="12" y="119" width="480" height="36" rx="9" class="acc-soft"/>
 <text x="24" y="66" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">order</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
 <text x="306" y="66" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
-<g transform="translate(393 52) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
-<text x="416" y="66" font-size="15" text-anchor="start" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="66" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
 <text x="24" y="104" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">o</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
 <text x="306" y="104" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
-<g transform="translate(393 90) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
-<text x="416" y="104" font-size="15" text-anchor="start" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="104" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
 <text x="24" y="142" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c3">order.total</tspan></text>
-<g transform="translate(261 128) scale(.18)"><path d="M15 17C36 38 62 60 87 87M85 12C64 34 38 62 13 89" class="no-s" stroke-width="14"/></g>
-<text x="312" y="142" font-size="15" text-anchor="middle" class="no" font-weight="600" xml:space="preserve" style="white-space:pre">Missed</text>
-<g transform="translate(393 128) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
-<text x="416" y="142" font-size="15" text-anchor="start" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="306" y="142" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Missed</text>
+<text x="430" y="142" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
 <text x="24" y="180" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c4">// getTotal is cached</tspan></text>
-<path d="M21 176C79.19999999999999 172 137.39999999999998 179 215 174" class="no-s" stroke-width="2.5"/>
 <text x="306" y="180" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
-<g transform="translate(365 166) scale(.18)"><path d="M15 17C36 38 62 60 87 87M85 12C64 34 38 62 13 89" class="no-s" stroke-width="14"/></g>
-<text x="388" y="180" font-size="15" text-anchor="start" class="no" font-weight="600" xml:space="preserve" style="white-space:pre">Comment</text>
+<text x="430" y="180" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Comment</text>
 <text x="24" y="218" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c5">"getTotal"</tspan></text>
-<path d="M21 214C49.2 210 77.4 217 115 212" class="no-s" stroke-width="2.5"/>
 <text x="306" y="218" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
-<g transform="translate(365 204) scale(.18)"><path d="M15 17C36 38 62 60 87 87M85 12C64 34 38 62 13 89" class="no-s" stroke-width="14"/></g>
-<text x="388" y="218" font-size="15" text-anchor="start" class="no" font-weight="600" xml:space="preserve" style="white-space:pre">String</text>
+<text x="430" y="218" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">String</text>
 <text x="24" y="256" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">invoice</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
-<path d="M21 252C71.1 248 121.2 255 188 250" class="no-s" stroke-width="2.5"/>
 <text x="306" y="256" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
-<g transform="translate(365 242) scale(.18)"><path d="M15 17C36 38 62 60 87 87M85 12C64 34 38 62 13 89" class="no-s" stroke-width="14"/></g>
-<text x="388" y="256" font-size="15" text-anchor="start" class="no" font-weight="600" xml:space="preserve" style="white-space:pre">Other getter</text>
+<text x="430" y="256" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Other getter</text>
 </svg>

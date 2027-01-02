@@ -2,70 +2,73 @@
 <title id="t">Which public functions have no direct calls from tests?</title>
 <desc id="d">Of nine public functions, tests call six directly. The three remaining functions are cancel, refund and reprice. Each set is complete.</desc>
 <style>
-  text { font-family: Archivo, ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #14161A; }
-  .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .pen { font-family: "Roboto Slab", Rockwell, "Rockwell Nova", Georgia, serif; }
-  .card { fill: #FEFEFC; stroke: #14161A; stroke-width: 2; }
-  .mut { fill: #474C56; }
-  .ok { fill: #0B7A34; }
-  .no { fill: #D0142C; }
-  .plain { fill: #FFFFFF; }
-  .green { fill: #D6FCDC; }
-  .yellow { fill: #FFF1A8; }
-  .red { fill: #FFD9DD; }
-  .ink-s, .ok-s, .no-s { fill: none; stroke: #14161A; stroke-linecap: round; stroke-linejoin: round; }
-  .ok-s { stroke: #0B7A34; }
-  .no-s { stroke: #D0142C; }
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #575D68; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .tick { stroke: #FFFFFF; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
   @media (prefers-color-scheme: dark) {
-    text { fill: #F1F3F5; }
-    .card { fill: #1B1E24; stroke: #F1F3F5; }
-    .mut { fill: #B4BAC5; }
-    .ok { fill: #52F56C; }
-    .no { fill: #FF6B78; }
-    .plain { fill: #111317; }
-    .green { fill: #17361F; }
-    .yellow { fill: #453C10; }
-    .red { fill: #4A1C24; }
-    .ink-s { stroke: #F1F3F5; }
-    .ok-s { stroke: #52F56C; }
-    .no-s { stroke: #FF6B78; }
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .tick { stroke: #171816; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
   }
 </style>
-<rect class="card" x="1" y="1" width="502" height="190" rx="10"/>
-<path d="M20.5 20.5Q25.0 16.0 32.4 16.2Q39.8 16.4 47.1 16.5Q54.5 16.6 61.9 16.5Q69.3 16.4 76.6 16.1Q84.0 15.7 91.4 15.5Q98.8 15.2 106.1 15.3Q113.5 15.3 120.9 15.5Q128.3 15.7 135.6 15.9Q143.0 16.0 147.5 20.5Q152.0 25.0 152.2 31.6Q152.4 38.3 152.5 44.9Q152.7 51.5 152.6 58.1Q152.5 64.8 152.2 71.4Q151.9 78.0 151.7 84.6Q151.4 91.3 151.4 97.9Q151.3 104.5 151.5 111.1Q151.6 117.8 151.8 124.4Q152.0 131.0 147.5 135.5Q143.0 140.0 135.6 140.0Q128.3 140.0 120.9 140.3Q113.5 140.5 106.1 140.7Q98.8 140.9 91.4 140.9Q84.0 140.8 76.6 140.5Q69.3 140.2 61.9 140.0Q54.5 139.7 47.1 139.7Q39.8 139.7 32.4 139.8Q25.0 140.0 20.5 135.5Q16.0 131.0 16.0 124.4Q16.0 117.8 16.2 111.1Q16.4 104.5 16.6 97.9Q16.9 91.3 16.9 84.6Q17.0 78.0 16.8 71.4Q16.6 64.8 16.3 58.1Q16.0 51.5 15.9 44.9Q15.8 38.3 15.9 31.6Q16.0 25.0 20.5 20.5Z" class="plain"/><path d="M20.5 20.5Q25.0 16.0 32.4 16.2Q39.8 16.4 47.1 16.5Q54.5 16.6 61.9 16.5Q69.3 16.4 76.6 16.1Q84.0 15.7 91.4 15.5Q98.8 15.2 106.1 15.3Q113.5 15.3 120.9 15.5Q128.3 15.7 135.6 15.9Q143.0 16.0 147.5 20.5Q152.0 25.0 152.2 31.6Q152.4 38.3 152.5 44.9Q152.7 51.5 152.6 58.1Q152.5 64.8 152.2 71.4Q151.9 78.0 151.7 84.6Q151.4 91.3 151.4 97.9Q151.3 104.5 151.5 111.1Q151.6 117.8 151.8 124.4Q152.0 131.0 147.5 135.5Q143.0 140.0 135.6 140.0Q128.3 140.0 120.9 140.3Q113.5 140.5 106.1 140.7Q98.8 140.9 91.4 140.9Q84.0 140.8 76.6 140.5Q69.3 140.2 61.9 140.0Q54.5 139.7 47.1 139.7Q39.8 139.7 32.4 139.8Q25.0 140.0 20.5 135.5Q16.0 131.0 16.0 124.4Q16.0 117.8 16.2 111.1Q16.4 104.5 16.6 97.9Q16.9 91.3 16.9 84.6Q17.0 78.0 16.8 71.4Q16.6 64.8 16.3 58.1Q16.0 51.5 15.9 44.9Q15.8 38.3 15.9 31.6Q16.0 25.0 20.5 20.5Z" class="ink-s" stroke-width="2"/>
+<rect class="card" x="0.5" y="0.5" width="503" height="191" rx="14"/>
+<rect x="16" y="16" width="136" height="124" rx="9" class="panel"/>
 <text x="84" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Public functions</text>
-<text x="54" y="98" font-size="42" text-anchor="middle" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">9</text>
-<g transform="translate(37 110) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="54" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">9</text>
+<circle cx="47" cy="120" r="8" class="acc"/><path d="M43 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="62" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
-<circle cx="93" cy="66" r="5.5" class="ok"/>
-<circle cx="110" cy="66" r="5.5" class="ok"/>
-<circle cx="127" cy="66" r="5.5" class="ok"/>
-<circle cx="93" cy="82" r="5.5" class="ok"/>
-<circle cx="110" cy="82" r="5.5" class="ok"/>
-<circle cx="127" cy="82" r="5.5" class="ok"/>
-<circle cx="93" cy="98" r="5.5" class="ok"/>
-<circle cx="110" cy="98" r="5.5" class="ok"/>
-<circle cx="127" cy="98" r="5.5" class="ok"/>
-<path d="M188.5 20.5Q193.0 16.0 200.4 15.9Q207.8 15.8 215.1 16.0Q222.5 16.2 229.9 16.4Q237.3 16.7 244.6 16.9Q252.0 17.0 259.4 16.8Q266.8 16.7 274.1 16.4Q281.5 16.1 288.9 15.9Q296.3 15.8 303.6 15.9Q311.0 16.0 315.5 20.5Q320.0 25.0 319.9 31.6Q319.8 38.3 320.0 44.9Q320.1 51.5 320.4 58.1Q320.7 64.8 320.8 71.4Q321.0 78.0 320.9 84.6Q320.8 91.3 320.6 97.9Q320.3 104.5 320.1 111.1Q319.9 117.8 320.0 124.4Q320.0 131.0 315.5 135.5Q311.0 140.0 303.6 139.8Q296.3 139.6 288.9 139.5Q281.5 139.4 274.1 139.6Q266.8 139.7 259.4 140.0Q252.0 140.4 244.6 140.6Q237.3 140.8 229.9 140.8Q222.5 140.7 215.1 140.5Q207.8 140.2 200.4 140.1Q193.0 140.0 188.5 135.5Q184.0 131.0 183.8 124.4Q183.6 117.8 183.5 111.1Q183.3 104.5 183.4 97.9Q183.5 91.3 183.8 84.6Q184.0 78.0 184.3 71.4Q184.6 64.8 184.6 58.1Q184.7 51.5 184.5 44.9Q184.4 38.3 184.2 31.6Q184.0 25.0 188.5 20.5Z" class="plain"/><path d="M188.5 20.5Q193.0 16.0 200.4 15.9Q207.8 15.8 215.1 16.0Q222.5 16.2 229.9 16.4Q237.3 16.7 244.6 16.9Q252.0 17.0 259.4 16.8Q266.8 16.7 274.1 16.4Q281.5 16.1 288.9 15.9Q296.3 15.8 303.6 15.9Q311.0 16.0 315.5 20.5Q320.0 25.0 319.9 31.6Q319.8 38.3 320.0 44.9Q320.1 51.5 320.4 58.1Q320.7 64.8 320.8 71.4Q321.0 78.0 320.9 84.6Q320.8 91.3 320.6 97.9Q320.3 104.5 320.1 111.1Q319.9 117.8 320.0 124.4Q320.0 131.0 315.5 135.5Q311.0 140.0 303.6 139.8Q296.3 139.6 288.9 139.5Q281.5 139.4 274.1 139.6Q266.8 139.7 259.4 140.0Q252.0 140.4 244.6 140.6Q237.3 140.8 229.9 140.8Q222.5 140.7 215.1 140.5Q207.8 140.2 200.4 140.1Q193.0 140.0 188.5 135.5Q184.0 131.0 183.8 124.4Q183.6 117.8 183.5 111.1Q183.3 104.5 183.4 97.9Q183.5 91.3 183.8 84.6Q184.0 78.0 184.3 71.4Q184.6 64.8 184.6 58.1Q184.7 51.5 184.5 44.9Q184.4 38.3 184.2 31.6Q184.0 25.0 188.5 20.5Z" class="ink-s" stroke-width="2"/>
+<circle cx="93" cy="66" r="5.5" class="acc"/>
+<circle cx="110" cy="66" r="5.5" class="acc"/>
+<circle cx="127" cy="66" r="5.5" class="acc"/>
+<circle cx="93" cy="82" r="5.5" class="acc"/>
+<circle cx="110" cy="82" r="5.5" class="acc"/>
+<circle cx="127" cy="82" r="5.5" class="acc"/>
+<circle cx="93" cy="98" r="5.5" class="acc"/>
+<circle cx="110" cy="98" r="5.5" class="acc"/>
+<circle cx="127" cy="98" r="5.5" class="acc"/>
+<rect x="184" y="16" width="136" height="124" rx="9" class="panel"/>
 <text x="252" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Called by tests</text>
-<text x="222" y="98" font-size="42" text-anchor="middle" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">6</text>
-<g transform="translate(205 110) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="222" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">6</text>
+<circle cx="215" cy="120" r="8" class="acc"/><path d="M211 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="230" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
-<circle cx="261" cy="66" r="5.5" class="ok"/>
-<circle cx="295" cy="66" r="5.5" class="ok"/>
-<circle cx="278" cy="82" r="5.5" class="ok"/>
-<circle cx="261" cy="98" r="5.5" class="ok"/>
-<circle cx="278" cy="98" r="5.5" class="ok"/>
-<circle cx="295" cy="98" r="5.5" class="ok"/>
-<path d="M356.5 20.5Q361.0 16.0 368.4 15.9Q375.8 15.7 383.1 15.5Q390.5 15.3 397.9 15.3Q405.3 15.3 412.6 15.6Q420.0 15.8 427.4 16.2Q434.8 16.5 442.1 16.6Q449.5 16.7 456.9 16.5Q464.3 16.4 471.6 16.2Q479.0 16.0 483.5 20.5Q488.0 25.0 487.9 31.6Q487.7 38.3 487.5 44.9Q487.3 51.5 487.3 58.1Q487.2 64.8 487.4 71.4Q487.6 78.0 487.9 84.6Q488.2 91.3 488.4 97.9Q488.6 104.5 488.5 111.1Q488.4 117.8 488.2 124.4Q488.0 131.0 483.5 135.5Q479.0 140.0 471.6 140.1Q464.3 140.1 456.9 139.9Q449.5 139.8 442.1 139.5Q434.8 139.2 427.4 139.1Q420.0 139.0 412.6 139.2Q405.3 139.4 397.9 139.7Q390.5 140.0 383.1 140.1Q375.8 140.3 368.4 140.1Q361.0 140.0 356.5 135.5Q352.0 131.0 352.1 124.4Q352.2 117.8 352.0 111.1Q351.9 104.5 351.6 97.9Q351.4 91.3 351.2 84.6Q351.0 78.0 351.1 71.4Q351.2 64.8 351.4 58.1Q351.7 51.5 351.9 44.9Q352.1 38.3 352.0 31.6Q352.0 25.0 356.5 20.5Z" class="green"/><path d="M356.5 20.5Q361.0 16.0 368.4 15.9Q375.8 15.7 383.1 15.5Q390.5 15.3 397.9 15.3Q405.3 15.3 412.6 15.6Q420.0 15.8 427.4 16.2Q434.8 16.5 442.1 16.6Q449.5 16.7 456.9 16.5Q464.3 16.4 471.6 16.2Q479.0 16.0 483.5 20.5Q488.0 25.0 487.9 31.6Q487.7 38.3 487.5 44.9Q487.3 51.5 487.3 58.1Q487.2 64.8 487.4 71.4Q487.6 78.0 487.9 84.6Q488.2 91.3 488.4 97.9Q488.6 104.5 488.5 111.1Q488.4 117.8 488.2 124.4Q488.0 131.0 483.5 135.5Q479.0 140.0 471.6 140.1Q464.3 140.1 456.9 139.9Q449.5 139.8 442.1 139.5Q434.8 139.2 427.4 139.1Q420.0 139.0 412.6 139.2Q405.3 139.4 397.9 139.7Q390.5 140.0 383.1 140.1Q375.8 140.3 368.4 140.1Q361.0 140.0 356.5 135.5Q352.0 131.0 352.1 124.4Q352.2 117.8 352.0 111.1Q351.9 104.5 351.6 97.9Q351.4 91.3 351.2 84.6Q351.0 78.0 351.1 71.4Q351.2 64.8 351.4 58.1Q351.7 51.5 351.9 44.9Q352.1 38.3 352.0 31.6Q352.0 25.0 356.5 20.5Z" class="ink-s" stroke-width="2"/>
+<circle cx="261" cy="66" r="5.5" class="acc"/>
+<circle cx="295" cy="66" r="5.5" class="acc"/>
+<circle cx="278" cy="82" r="5.5" class="acc"/>
+<circle cx="261" cy="98" r="5.5" class="acc"/>
+<circle cx="278" cy="98" r="5.5" class="acc"/>
+<circle cx="295" cy="98" r="5.5" class="acc"/>
+<rect x="352" y="16" width="136" height="124" rx="9" class="acc-soft"/>
 <text x="420" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">No direct call</text>
-<text x="390" y="98" font-size="42" text-anchor="middle" class="ok" font-weight="600" xml:space="preserve" style="white-space:pre">3</text>
-<g transform="translate(373 110) scale(.18)"><path d="M10 56C20 62 30 76 37 90C48 56 66 28 93 9" class="ok-s" stroke-width="14"/></g>
+<text x="390" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">3</text>
+<circle cx="383" cy="120" r="8" class="acc"/><path d="M379 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="398" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
-<circle cx="446" cy="66" r="5.5" class="ok"/>
-<circle cx="429" cy="82" r="5.5" class="ok"/>
-<circle cx="463" cy="82" r="5.5" class="ok"/>
+<circle cx="446" cy="66" r="5.5" class="acc"/>
+<circle cx="429" cy="82" r="5.5" class="acc"/>
+<circle cx="463" cy="82" r="5.5" class="acc"/>
 <text x="168" y="90" font-size="26" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">−</text>
 <text x="336" y="90" font-size="26" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">=</text>
-<text x="252" y="172" font-size="15" text-anchor="middle" class="mono ok" font-weight="600" xml:space="preserve" style="white-space:pre">cancel()   refund()   reprice()</text>
+<text x="252" y="172" font-size="15" text-anchor="middle" class="mono acc" font-weight="600" xml:space="preserve" style="white-space:pre">cancel()   refund()   reprice()</text>
 </svg>

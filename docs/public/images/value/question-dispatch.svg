@@ -1,28 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" role="img" aria-labelledby="t">
 <title id="t">One call goes through an interface to three implementations.</title>
 <style>
-  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
-  .quiet { fill: #E9EBEF; stroke: #14161A; stroke-width: 4; }
-  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
-  .open { fill: #FFE03D; stroke: #14161A; stroke-width: 4; }
-  .edge, .found, .pen { fill: none; stroke: #14161A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-  .found { stroke: #0B7A34; }
-  .pen { stroke: #D0142C; }
+  .node { fill: #FFFFFF; stroke: #1B1C1A; stroke-width: 4; }
+  .quiet { fill: #E4E4DF; stroke: #1B1C1A; stroke-width: 4; }
+  .answer { fill: #8FA7FF; stroke: #1B1C1A; stroke-width: 4; }
+  .edge { fill: none; stroke: #1B1C1A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .mark { fill: none; stroke: #3154C7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   @media (prefers-color-scheme: dark) {
-    .node { fill: #1B1E24; stroke: #F1F3F5; }
-    .quiet { fill: #3A3F49; stroke: #F1F3F5; }
-    .answer, .open { stroke: #F1F3F5; }
-    .edge { stroke: #F1F3F5; }
-    .found { stroke: #52F56C; }
-    .pen { stroke: #FF6B78; }
+    .node { fill: #1F201E; stroke: #ECECE8; }
+    .quiet { fill: #43453E; stroke: #ECECE8; }
+    .answer { fill: #3154C7; stroke: #ECECE8; }
+    .edge { stroke: #ECECE8; }
+    .mark { stroke: #8FA7FF; }
   }
 </style>
 <circle cx="50" cy="64" r="22" class="answer"/>
-<path d="M78 64Q128.0 60.0 178 64M162.7 54.6L178 64L162.7 73.4" class="edge"/>
-<path d="M192.5 42.5Q197.0 38.0 203.5 37.9Q210.0 37.7 216.5 37.9Q223.0 38.0 229.5 38.3Q236.0 38.6 242.5 38.7Q249.0 38.8 255.5 38.7Q262.0 38.5 268.5 38.2Q275.0 38.0 279.5 42.5Q284.0 47.0 284.0 55.5Q284.0 64.0 284.0 72.5Q284.0 81.0 279.5 85.5Q275.0 90.0 268.5 90.2Q262.0 90.4 255.5 90.3Q249.0 90.2 242.5 90.0Q236.0 89.7 229.5 89.5Q223.0 89.3 216.5 89.4Q210.0 89.5 203.5 89.8Q197.0 90.0 192.5 85.5Q188.0 81.0 187.6 72.5Q187.1 64.0 187.6 55.5Q188.0 47.0 192.5 42.5Z" class="node" stroke-dasharray="10 7"/>
-<path d="M290 54Q343.2 34.6 400 24M382.7 19.0L400 24L387.7 37.1" class="edge"/>
-<path d="M290 64Q345.0 59.6 400 64M384.7 54.6L400 64L384.7 73.4" class="edge"/>
-<path d="M290 74Q346.8 84.6 400 104M387.7 90.9L400 104L382.7 109.0" class="edge"/>
+<path d="M78 64L178 64M162.7 54.6L178 64L162.7 73.4" class="edge"/>
+<rect x="188" y="38" width="96" height="52" rx="9" class="node" stroke-dasharray="10 7"/>
+<path d="M290 54L400 24M382.7 19.0L400 24L387.7 37.1" class="edge"/>
+<path d="M290 64L400 64M384.7 54.6L400 64L384.7 73.4" class="edge"/>
+<path d="M290 74L400 104M387.7 90.9L400 104L382.7 109.0" class="edge"/>
 <circle cx="424" cy="20" r="17" class="node"/>
 <circle cx="424" cy="64" r="17" class="node"/>
 <circle cx="424" cy="108" r="17" class="node"/>
