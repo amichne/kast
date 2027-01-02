@@ -510,7 +510,7 @@ Add `--accepted-completeness=partial` to keep the confirmed uses of a use list t
 list has the completeness state `partial`, and the answer exits 10. The declaration listings, supers lists and
 removed declarations stay complete-only, because each of them must prove that a declaration or a use is absent.
 
-Require complete declarations, complete use lists, no untracked source and no changed submodule. The report names files with partial or rejected listings. A rejected listing keeps the reason
+Require complete declarations, complete use lists, no untracked source and no submodule that Git cannot compare. The report names files with partial or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:EXECUTION_REJECTED/DISCOVERY_SOURCE_SET_NOT_IN_MODEL:FILE`, or `unreported`
 when Kast gave none. A partial listing keeps its proven declarations. It counts changed lines outside any declaration
 and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
@@ -530,8 +530,10 @@ kast recipe collect --all --kind function --in services/orders --source-set main
 The report keeps the changed declarations as one result and prints its `Result:` reference. With `--json`, each
 changed declaration also has its own `ref`. The result leaves out overridden members, which the diff does not change,
 and removed declarations, which no query can select. When the listing of a changed file is not complete or a source
-file is untracked or the source of a submodule differs from the base, the report keeps no result and says why. Commit or `git add`
-the new files, then run it again. For a changed submodule, read its own diff: the report does not map it.
+file is untracked, the report keeps no result and says why. Commit or `git add` the new files, then run it again.
+The report maps the changes of each checked-out submodule too, from the commit that the base holds for it.
+`CHANGED_SUBMODULES` names a submodule that Git cannot compare: it is new or gone since the base, it is not checked
+out, or its clone lacks the base commit. Run `git submodule update --init --recursive`, or read its own diff.
 
 ### Details — Check removed declarations
 

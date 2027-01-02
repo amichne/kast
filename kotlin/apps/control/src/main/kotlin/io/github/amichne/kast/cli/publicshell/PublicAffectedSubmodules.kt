@@ -45,15 +45,45 @@ internal enum class SubmoduleIndex {
     UNREAD,
 }
 
+/** The source of one repository that differs from its base. */
+internal data class SourceChanges(val diff: AffectedDiff, val untracked: List<String>) {
+    operator fun plus(other: SourceChanges): SourceChanges =
+        SourceChanges(
+            AffectedDiff(
+                diff.ranges + other.diff.ranges,
+                diff.deleted + other.diff.deleted,
+                diff.edits + other.diff.edits,
+            ),
+            untracked + other.untracked,
+        )
+
+    /** These changes of the submodule at [path], with each file from the workspace root. */
+    fun within(path: SubmodulePath): SourceChanges =
+        SourceChanges(
+            AffectedDiff(
+                diff.ranges.map { it.copy(file = path.file(it.file)) },
+                diff.deleted.map(path::file),
+                diff.edits.map { it.copy(file = path.file(it.file)) },
+            ),
+            untracked.map(path::file),
+        )
+
+    companion object {
+        val NONE = SourceChanges(AffectedDiff(emptyList(), emptyList()), emptyList())
+    }
+}
+
 /**
- * The submodules below the workspace root. No other git run of this command reads inside one: the diff drops its entry,
+ * The submodules below the workspace root. No git run in the workspace root reads inside one: the diff drops its entry,
  * the untracked listing stops at its directory, and the text search leaves it out.
  */
 internal data class AffectedSubmodules(
     /** Each one that the index holds, also inside another one, so a use of a removed declaration can lie in it. */
     val held: List<HeldSubmodule>,
-    /** Each one whose source can differ from the base, or that only one of the two has. */
+    /** Each one whose source can differ from the base and is not in [source], or that only one of the two has. */
     val changed: List<SubmodulePath>,
+    /** What git read of the others. */
+    val source: SourceChanges = SourceChanges.NONE,
 )
 
 /** Asks git for the submodules of the index and for those whose source differs from [commit]. */
@@ -98,6 +128,7 @@ private class AffectedCheckout(
         return AffectedSubmodules(
             held = found.flatMap(AffectedSubmodules::held),
             changed = (found.flatMap(AffectedSubmodules::changed) + gone.map(locate)).sortedBy(SubmodulePath::value),
+            source = found.map(AffectedSubmodules::source).fold(SourceChanges.NONE, SourceChanges::plus),
         )
     }
 
@@ -114,13 +145,18 @@ private class AffectedCheckout(
             is Refinement.Refined -> {
                 // Without the submodule on both sides, no base exists: its source is new.
                 val both = moved?.takeIf { entry -> entry.modes.all { it == GITLINK } }
-                val entries = inside.changed(both?.base ?: submodule.commit)
-                val keeps = (moved == null || both != null) && inside.keepsSource(entries)
+                val base = both?.base ?: submodule.commit
+                val entries = inside.changed(base)
+                val own =
+                    if (moved == null || both != null) inside.source(base, entries)
+                    else Refinement.Rejected(SUBMODULE_UNREAD)
                 val inner = inside.submodules(staged.value, entries.orEmpty())
-                AffectedSubmodules(
-                    listOf(HeldSubmodule(path, SubmoduleIndex.READ)) + inner.held,
-                    listOf(path).filterNot { keeps } + inner.changed,
-                )
+                val held = listOf(HeldSubmodule(path, SubmoduleIndex.READ)) + inner.held
+                when (own) {
+                    is Refinement.Rejected -> AffectedSubmodules(held, listOf(path) + inner.changed, inner.source)
+                    is Refinement.Refined ->
+                        AffectedSubmodules(held, inner.changed, own.value.within(path) + inner.source)
+                }
             }
         }
     }
@@ -137,11 +173,27 @@ private class AffectedCheckout(
             is AffectedGitRun.Exited -> run.status == 1
         }
 
-    /** Whether only other files, such as resources, differ. The submodules below this one answer for themselves. */
-    private fun keepsSource(entries: Refinement<List<ChangedEntry>, AffectedRefusalReason>): Boolean =
-        entries is Refinement.Refined &&
-            entries.value.none { AffectedLanguage.of(it.path) != null } &&
-            git.run(options + untrackedArguments).proves(::nulSeparated) { it.isEmpty() }
+    /** The source that differs from [base], by its [entries]. The submodules below this one answer for themselves. */
+    private fun source(
+        base: String,
+        entries: Refinement<List<ChangedEntry>, AffectedRefusalReason>,
+    ): Refinement<SourceChanges, AffectedRefusalReason> {
+        val changed =
+            when (entries) {
+                is Refinement.Rejected -> return entries
+                is Refinement.Refined -> entries.value.any { AffectedLanguage.of(it.path) != null }
+            }
+        val untracked =
+            when (val read = git.run(options + untrackedArguments).read(SUBMODULE_UNREAD, ::nulSeparated)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        if (!changed) return Refinement.Refined(SourceChanges(SourceChanges.NONE.diff, untracked))
+        return when (val read = git.run(options + diffArguments(base)).read(SUBMODULE_UNREAD, ::parseAffectedDiff)) {
+            is Refinement.Rejected -> read
+            is Refinement.Refined -> Refinement.Refined(SourceChanges(read.value, untracked))
+        }
+    }
 }
 
 /** Without its changes, a repository has an unknown source, and its submodules are compared with its index. */
@@ -156,16 +208,6 @@ private fun stagedSubmodules(output: ByteArray): Refinement<List<StagedSubmodule
         is Refinement.Rejected -> read
         is Refinement.Refined ->
             Refinement.Refined(read.value.mapNotNull(SubmodulePath::staged).distinctBy(StagedSubmodule::path))
-    }
-
-/** Whether git answered and [proof] holds for the output that [parse] reads. */
-private fun <Value> AffectedGitRun.proves(
-    parse: (ByteArray) -> Refinement<Value, AffectedRefusalReason>,
-    proof: (Value) -> Boolean,
-): Boolean =
-    when (val read = read(SUBMODULE_UNREAD, parse)) {
-        is Refinement.Rejected -> false
-        is Refinement.Refined -> proof(read.value)
     }
 
 private val SUBMODULE_UNREAD = AffectedRefusalReason.SUBMODULES_UNREADABLE

@@ -54,7 +54,10 @@ internal data class AffectedDiff(
     val edits: List<AffectedEdit> = emptyList(),
 )
 
-/** The changes against one base commit: the diff, and the untracked source files and the submodules it cannot show. */
+/**
+ * The changes against one base commit: the diff and the untracked source files, also those in a submodule that git can
+ * compare, and the submodules.
+ */
 internal data class AffectedChanges(
     val diff: AffectedDiff,
     val untracked: List<String>,
@@ -90,7 +93,10 @@ internal fun affectedChanges(git: AffectedGit, base: String): Refinement<Affecte
         }
     return when (val read = affectedSubmodules(git, commit)) {
         is Refinement.Rejected -> read
-        is Refinement.Refined -> Refinement.Refined(AffectedChanges(diff, untracked, read.value))
+        is Refinement.Refined -> {
+            val source = SourceChanges(diff, untracked) + read.value.source
+            Refinement.Refined(AffectedChanges(source.diff, source.untracked, read.value))
+        }
     }
 }
 

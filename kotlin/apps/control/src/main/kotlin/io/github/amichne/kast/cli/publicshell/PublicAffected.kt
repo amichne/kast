@@ -62,7 +62,7 @@ internal sealed interface AffectedReason {
         override val text: String = "UNTRACKED_SOURCES"
     }
 
-    /** The diff holds no line of a changed submodule, so a changed declaration in it is not read. */
+    /** git cannot compare a submodule with its base, so a changed declaration in it is not read. */
     data object ChangedSubmodules : AffectedReason {
         override val text: String = "CHANGED_SUBMODULES"
     }
