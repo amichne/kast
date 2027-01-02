@@ -49,7 +49,7 @@ internal class UnreadSourceUses(
                                 sites(
                                     request,
                                     rows.evidence,
-                                    SharedFolderFacts(plan.subject, rows.names)::openNames,
+                                    SharedFolderFacts(plan.subject, rows.names, rows.rows)::openNames,
                                 )
                         }
         }
@@ -106,7 +106,11 @@ private sealed interface UnreadRows {
     data object None : UnreadRows
 
     /** [names] are those of the declarations that a row can name. */
-    data class Possible(val names: Set<String>, val evidence: UnreadSourceEvidence) : UnreadRows
+    data class Possible(
+        val names: Set<String>,
+        val evidence: UnreadSourceEvidence,
+        val rows: SubjectRows,
+    ) : UnreadRows
 
     companion object {
         fun of(plan: IntellijRelationPlan, observation: IntellijReadObservation): UnreadRows =
@@ -135,7 +139,7 @@ private sealed interface UnreadRows {
                         declaration.namesWithSubtypes(observation)
                     else declaration.usedNames()
                 }
-            return Possible(names, UnreadSourceEvidence.Names(names))
+            return Possible(names, UnreadSourceEvidence.Names(names), SubjectRows.Definitions)
         }
 
         private fun uses(
@@ -143,14 +147,17 @@ private sealed interface UnreadRows {
             observation: IntellijReadObservation,
         ): Possible {
             val names = plan.names(observation) { it.usedNames() }
+            val syntax = plan.kotlinSyntax()
             return Possible(
-                names,
-                UnreadSourceEvidence.NamesOrSyntax(
-                    names = names,
-                    methods = plan.names(observation) { it.methodNames() },
-                    kotlin = plan.kotlinCallSyntax(),
-                    propertyByName = plan.subject.isPropertyByName(),
-                ),
+                names = names,
+                rows = SubjectRows.Uses(syntax),
+                evidence =
+                    UnreadSourceEvidence.NamesOrSyntax(
+                        names = names,
+                        methods = plan.names(observation) { it.methodNames() },
+                        kotlin = syntax.inText(),
+                        propertyByName = plan.subject.isPropertyByName(),
+                    ),
             )
         }
     }
@@ -162,17 +169,18 @@ private fun IntellijRelationPlan.names(
     names: (PsiNamedElement) -> Set<String>,
 ): Set<String> = (listOf(subject) + SubjectCounterparts.of(this, observation).searched).flatMapTo(linkedSetOf(), names)
 
-private fun IntellijRelationPlan.References.kotlinCallSyntax(): KotlinCallSyntax {
-    val syntax =
-        (listOfNotNull(conventionSyntax) + ConventionSiteSyntax.unreported(subject)).filter {
-            it.fileType == KotlinFileType.INSTANCE
-        }
-    return when {
-        syntax.isEmpty() -> KotlinCallSyntax.None
-        syntax.any { it.spellings.isEmpty() } -> KotlinCallSyntax.Anywhere
-        else -> KotlinCallSyntax.Spelled(syntax.flatMapTo(linkedSetOf(), ConventionSiteSyntax::spellings))
+/** The syntax of Kotlin that can call the subject without its name. */
+private fun IntellijRelationPlan.References.kotlinSyntax(): List<ConventionSiteSyntax> =
+    (listOfNotNull(conventionSyntax) + ConventionSiteSyntax.unreported(subject)).filter {
+        it.fileType == KotlinFileType.INSTANCE
     }
-}
+
+private fun List<ConventionSiteSyntax>.inText(): KotlinCallSyntax =
+    when {
+        isEmpty() -> KotlinCallSyntax.None
+        any { it.spellings.isEmpty() } -> KotlinCallSyntax.Anywhere
+        else -> KotlinCallSyntax.Spelled(flatMapTo(linkedSetOf(), ConventionSiteSyntax::spellings))
+    }
 
 /** Another file can name neither a local declaration nor a member of a local class or an anonymous object. */
 private fun PsiNamedElement.isLocal(): Boolean = this is KtDeclaration && KtPsiUtil.isLocal(this)

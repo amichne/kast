@@ -6,7 +6,6 @@ import com.intellij.psi.PsiJavaCodeReferenceElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiPackage
-import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.PsiReference
 import com.intellij.psi.util.InheritanceUtil
 import com.intellij.psi.util.PsiTreeUtil
@@ -51,7 +50,9 @@ internal object SharedDeclarationNames {
                     else
                         inFile
                             .firstNotNullOfOrNull { part ->
-                                part.firstUse { readings.canDiffer(it) || readings.targetCanDiffer(it.target) }
+                                part.firstUse { used, use ->
+                                    readings.canDiffer(used, use) || readings.targetCanDiffer(used.target)
+                                }
                             }
                             ?.let { site ->
                                 UnreadSourceSite(file.toNioPath(), site.textRange.startOffset, site.textRange.endOffset)
@@ -59,10 +60,10 @@ internal object SharedDeclarationNames {
                 }
             }
 
-    private fun PsiElement.firstUse(matches: (UsedName) -> Boolean): PsiElement? {
+    private fun PsiElement.firstUse(matches: (UsedName, PsiReference) -> Boolean): PsiElement? {
         val file = NamedInFile.of(containingFile)
         return PsiTreeUtil.collectElements(this) { true }
-            .firstOrNull { element -> element.references.any { use -> use.used(file).any(matches) } }
+            .firstOrNull { element -> element.references.any { use -> use.used(file).any { matches(it, use) } } }
     }
 
     /**
@@ -79,12 +80,6 @@ internal object SharedDeclarationNames {
             else -> emptyList()
         }
     }
-
-    private fun PsiReference.targets(): List<PsiElement> =
-        when (this) {
-            is PsiPolyVariantReference -> multiResolve(false).mapNotNull { it.element }
-            else -> listOfNotNull(resolve())
-        }
 
     /**
      * The name in the text of the reference. An operator, a loop, an index and a call of a value have none, and the

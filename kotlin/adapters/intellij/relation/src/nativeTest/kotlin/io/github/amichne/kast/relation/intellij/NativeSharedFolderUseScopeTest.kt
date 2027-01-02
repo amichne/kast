@@ -26,7 +26,6 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.intellij.read.UnreadSources
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /** The modules `first` and `second` compile one folder, and each one has its own dependent. */
@@ -79,14 +78,19 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         val folder = fixture.callerFile.parent
         val missed = runReadAction {
             listOf("First", "Second", "AfterFirst").associateWith { name ->
-                SharedFolderFacts(declaration(folderOf(name), "in$name"), setOf("in$name"))
+                SharedFolderFacts(
+                        declaration(folderOf(name), "in$name"),
+                        setOf("in$name"),
+                        SubjectRows.Uses(emptyList()),
+                    )
                     .openNames(folder.toNioPath())
             }
         }
         assertEquals(1, listOf("First", "Second").count { missed.getValue(it) == setOf("in$it") })
         assertEquals(emptySet<String>(), missed.getValue("AfterFirst"))
         val declared = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target")).openNames(folder.toNioPath())
+            SharedFolderFacts(declaration(fixture.callerFile, "target"), setOf("target"), SubjectRows.Uses(emptyList()))
+                .openNames(folder.toNioPath())
         }
         assertEquals(emptySet<String>(), declared)
     }
@@ -98,7 +102,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
     fun testASharedFolderCanMissADeclarationThatOnlyItsReadingModuleOverloads() {
         val fixture = sharedFolderFixture()
         val missed = runReadAction {
-            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"))
+            SharedFolderFacts(declaration(fixture.callerFile, "choose"), setOf("choose"), SubjectRows.Uses(emptyList()))
                 .openNames(fixture.callerFile.parent.toNioPath())
         }
         assertEquals(setOf("choose"), missed)
@@ -123,7 +127,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "inferredCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Callees, "paidCall"))
         assertFalse(fixture.isComplete(RelationMeaning.Callees, "worthCall"))
-        assertFalse(fixture.isComplete(RelationMeaning.References, "worthOf"))
+        assertEquals(1, fixture.missed("worthOf"))
         assertTrue(fixture.isComplete(RelationMeaning.Callees, "onlyWorthCall"))
         assertTrue(fixture.isComplete(RelationMeaning.Supers, "Money"))
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "OtherSuper"))
@@ -136,6 +140,66 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertFalse(fixture.isComplete(RelationMeaning.Supers, "otherProperty"))
     }
 
+    /** `First` and `Second` each have their own `Value`, and only the one of `First` is a `Marker`. */
+    fun testAnOverloadCanDependOnTheTypeThatAnArgumentHasInEachModule() {
+        val fixture = sharedFolderFixture()
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "markedCall"))
+        assertEquals(1, fixture.missed("marked"))
+        assertTrue(fixture.isComplete(RelationMeaning.Callees, "plainMarkedCall"))
+        assertEquals(0, fixture.missed("plainMarked"))
+        assertEquals(1, fixture.missed("calledFromJava"))
+        assertEquals(0, fixture.missed("plainFromJava"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "extendedCall"))
+        assertEquals(1, fixture.missed("extended"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "builtCall"))
+        assertFalse(fixture.isComplete(RelationMeaning.Callees, "addedCall"))
+        assertEquals(1, fixture.missed("div"))
+    }
+
+    /**
+     * IntelliJ has no reference for the call of `equals` in `when`. `Weighed` is another class in each module, so the
+     * call is one of two functions. The third one is the same in each module.
+     */
+    fun testAWhenCanCallTheEqualsOfAnotherClassInEachModule() {
+        val fixture = sharedFolderFixture()
+        assertEquals(1, fixture.missed("equals"))
+        assertTrue(fixture.shared(RelationMeaning.References, "equals", 2) is RelationCompilation.Complete)
+    }
+
+    /** `Amount` is another type in each module, so `OwnChosen` overrides another declaration there. */
+    fun testAnOverrideCanBeOfAnotherDeclarationInEachModule() {
+        val fixture = sharedFolderFixture()
+        for (meaning in listOf(RelationMeaning.Overrides, RelationMeaning.Implementations)) {
+            assertEquals(2, fixture.missed("chosen", meaning))
+            assertEquals(0, fixture.missed("plainChosen", meaning))
+        }
+    }
+
+    /** `marked` is in the Kotlin file only. That file must not end the search for the name that the Java file has. */
+    fun testEachFileIsReadWhenADeclarationHasTwoNames() {
+        val fixture = sharedFolderFixture()
+        val open = runReadAction {
+            listOf(0, 1).map { place ->
+                SharedFolderFacts(
+                        declaration(fixture.callerFile, "calledFromJava", place),
+                        setOf("marked", "calledFromJava"),
+                        SubjectRows.Uses(emptyList()),
+                    )
+                    .openNames(fixture.callerFile.parent.toNioPath())
+            }
+        }
+        assertEquals(1, open.count { it.isNotEmpty() })
+    }
+
+    /**
+     * How many of the two declarations with [name] have a use that the read leaves open. The one call is a use of one
+     * of them in the module that IntelliJ reads the folder for, and can be a use of the other one in the other module.
+     */
+    private fun NativeReferenceFixture.missed(
+        name: String,
+        meaning: RelationMeaning = RelationMeaning.References,
+    ): Int = listOf(0, 1).count { shared(meaning, name, it) is RelationCompilation.Qualified }
+
     private fun NativeReferenceFixture.isComplete(meaning: RelationMeaning, name: String): Boolean =
         when (val read = shared(meaning, name)) {
             is RelationCompilation.Complete -> true
@@ -146,12 +210,15 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
     private fun folderOf(name: String): VirtualFile =
         checkNotNull(getOrCreateProjectBaseDir().findFileByRelativePath("${name.lowercase()}/$name.kt"))
 
-    private fun declaration(file: VirtualFile, name: String): PsiNamedElement =
-        PsiTreeUtil.collectElementsOfType(psiManager.findFile(file) as KtFile, KtNamedDeclaration::class.java).first {
-            it.name == name
-        }
+    private fun declaration(file: VirtualFile, name: String, place: Int = 0): PsiNamedElement =
+        PsiTreeUtil.collectElementsOfType(psiManager.findFile(file), KtNamedDeclaration::class.java)
+            .filter { it.name == name }[place]
 
-    private fun NativeReferenceFixture.shared(meaning: RelationMeaning, name: String): RelationCompilation =
+    private fun NativeReferenceFixture.shared(
+        meaning: RelationMeaning,
+        name: String,
+        place: Int = 0,
+    ): RelationCompilation =
         relation(
             meaning,
             RelationBudget(
@@ -161,7 +228,7 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
             ),
             IntellijRelationCompilerQuery(unread = UnreadSources(emptyList(), sourceRoots())),
         ) {
-            declaration(callerFile, name)
+            declaration(callerFile, name, place)
         }
 
     private fun NativeReferenceFixture.sourceRoots(): List<ModelOwnedSourceRoot> =
@@ -189,6 +256,9 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         ApplicationManager.getApplication().invokeAndWait {
             val second = createModule("second")
             folders[second] = folder("Second")
+            WriteCommandAction.writeCommandAction(project).run<RuntimeException> {
+                shared.createChildData(this, "JavaCaller.java").setBinaryContent(JAVA_CALLER.toByteArray())
+            }
             val first = folder("First")
             folders[createModule("afterFirst")] = folder("AfterFirst")
             folders[createModule("afterSecond")] = folder("AfterSecond")
@@ -291,10 +361,56 @@ private val SHARED =
     fun onlyWorthCall(): Int = onlyWorthOf(null)
     fun pick(value: Any): Int = 1
     fun unnamedPackageCall(): Int = pick("")
+    abstract class Chosen {
+        abstract fun chosen(value: String): Int
+        abstract fun chosen(value: Int): Int
+        abstract fun plainChosen(value: String): Int
+        abstract fun plainChosen(value: Int): Int
+    }
+    abstract class OwnChosen : Chosen() {
+        override fun chosen(value: Amount): Int = 1
+        override fun plainChosen(value: String): Int = 1
+    }
+    interface Marker { fun extended(): Int = 1 }
+    fun Any.extended(): Int = 2
+    fun extendedCall(value: twin.Value): Int = value.extended()
+    class Built(value: Any) { constructor(value: Marker) : this(1) }
+    fun builtCall(value: twin.Value): Built = Built(value)
+    class Summed
+    operator fun Summed.div(value: Any): Int = 1
+    operator fun Summed.div(value: Marker): Int = 2
+    fun addedCall(sum: Summed, value: twin.Value): Int = sum / value
+    enum class Counted(val start: Int) { ONE(1) }
+    fun counted(): Int { var count = Counted.ONE.start; count += 1; ++count; return count }
+    class Light { override fun equals(other: Any?): Boolean = true }
+    class Heavy { override fun equals(other: Any?): Boolean = false }
+    class Plain { override fun equals(other: Any?): Boolean = false }
+    fun weigh(value: Weighed, other: Any): Int = when (value) { other -> 1; else -> 2 }
+    fun weighPlain(value: Plain, other: Any): Int = when (value) { other -> 1; else -> 2 }
+    fun marked(value: Any): Int = 1
+    fun marked(value: Marker): Int = 2
+    fun markedCall(value: twin.Value): Int = marked(value)
+    fun calledFromJava(value: Any): Int = 1
+    fun calledFromJava(value: Marker): Int = 2
+    fun plainFromJava(value: Any): Int = 1
+    fun plainFromJava(value: Marker): Int = 2
+    fun plainMarkedCall(value: String): Int = plainMarked(value)
+    fun plainMarked(value: Any): Int = 1
+    fun plainMarked(value: Marker): Int = 2
     data class Coin(val worth: Int)
     fun copyCall(coin: Coin): Coin = coin.copy(worth = 2)
     fun builtInCall(value: Int): Int = value - 1
     class Money : Worth { operator fun plus(other: Money): Money = other }
+    """
+        .trimIndent()
+
+private val JAVA_CALLER =
+    """
+    package shared;
+    class JavaCaller {
+        int call(twin.Value value) { return CallerKt.calledFromJava(value); }
+        int plainCall(String value) { return CallerKt.plainFromJava(value); }
+    }
     """
         .trimIndent()
 
@@ -329,6 +445,7 @@ private fun ownOverload(name: String): String =
     fun paid(value: Money): Int = 2
     typealias Amount = ${if (name == "First") "String" else "Int"}
     typealias Named = twin.Above$name
+    typealias Weighed = ${if (name == "First") "Light" else "Heavy"}
     """
         .trimIndent()
 
@@ -338,6 +455,7 @@ private fun twin(name: String): String =
     package twin
     open class Above$name
     open class SameTwin
+    class Value${if (name == "First") " : shared.Marker" else ""}
     open class OtherTwin : Above$name()
     typealias SameAlias = OtherTwin
     open class Root { open fun sameOverride(): Int = 1; open fun otherOverride(): Int = 1; open val otherProperty: Int = 1 }

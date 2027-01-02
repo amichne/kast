@@ -11,6 +11,7 @@ import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiNamedElement
+import com.intellij.psi.PsiReference
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.PsiShortNamesCache
 import com.intellij.psi.util.PsiTreeUtil
@@ -26,6 +27,7 @@ import org.jetbrains.kotlin.psi.KtCallableDeclaration
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtUserType
@@ -63,22 +65,29 @@ internal class UsedName(written: String?, val target: PsiElement?, val file: Nam
     val owner: PsiNamedElement? = if (isMadeMember) source else source?.memberOwner()
 }
 
+/** Another module than the reader that compiles a file, and what it sees. */
+internal class OtherReader(val module: Module, val scope: GlobalSearchScope)
+
 /** What each module that compiles [file] sees. IntelliJ resolves the names in the file for [reader] only. */
 internal class SourceReadings(private val project: Project, file: VirtualFile) {
     private val readingModule: Module? = IntellijProjectSourceMembership.reader(project, file)
 
     val reader: GlobalSearchScope? = readingModule?.visible()
-    val others: List<GlobalSearchScope> =
-        IntellijProjectSourceMembership.owners(project, file).filter { it != readingModule }.map { it.visible() }
+    private val otherReaders: List<OtherReader> =
+        IntellijProjectSourceMembership.owners(project, file)
+            .filter { it != readingModule }
+            .map { OtherReader(it, it.visible()) }
+    val others: List<GlobalSearchScope> = otherReaders.map { it.scope }
+    private val copies = hashMapOf<KtFile, List<Pair<OtherReader, FileInModule>>>()
 
     /**
-     * Whether a name in the file can be another declaration for another module than [used], which it is for the reader:
-     * the other module does not have the declaration, or it adds one that can take its place, or another overload that
-     * both have accepts other types there.
+     * Whether [use] in the file can be another declaration for another module than [used], which it is for the reader:
+     * the other module does not have the declaration, or it adds one that can take its place, or it chooses another one
+     * of those that both have.
      */
-    fun canDiffer(used: UsedName): Boolean =
+    fun canDiffer(used: UsedName, use: PsiReference): Boolean =
         declarationCanDiffer(used) ||
-            used.names.any { name -> hasVaryingOverload(name, used.owner) { it.isInReachOf(used.file) } }
+            used.names.any { name -> hasChoice(name) { it.isInReachOf(used.file) } } && choosesAnother(use)
 
     private fun declarationCanDiffer(used: UsedName): Boolean = others.any { other ->
         when {
@@ -117,20 +126,60 @@ internal class SourceReadings(private val project: Project, file: VirtualFile) {
      * defaults, are equal.
      */
     fun hasOwnRival(views: Views, name: String, target: PsiElement?): Boolean =
-        views.hasRival(name, target?.memberOwner()) { true } || hasVaryingOverload(name, target?.memberOwner()) { true }
+        views.hasRival(name, target?.memberOwner()) { true }
+
+    /** Whether the reader sees several declarations with [name], so that the types at a use decide which one it is. */
+    fun hasChoice(name: String, isInReach: (PsiNamedElement) -> Boolean = { true }): Boolean =
+        reader?.let { declared(name, it) }.orEmpty().filter(isInReach).sumOf { it.choices() } > 1
 
     /**
-     * Whether there are several declarations to choose from, and one in a shared folder accepts other types for a
-     * module.
+     * Whether another module can have [subject], or a constructor of it, as a target of [use], and the reader has not.
      */
-    private fun hasVaryingOverload(
-        name: String,
-        owner: PsiNamedElement?,
-        isInReach: (PsiNamedElement) -> Boolean,
-    ): Boolean {
-        val overloads = reader?.let { declared(name, it) }.orEmpty().filter { isInReach(it) && it.rivals(owner) }
-        return overloads.size > 1 && overloads.any { it is KtCallableDeclaration && acceptsOtherTypes(it) }
+    fun missesUse(use: PsiReference, subject: PsiElement): Boolean {
+        fun Iterable<PsiElement>.haveSubject() = any { it == subject || it.constructed() == subject }
+        val file = use.element.containingFile
+        return !use.targets().haveSubject() &&
+            if (file is KtFile) file.copies().any { (_, copy) -> copy.targets(use).canBe { it.haveSubject() } }
+            else typesCanDiffer(use)
     }
+
+    /** Whether the compiler, or for Java a type at [use], shows that another module can have another target. */
+    private fun choosesAnother(use: PsiReference): Boolean {
+        val file = use.element.containingFile
+        return if (file is KtFile)
+            use.targets().let { own ->
+                file.copies().any { (reader, copy) -> copy.targets(use).canBe { !isSame(own, it, reader.scope) } }
+            }
+        else typesCanDiffer(use)
+    }
+
+    private fun TargetsInModule.canBe(test: (Set<PsiElement>) -> Boolean): Boolean =
+        when (this) {
+            is TargetsInModule.Read -> test(targets)
+            TargetsInModule.Unread -> true
+        }
+
+    private fun KtFile.copies(): List<Pair<OtherReader, FileInModule>> =
+        copies.getOrPut(this) { otherReaders.map { it to FileInModule(this, it.module) } }
+
+    /** Another version of a library declares its own one, which stands for the same declaration. */
+    private fun isSame(own: List<PsiElement>, there: Set<PsiElement>, scope: GlobalSearchScope): Boolean =
+        own.toSet() == there ||
+            own.size == there.size &&
+                own.all { target ->
+                    target in there || !scope.sees(target) && twins(target, scope).any { twin -> twin in there }
+                }
+
+    /** No compiler session reads a Java file for another module, so each type that decides has to be one there. */
+    private fun typesCanDiffer(use: PsiReference): Boolean =
+        when (val types = JavaCallTypes.of(use.element)) {
+            JavaCallTypes.Open -> true
+            is JavaCallTypes.Known -> types.classes.any { hierarchyCanDiffer(it, emptySet()) }
+        } || use.targets().mapNotNull { (it as? PsiNamedElement)?.name }.any(::hasVaryingOverload)
+
+    /** Whether one of the declarations with [name], in a shared folder, accepts other types for a module. */
+    fun hasVaryingOverload(name: String): Boolean =
+        reader?.let { declared(name, it) }.orEmpty().any { it is KtCallableDeclaration && acceptsOtherTypes(it) }
 
     /**
      * Whether a type that decides which calls [declaration] accepts can be another one for a module that compiles it.
@@ -227,6 +276,22 @@ private fun PsiNamedElement.rivals(owner: PsiNamedElement?): Boolean {
         else -> own.className() in owner.hierarchy() || owner.className() in own.hierarchy()
     }
 }
+
+/** The class of a constructor. */
+private fun PsiElement.constructed(): PsiElement? =
+    when (this) {
+        is KtConstructor<*> -> getContainingClassOrObject()
+        is PsiMethod -> containingClass.takeIf { isConstructor }
+        else -> null
+    }
+
+/** How many targets the name of this declaration has. A class has one for each constructor. */
+private fun PsiNamedElement.choices(): Int =
+    when (this) {
+        is KtClassOrObject -> maxOf(1, listOfNotNull(primaryConstructor).size + secondaryConstructors.size)
+        is PsiClass -> maxOf(1, constructors.size)
+        else -> 1
+    }
 
 /** The class of a member. A constructor and a nested class are used by the name of a class, as at the top level. */
 private fun PsiElement.memberOwner(): PsiNamedElement? =

@@ -53,6 +53,9 @@ internal sealed interface ConventionSiteSyntax {
 
     fun admits(element: PsiElement): Boolean
 
+    /** Whether a file with this [text] can hold an admitted element. */
+    fun isSpelledIn(text: CharSequence): Boolean = spellings.isEmpty() || spellings.any { text.contains(it) }
+
     /** An operator token that calls a function, as `a < b` calls `compareTo`. */
     data class Operation(val tokens: Map<IElementType, String>) : ConventionSiteSyntax {
         override val spellings: List<String>
@@ -300,7 +303,7 @@ internal sealed interface ConventionSiteSearch {
                     val psi = observation.call(IntellijReadCall.PSI_FIND_FILE) { manager.findFile(file) }
                     when {
                         psi == null -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
-                        !spells(psi.viewProvider.contents) -> true
+                        !syntax.isSpelledIn(psi.viewProvider.contents) -> true
                         else ->
                             psi.conventionSites(admission, syntax::admits).all { site ->
                                 admission.check()
@@ -335,9 +338,6 @@ internal sealed interface ConventionSiteSearch {
             sites
                 .filter { site -> site.containingFile.virtualFile?.let(files::contains) == true && admits(site) }
                 .all { references.process(it, collector, process) }
-
-        private fun spells(text: CharSequence): Boolean =
-            syntax.spellings.isEmpty() || syntax.spellings.any { text.contains(it) }
     }
 }
 
