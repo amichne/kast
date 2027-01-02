@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationBudget
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationDeadline
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationTiming
@@ -63,7 +64,13 @@ internal sealed interface WorkspacePreparationOutcome {
 
     data class Complete(val workspace: PreparedWorkspace) : WorkspacePreparationOutcome.Terminal
 
-    data class Rejected(val failure: WorkspacePreparationFailure) : WorkspacePreparationOutcome.Terminal
+    /** [waitingFor] is what the Host last waited for, when the time of this preparation ended first. */
+    data class Rejected(
+        val failure: WorkspacePreparationFailure,
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
+    ) : WorkspacePreparationOutcome.Terminal {
+        fun demandCause() = WorkspaceDemandCause.Preparation(failure, waitingFor)
+    }
 
     data class Blocked(
         val reason: IdeLifecycleFailure,
@@ -76,7 +83,13 @@ internal sealed interface WorkspacePreparationOutcome {
             result: IdeLifecycleResult.Blocked
         ) : this(result.reason, result.preparation, result.exchange, result.gradleJvm, result.gradleImport)
 
-        fun demandCause() = WorkspaceDemandCause.Lifecycle(reason, gradleJvm, gradleImport)
+        fun demandCause() =
+            WorkspaceDemandCause.Lifecycle(
+                reason = reason,
+                gradleJvm = gradleJvm,
+                gradleImport = gradleImport,
+                waitingFor = preparation?.waitingFor,
+            )
     }
 }
 
@@ -88,10 +101,14 @@ internal constructor(
         WorkspacePreparationDeadline.start(WorkspacePreparationBudget.limit, 0),
 ) {
     internal var lastStage = IdeLifecycleStage.OPENING
+    internal var lastWait: WorkspaceInspectionReadinessReason? = null
     internal val mutable =
         MutableStateFlow<WorkspacePreparationOutcome>(WorkspacePreparationOutcome.Pending(IdeLifecycleStage.OPENING))
     val state: StateFlow<WorkspacePreparationOutcome>
         get() = mutable
+
+    internal fun expired() =
+        WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED, lastWait)
 }
 
 internal fun canonicalPreparationUuid(raw: String): UUID? =

@@ -106,8 +106,9 @@ internal class IdeLifecycleReadiness(
         }
         return when (val action = preparation.observe(current)) {
             WorkspacePreparationAction.Ready -> settledReady()
-            WorkspacePreparationAction.Wait -> {
+            is WorkspacePreparationAction.Wait -> {
                 readySinceNanos = null
+                operation.waitFor(action.reason.document())
                 ReadinessStep.Wait
             }
             is WorkspacePreparationAction.ReloadModel -> {
@@ -175,6 +176,7 @@ internal class IdeLifecycleReadiness(
 
     /** A Ready observation finishes preparation only after Ready has held for [SETTLE_NANOS]. */
     private fun settledReady(): ReadinessStep {
+        operation.waitFor(null)
         val now = operation.nanoTime()
         val since = readySinceNanos ?: now.also { readySinceNanos = it }
         if (now - since < SETTLE_NANOS) return ReadinessStep.Wait

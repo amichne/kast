@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.protocol.contract.WorkspaceLifecycleRequest
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationDeadlineOwner
 import kotlin.time.Duration.Companion.seconds
@@ -81,6 +82,31 @@ class WorkspacePreparationDeadlineTest {
         assertEquals(1000, timing.limitMillis)
         assertEquals(0, timing.remainingMillis)
         assertEquals(WorkspacePreparationDeadlineOwner.PREPARATION_OWNER, timing.limitingOwner)
+        preparations.close()
+    }
+
+    @Test
+    fun `expiry of the owner tells what the Host last waited for`() = runTest {
+        val fixture = WorkspaceRecoveryNativeFixture()
+        val preparations =
+            WorkspacePreparations(
+                scope = this,
+                exchange = { fixture.pending(1).copy(waitingFor = WorkspaceInspectionReadinessReason.INDEXING) },
+                budget = 1.seconds,
+                newId = { fixture.id(1) },
+                nanoTime = { currentTime * 1_000_000 },
+            )
+        val entry = (preparations.prepare(fixture.root) as Refinement.Refined).value
+        advanceTimeBy(1001)
+        runCurrent()
+        val expired = entry.state.value as WorkspacePreparationOutcome.Rejected
+        assertEquals(
+            WorkspaceDemandCause.Preparation(
+                WorkspacePreparationFailure.DEADLINE_EXCEEDED,
+                WorkspaceInspectionReadinessReason.INDEXING,
+            ),
+            expired.demandCause(),
+        )
         preparations.close()
     }
 

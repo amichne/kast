@@ -33,7 +33,7 @@ class AutomaticReadinessTest {
             )
             .forEach { (reason, action) ->
                 assertEquals(
-                    WorkspacePreparationAction.Wait,
+                    WorkspacePreparationAction.Wait(reason),
                     preparation.observe(WorkspaceCapabilityReadiness.Pending(facts.identity, reason, action)),
                 )
             }

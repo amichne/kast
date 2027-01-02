@@ -32,12 +32,12 @@ internal class NativePreparationAwaiter(
             val observation =
                 when (val result = poll(request, host)) {
                     is Refinement.Refined -> result.value
-                    is Refinement.Rejected -> return WorkspacePreparationOutcome.Rejected(result.failure)
+                    is Refinement.Rejected -> return result.failure
                 }
             host = observation.progress?.host ?: host
             when (val continuation = continuation(observation)) {
                 NativeDeadlineContinuation.Terminal -> return completion(observation.response, host, project)
-                NativeDeadlineContinuation.Expired -> return deadlineExceeded()
+                NativeDeadlineContinuation.Expired -> return entry.expired()
                 is NativeDeadlineContinuation.Admitted -> {
                     when (val admitted = inspectContinuation(continuation.progress.host, project)) {
                         is Refinement.Refined -> project = admitted.value
@@ -56,11 +56,11 @@ internal class NativePreparationAwaiter(
     private suspend fun poll(
         request: WorkspacePreparationId,
         expectedHost: UUID?,
-    ): Refinement<NativePreparationObservation, WorkspacePreparationFailure> {
+    ): Refinement<NativePreparationObservation, WorkspacePreparationOutcome.Rejected> {
         val allowance =
             when (val remaining = entry.deadline.remaining(nanoTime())) {
                 is Refinement.Refined -> remaining.value
-                is Refinement.Rejected -> return Refinement.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED)
+                is Refinement.Rejected -> return Refinement.Rejected(entry.expired())
             }
         val requestId = request.value.toString()
         var response =
@@ -70,10 +70,14 @@ internal class NativePreparationAwaiter(
             progress =
                 when (val admitted = admitPreparationProgress(response, request, progress)) {
                     is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected -> return admitted
+                    is Refinement.Rejected ->
+                        return Refinement.Rejected(WorkspacePreparationOutcome.Rejected(admitted.failure))
                 }
             if (expectedHost != null && progress.host != expectedHost)
-                return Refinement.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
+                return Refinement.Rejected(
+                    WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
+                )
+            entry.lastWait = response.waitingFor
             publish(WorkspacePreparationOutcome.Pending(maxOf(entry.lastStage, progress.stage)))
             response = observeStatus(request, progress)
         }
@@ -148,6 +152,7 @@ internal class NativePreparationAwaiter(
                 timing.elapsedMillis < limit
         )
             return NativeDeadlineContinuation.Terminal
+        entry.lastWait = timing.waitingFor ?: entry.lastWait
         return when (entry.deadline.remaining(nanoTime())) {
             is Refinement.Refined -> NativeDeadlineContinuation.Admitted(progress, timing)
             is Refinement.Rejected -> NativeDeadlineContinuation.Expired
@@ -261,8 +266,6 @@ internal class NativePreparationAwaiter(
             is IdeLifecycleResult.Closed ->
                 WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.RESPONSE_REJECTED)
         }
-
-    private fun deadlineExceeded() = WorkspacePreparationOutcome.Rejected(WorkspacePreparationFailure.DEADLINE_EXCEEDED)
 }
 
 private data class NativePreparationObservation(

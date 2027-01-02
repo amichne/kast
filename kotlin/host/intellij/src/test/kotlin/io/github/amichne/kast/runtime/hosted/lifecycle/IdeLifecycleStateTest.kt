@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectOwnership
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshRule
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -95,6 +96,13 @@ class IdeLifecycleStateTest {
         assertEquals(
             IdeLifecycleResult.Pending("second", IdeLifecycleStage.IMPORTING, state.host.toString()),
             state.status(LifecycleRequest("second")),
+        )
+        state.waiting(LifecycleRequest("first"), WorkspaceInspectionReadinessReason.INDEXING)
+        assertEquals(
+            listOf(WorkspaceInspectionReadinessReason.INDEXING, WorkspaceInspectionReadinessReason.INDEXING),
+            listOf("first", "second").map {
+                (state.status(LifecycleRequest(it)) as IdeLifecycleResult.Pending).waitingFor
+            },
         )
         val target = project(IdeProjectOwnership.MANAGED)
         state.complete(LifecycleRequest("first"), IdeLifecycleResult.Opened(target))
