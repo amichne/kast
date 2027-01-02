@@ -125,6 +125,7 @@ if [[ $restore != failed ]]; then
   fi
 fi
 
-summary="tools=$tools restore=$restore gradle=$gradle index=$index stop=$stop agent=$agent"
-echo "cloud-session setup $summary seconds=$SECONDS"
-[[ $summary != *failed* ]]
+# A session works without the plugin and only waits longer for its first query, so agent=failed does not fail the setup.
+required="tools=$tools restore=$restore gradle=$gradle index=$index stop=$stop"
+echo "cloud-session setup $required agent=$agent seconds=$SECONDS"
+[[ $required != *failed* ]]

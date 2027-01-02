@@ -335,16 +335,17 @@ class CloudSessionSetupTest(unittest.TestCase):
                 self.assertFalse(self.link.exists())
 
     def test_a_later_failure_is_reported_and_the_host_still_stops(self) -> None:
-        for call, name in (
-            ("tools prepare", "gradle"),
-            ("kast workspace wait", "index"),
-            ("kast stop", "stop"),
-            ("kast agent", "agent"),
-            ("tools install", "tools"),
+        for call, name, code in (
+            ("tools prepare", "gradle", 1),
+            ("kast workspace wait", "index", 1),
+            ("kast stop", "stop", 1),
+            # A session works without the plugin.
+            ("kast agent", "agent", 0),
+            ("tools install", "tools", 1),
         ):
             with self.subTest(step=name):
                 result = self.run_setup(call)
-                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.returncode, code)
                 self.assertIn(f"{name}=failed", result.stdout)
                 self.assertEqual(result.stdout.count("=passed"), 4)
                 self.assertIn(f"kast stop --workspace {self.checkout}", self.calls.read_text())

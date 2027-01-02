@@ -173,7 +173,7 @@ esac""",
         for path, claude, kast, code, summary in (
             ("config/cloud-session/setup", False, calls, 0, "stop=passed agent=skipped"),
             ("config/cloud-session/setup", True, calls, 0, "stop=passed agent=passed"),
-            ("config/cloud-session/setup", True, f"{calls}; [[ $1 != agent ]]", 1, "stop=passed agent=failed"),
+            ("config/cloud-session/setup", True, f"{calls}; [[ $1 != agent ]]", 0, "stop=passed agent=failed"),
             (".agents/setup", True, calls, 0, "stop=passed agent=skipped"),
         ):
             with self.subTest(path=path, summary=summary):
