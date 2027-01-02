@@ -25,7 +25,6 @@
     <ID>MultilineLambdaItParameter:PassiveRuntimeObservation.kt:{ try { !Path.of(it).isAbsolute } catch (_: IllegalArgumentException) { true } }</ID>
     <ID>MultilineLambdaItParameter:UserStateInventoryBuilder.kt:UserStateInventoryBuilder${ it == java.nio.file.attribute.PosixFilePermission.GROUP_WRITE || it == java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE }</ID>
     <ID>MultilineLambdaItParameter:WorkspaceSeedModel.kt:{ written.add(placement.name) files.write(name, it) }</ID>
-    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots${ it.schemaVersion == WorkspaceSeedSnapshotRecord.SCHEMA_VERSION &amp;&amp; ContainerId.parse(it.donor) is Refinement.Refined }</ID>
     <ID>NamedArguments:ContainerGeneration.kt:ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe, seedClone)</ID>
     <ID>NamedArguments:ContainerManagement.kt:run( listOf(InstallationLayout.of(installation).payload.serviceExecutable.toString(), "disable"), container.home, containerEnvironment(container, environment), diagnostics, )</ID>
     <ID>NamedArguments:ContainerModel.kt:AdmittedWorkspace$ContainerRecord( id.text, name.text, workspace.toString(), gradleHome.toString(), dependencySharing = dependencySharing, )</ID>

@@ -84,7 +84,13 @@ internal class WorkspaceSeedSnapshotSlots(private val root: Path) {
 
         /** The slot of one Git repository under [base]: a digest of its common directory. */
         fun repositorySlot(base: String, repository: GitCommonDirectory): String =
-            base + REPOSITORY_SLOT + sha256Text(repository.path.toString()).take(REPOSITORY_DIGEST_CHARACTERS)
+            named(base, repository.path.toString())
+
+        /** The slot of one workspace outside Git under [base], after another index took the shared slot. */
+        fun donorSlot(base: String, donor: String): String = named(base, donor)
+
+        private fun named(base: String, owner: String): String =
+            base + REPOSITORY_SLOT + sha256Text(owner).take(REPOSITORY_DIGEST_CHARACTERS)
     }
 }
 

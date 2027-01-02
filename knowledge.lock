@@ -53,6 +53,12 @@
         "sha256": "3b7726e718b86133cf09c8d573b15f7ad086986035fe822501ea7b870bcfaf11"
       }
     },
+    "baseline-replace": {
+      "file control-go/internal/baseline/decide.go": {
+        "algorithm": "sha256",
+        "sha256": "115da4174e308099434d28d6ce22893ddc36106ed9f00c22343b7a9873c99db9"
+      }
+    },
     "baseline-workflow-inputs": {
       "lines .github/workflows/workspace-baseline.yml#L17-L45": {
         "algorithm": "repo-lines-v1",

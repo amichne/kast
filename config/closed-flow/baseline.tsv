@@ -375,7 +375,6 @@ kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/W
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedAffinity.kt	NESTED_IN_EXPRESSION	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt	ASSUMES_TYPE	5
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedModel.kt	DISCARDS_REASON	1
-kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt	ESCAPES_CLOSURE	2
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt	DROPS_OUTCOME	1
 kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt	DROPS_OUTCOME	2
 kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/KastConfigurationResolution.kt	ASSUMES_TYPE	1

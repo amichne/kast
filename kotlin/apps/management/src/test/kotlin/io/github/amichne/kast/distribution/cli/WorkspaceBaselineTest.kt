@@ -54,6 +54,19 @@ class WorkspaceBaselineTest {
     }
 
     @Test
+    fun `a Gradle home inside the workspace takes nothing, because a replacement removes the workspace`() {
+        val home = Path.of("$STORE/containers/${"1".repeat(64)}/state/home/.gradle")
+        val same = MANIFEST.copy(paths = BaselinePaths(STORE, home.toString()))
+        assertEquals(
+            MANIFEST.blobs.associate { it.kind to setOf(BaselineMismatch.GRADLE_HOME) },
+            rejected(
+                target(index = TARGET.copy(gradleHome = home), seeding = BaselineSeeding.WORKSPACE_EXISTS),
+                same,
+            ),
+        )
+    }
+
+    @Test
     fun `another IDE distribution or index format rejects only the index`() {
         val other = STORAGE.copy(distributionSha256 = "b".repeat(64))
         assertEquals(
@@ -105,6 +118,8 @@ class WorkspaceBaselineTest {
         Files.createDirectories(home.resolve("caches/modules-2"))
         val modules = Path.of("$STORE/shared/gradle/caches/modules-2")
         assertEquals(setOf(home.resolve("caches/modules-2")), GradleHomeLayout.occupied(home, baseline().gradle))
+        val released = setOf(BaselineComponentKind.GRADLE_MODULES)
+        assertEquals(emptySet<Path>(), GradleHomeLayout.occupied(home, baseline().gradle, released))
         assertEquals(
             mapOf(
                 BaselineComponentKind.GRADLE_MODULES to setOf(BaselineMismatch.TARGET_OCCUPIED),

@@ -587,6 +587,27 @@ func TestAReferenceWithoutItsOptionIsNotRepeated(t *testing.T) {
 }
 
 // `prepare` refuses a directory without a digest that a policy names, so `init` must not write such a policy.
+func TestReplaceIsAFlagThatNeedsABaseline(t *testing.T) {
+	for _, a := range []action{prepareAction, actions[1]} {
+		parsed, err := parse(a, []string{"--replace", "--json"})
+		if err != nil || !parsed.replace || !parsed.json {
+			t.Errorf("%s admits %+v, %v", a.name, parsed, err)
+		}
+		if _, err := parse(a, []string{"--replace=yes"}); err == nil {
+			t.Errorf("%s admits a value for --replace", a.name)
+		}
+	}
+	i := &invocation{environment: map[string]string{wire.VariableBaselineMode: "off"}}
+	var rejection *Rejection
+	if _, err := i.request(options{replace: true}); !errors.As(err, &rejection) || rejection.Failure != UsageRejected {
+		t.Errorf("a replacement without a baseline gives %v", err)
+	}
+	// Nothing in the environment starts a change.
+	if r, err := (&invocation{environment: map[string]string{}}).request(options{}); err != nil || r.replace {
+		t.Errorf("a plain request is %+v, %v", r, err)
+	}
+}
+
 func TestInitRefusesAReferenceThatThePolicyCannotUse(t *testing.T) {
 	f := newFixture(t)
 	plant(t, f.product.workspace.Root, map[string]string{"settings.gradle.kts": ""})

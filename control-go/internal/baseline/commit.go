@@ -31,7 +31,11 @@ const importAttempts = 20
 // a rejected index undoes the commit: it is imported first, and nothing else has changed by then.
 func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJournal, root string) (
 	receipt wire.BaselineReceipt, err error) {
+	if actionOf(journal) == wire.BaselineJournalActionReplace {
+		return i.change(ctx, s, journal, root, oldIndex)
+	}
 	receipt = journal.Receipt
+	receipt.Restored = slices.Clone(receipt.Restored)
 	lost := map[wire.BaselineComponentKind]bool{}
 	drop := func(candidate wire.BaselineCandidate, reason wire.BaselineMismatch, wanted, local string) {
 		lost[candidate.Blob.Kind] = true
@@ -72,7 +76,7 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 		if unmet(index.Candidate) {
 			continue
 		}
-		imported, err := i.importIndex(ctx, root, index)
+		imported, err := i.importIndex(ctx, root, index, freeSlot())
 		if err != nil {
 			return receipt, err
 		}
@@ -115,7 +119,8 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 	}
 	// A move can lose its target after the import. The saved index stays usable, but it is not a complete restore.
 	receipt.Restored = slices.DeleteFunc(receipt.Restored, func(restored wire.BaselineRestored) bool {
-		if len(lost) == 0 || restored.Blob.Kind != wire.BaselineComponentKindWorkspaceIndex {
+		// Without an entry in the journal, the index is the one of an earlier restore, and it stays.
+		if len(lost) == 0 || len(journal.Index) == 0 || restored.Blob.Kind != wire.BaselineComponentKindWorkspaceIndex {
 			return false
 		}
 		receipt.Donor = ""
@@ -131,7 +136,7 @@ func (i *invocation) commit(ctx context.Context, s store, journal wire.BaselineJ
 }
 
 // whole reports that the index is staged, and that each other component is staged or at its target. Someone can have
-// deleted them since.
+// deleted them since. At the target of a replacement, only a begun exchange proves that the component is the new one.
 func whole(journal wire.BaselineJournal) (bool, error) {
 	for _, index := range journal.Index {
 		if staged, err := exists(index.From); err != nil || !staged {
@@ -144,6 +149,9 @@ func whole(journal wire.BaselineJournal) (bool, error) {
 			return false, unwritable(err)
 		}
 		placed, err := exists(move.To)
+		if err == nil && placed && actionOf(journal) == wire.BaselineJournalActionReplace {
+			placed, err = exchangeOf(journal, move).began()
+		}
 		if err != nil {
 			return false, unwritable(err)
 		}
@@ -190,11 +198,21 @@ func (s store) settle(staging string) error {
 	return nil
 }
 
-func (i *invocation) importIndex(ctx context.Context, root string, index wire.BaselineMove) (imported wire.BaselineImport, err error) {
+// savedIndexPlace is where an import puts the index, as the operands of its request.
+type savedIndexPlace []string
+
+// freeSlot is the slot of the Gradle home that the checkout uses, while nothing is there.
+func freeSlot() savedIndexPlace { return savedIndexPlace{"keep"} }
+
+// replacedSlot is the slot of this Gradle home, in place of what it holds.
+func replacedSlot(gradleHome string) savedIndexPlace { return savedIndexPlace{"replace", gradleHome} }
+
+func (i *invocation) importIndex(ctx context.Context, root string, index wire.BaselineMove, place savedIndexPlace) (imported wire.BaselineImport, err error) {
 	for attempt := 1; ; attempt++ {
 		imported = wire.BaselineImport{}
-		if err := i.ask(ctx, &imported, "import", root, index.From,
-			strconv.FormatInt(index.Candidate.Blob.ExpandedBytes, 10)); err != nil {
+		arguments := append([]string{"import", root, index.From,
+			strconv.FormatInt(index.Candidate.Blob.ExpandedBytes, 10)}, place...)
+		if err := i.ask(ctx, &imported, arguments...); err != nil {
 			return imported, err
 		}
 		if imported.Outcome != wire.BaselineImportOutcomeBusy || attempt == importAttempts {
