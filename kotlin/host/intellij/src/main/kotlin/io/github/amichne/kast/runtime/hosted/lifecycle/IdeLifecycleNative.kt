@@ -304,6 +304,7 @@ internal class IdeLifecycleNative(
                     else ModelReload.Spent,
                 operation = operation,
                 recheckInputs = recheckInputs,
+                reportWait = { reason -> state.waiting(LifecycleRequest(operation.requestId), reason) },
             )
         return admitSourceModel(project, root, target, readiness)
     }

@@ -199,7 +199,14 @@ sealed interface IdeLifecycleResult : OperationResult {
 
     @Serializable
     @SerialName("pending")
-    data class Pending(val requestId: String, val stage: IdeLifecycleStage, val host: String) : IdeLifecycleResult
+    data class Pending(
+        val requestId: String,
+        val stage: IdeLifecycleStage,
+        val host: String,
+        /** What the operation waits for now. A client whose own time ends first has no later reply to read it from. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
+    ) : IdeLifecycleResult
 
     @Serializable @SerialName("opened") data class Opened(val target: IdeProjectTarget) : IdeLifecycleResult
 

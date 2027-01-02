@@ -277,6 +277,7 @@ class IdeLifecycleReadinessTest {
                 .value
         delay(700)
         var reloads = 0
+        val waits = mutableListOf<WorkspaceInspectionReadinessReason?>()
         val result =
             IdeLifecycleReadiness(
                     isDisposed = { false },
@@ -294,10 +295,12 @@ class IdeLifecycleReadinessTest {
                             error("Indexing must not trigger an import")
                         },
                     operation = operation,
+                    reportWait = { waits += it },
                 )
                 .await() as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
         assertEquals(WorkspaceInspectionReadinessReason.INDEXING, result.preparation?.waitingFor)
+        assertEquals(listOf(WorkspaceInspectionReadinessReason.INDEXING), waits)
         assertEquals(1000, testScheduler.currentTime)
         assertEquals(0, reloads)
     }

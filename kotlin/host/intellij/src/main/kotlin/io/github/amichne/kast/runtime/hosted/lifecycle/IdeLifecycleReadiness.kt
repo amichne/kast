@@ -44,6 +44,7 @@ internal class IdeLifecycleReadiness(
     private val modelReload: ModelReload,
     private val operation: NativeWorkspacePreparation,
     private var recheckInputs: ManagedInputRecheck? = null,
+    private val reportWait: (WorkspaceInspectionReadinessReason?) -> Unit = {},
 ) {
     private var demand: ModelInputDemand =
         when (modelReload) {
@@ -175,6 +176,7 @@ internal class IdeLifecycleReadiness(
     private fun record(reason: WorkspaceInspectionReadinessReason?) {
         if (reason == waitingFor) return
         waitingFor = reason
+        reportWait(reason)
         com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleReadiness::class.java)
             .info("kast_preparation_wait reason=${reason?.name ?: "NONE"}")
     }

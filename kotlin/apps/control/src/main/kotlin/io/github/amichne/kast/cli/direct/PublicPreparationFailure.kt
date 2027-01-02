@@ -99,7 +99,12 @@ internal sealed interface PublicRuntimeSettingsFailure {
 internal sealed interface PublicDemandCause {
     @Serializable
     @SerialName("PREPARATION")
-    data class Preparation(val failure: WorkspacePreparationFailure) : PublicDemandCause
+    data class Preparation(
+        val failure: WorkspacePreparationFailure,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("waiting_for")
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
+    ) : PublicDemandCause
 
     @Serializable
     @SerialName("LIFECYCLE")
@@ -196,7 +201,7 @@ private fun DaemonRuntimeSettingsFailure.publicFailure(): PublicRuntimeSettingsF
 
 private fun WorkspaceDemandCause.publicCause(): PublicDemandCause =
     when (this) {
-        is WorkspaceDemandCause.Preparation -> PublicDemandCause.Preparation(failure)
+        is WorkspaceDemandCause.Preparation -> PublicDemandCause.Preparation(failure, waitingFor)
         is WorkspaceDemandCause.Lifecycle ->
             PublicDemandCause.Lifecycle(
                 reason = reason,

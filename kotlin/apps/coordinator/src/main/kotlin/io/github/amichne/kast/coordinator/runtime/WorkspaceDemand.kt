@@ -75,7 +75,12 @@ internal sealed interface WorkspaceDemandFailure {
 sealed interface WorkspaceDemandCause {
     @Serializable
     @SerialName("preparation")
-    data class Preparation(val failure: WorkspacePreparationFailure) : WorkspaceDemandCause
+    data class Preparation(
+        val failure: WorkspacePreparationFailure,
+        /** What the Host last waited for when the time of the preparation ended. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
+    ) : WorkspaceDemandCause
 
     @Serializable
     @SerialName("lifecycle")
@@ -193,9 +198,7 @@ internal class PreparedWorkspaceDemand(
         return when (val outcome = entry.state.filterIsInstance<WorkspacePreparationOutcome.Terminal>().first()) {
             is WorkspacePreparationOutcome.Complete -> Refinement.Refined(Ready(entry, outcome.workspace))
             is WorkspacePreparationOutcome.Rejected ->
-                Refinement.Rejected(
-                    WorkspaceDemandFailure.Operation(entry.id, root, WorkspaceDemandCause.Preparation(outcome.failure))
-                )
+                Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
             is WorkspacePreparationOutcome.Blocked ->
                 Refinement.Rejected(WorkspaceDemandFailure.Operation(entry.id, root, outcome.demandCause()))
         }
