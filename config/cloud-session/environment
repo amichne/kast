@@ -116,6 +116,9 @@ if [[ $restore != failed ]]; then
     index=failed
   fi
   if "$kast" stop --workspace "$PWD" >/dev/null; then stop=passed; else stop=failed; fi
+  # Kast made its generated sources with a Gradle daemon on the Java of the tools, before it named the Java of its
+  # import. That daemon would keep its memory for three idle hours. This home is new, so no other build uses a daemon.
+  if [[ $restore == baseline && $tools == passed ]] && ! ./gradlew --stop >/dev/null; then stop=failed; fi
   # The session hook of the plugin starts the Host with each session. The first query then waits only for the rest.
   if [[ -n ${CLOUD_SESSION_AGENT:-} ]]; then
     if "$kast" agent install "$CLOUD_SESSION_AGENT"; then agent=passed; else agent=failed; fi
