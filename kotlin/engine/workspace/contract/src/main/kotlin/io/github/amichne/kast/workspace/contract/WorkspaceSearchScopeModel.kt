@@ -53,8 +53,6 @@ enum class WorkspaceSearchScopeModelFailure {
 
 @JvmInline value class WorkspaceRelativeGradleBuildRoot internal constructor(val value: String)
 
-@JvmInline value class GradleProjectPath internal constructor(val value: String)
-
 @JvmInline
 value class WorkspaceSourceSetName private constructor(val value: String) {
     companion object {
@@ -210,7 +208,7 @@ private constructor(
             val failures = linkedSetOf<WorkspaceSearchScopeModelFailure>()
             val workspacePath = Path.of(workspaceRoot.value)
             val moduleName = boundary.ideaModuleName.trim()
-            val projectPath = boundary.gradleProjectPath.trim()
+            val projectPath = GradleProjectPath.parse(boundary.gradleProjectPath.trim())
             val sourceSetName = WorkspaceSourceSetName.parse(boundary.sourceSetName)
 
             if (moduleName.isEmpty()) {
@@ -223,7 +221,7 @@ private constructor(
             } else if (!boundary.linkedBuildRoot.startsWith(workspacePath)) {
                 failures += WorkspaceSearchScopeModelFailure.LINKED_BUILD_ROOT_OUTSIDE_WORKSPACE
             }
-            if (!GRADLE_PROJECT_PATH.matches(projectPath)) {
+            if (projectPath is Refinement.Rejected) {
                 failures += WorkspaceSearchScopeModelFailure.INVALID_GRADLE_PROJECT_PATH
             }
             if (sourceSetName is Refinement.Rejected) {
@@ -240,9 +238,8 @@ private constructor(
             if (boundary.sourceKind == WorkspaceSourceRootKind.UNKNOWN) {
                 failures += WorkspaceSearchScopeModelFailure.UNKNOWN_SOURCE_ROOT_KIND
             }
-            if (failures.isNotEmpty()) {
+            if (failures.isNotEmpty() || projectPath !is Refinement.Refined || sourceSetName !is Refinement.Refined)
                 return Refinement.Rejected(failures)
-            }
 
             val relativeBuildRoot =
                 workspacePath.relativize(boundary.linkedBuildRoot).joinToString("/") { it.toString() }.ifEmpty { "." }
@@ -254,13 +251,9 @@ private constructor(
                     project =
                         GradleProjectIdentity(
                             buildRoot = WorkspaceRelativeGradleBuildRoot(relativeBuildRoot),
-                            projectPath = GradleProjectPath(projectPath),
+                            projectPath = projectPath.value,
                         ),
-                    sourceSet =
-                        when (sourceSetName) {
-                            is Refinement.Refined -> sourceSetName.value
-                            is Refinement.Rejected -> return Refinement.Rejected(failures)
-                        },
+                    sourceSet = sourceSetName.value,
                     sourceRoot = CanonicalSourceRoot(boundary.sourceRoot.toString()),
                     sourceKind = boundary.sourceKind,
                     provenance = boundary.provenance,
@@ -268,7 +261,5 @@ private constructor(
                 )
             )
         }
-
-        private val GRADLE_PROJECT_PATH = Regex(pattern = ":(?:[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*)?")
     }
 }
