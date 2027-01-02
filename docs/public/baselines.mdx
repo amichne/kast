@@ -351,7 +351,7 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `PUBLIC_NOT_ALLOWED` | Your repository is public. Add `public: true` below `with:` if everyone can read the baseline. |
 | `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings, or set `image` to a new name. |
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
-| `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |
+| `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. A workspace with `KAST_WORKSPACE_DEPENDENCY_SHARING=PRIVATE` can’t use a baseline. |
 | `IDE_DISTRIBUTION`, `INDEX_FORMAT` or `UNSUPPORTED_VERSION` | Install the Kast version that the workflow names. |
 | `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast ran here first, or this machine already has a baseline. [Clean it](#go-back-or-stop) if you need the new one. |
 | `UNPINNED` | Add `@sha256:DIGEST` to the reference. |

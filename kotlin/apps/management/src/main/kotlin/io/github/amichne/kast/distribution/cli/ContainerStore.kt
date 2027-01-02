@@ -21,7 +21,7 @@ internal class ContainerStore(
     private val seedClone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
     private val dependencyCacheSeed: Path? = null,
 ) {
-    val containers: Path = root.resolve("containers")
+    val containers: Path = workspacesOf(root)
     val runtimes: Path = root.resolve("runtimes")
     val sharedGradleHome: Path = root.resolve("shared/gradle")
 
@@ -345,6 +345,9 @@ private fun ContainerStore.parseCreation(
 }
 
 internal const val MAXIMUM_CONTAINER_ENTRIES = 1024
+
+/** The directory of a store that holds one directory for each workspace. */
+internal fun workspacesOf(storeRoot: Path): Path = storeRoot.resolve("containers")
 
 /**
  * A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection. A shared workspace may
