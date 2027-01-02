@@ -28,7 +28,7 @@ class WorkspaceIndexingTest {
                 queued = listOf("2 files: JDK x (java.base)"),
                 unknown = listOf("Synthetic library y"),
                 modelReuse = emptyList(),
-                uncompared = listOf(".git", ".gradle", ".idea", ".kotlin", "__pycache__", "build"),
+                uncompared = listOf(".git", ".gradle", ".idea", ".kotlin", "__pycache__", ".venv", "build"),
             ),
             readIndexing(resource("indexing"), checkout),
         )

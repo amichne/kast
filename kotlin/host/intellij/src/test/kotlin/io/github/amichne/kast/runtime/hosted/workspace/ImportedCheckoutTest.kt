@@ -207,6 +207,20 @@ class ImportedCheckoutTest {
         assertEquals(ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS, reuse(first.archived(), Clone("third")))
     }
 
+    /** A setup script makes the environment from the lock file, and a new clone has none. */
+    @Test
+    fun `a virtual environment of Python does not count, and its lock file does`() {
+        val installed = "gradle-root/config/.venv/lib/python3.12/site-packages/package/__init__.py"
+        val lock = "gradle-root/config/uv.lock"
+        val archived = Clone("first").apply { write(lock, "1") }.archived()
+        val same = Clone("second").apply { listOf(lock, installed).forEach { write(it, "1") } }
+        assertEquals(ManagedImportReuse.CURRENT, reuse(archived, same))
+        assertEquals(
+            ManagedImportReuse.ARCHIVED_CHECKOUT_DIFFERS,
+            reuse(archived, Clone("third").apply { write(lock, "2") }),
+        )
+    }
+
     /** A build of the producer that runs a Python script leaves the cache, and a new clone has none. */
     @Test
     fun `the cache of Python does not count, and its script does`() {

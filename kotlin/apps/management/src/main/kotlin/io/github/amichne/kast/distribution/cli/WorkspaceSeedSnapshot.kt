@@ -22,6 +22,7 @@ import kotlinx.serialization.Serializable
  */
 internal class WorkspaceSeedSnapshots(
     store: ContainerStore,
+    private val buildInputs: (Path) -> BuildInputDigest? = ::buildInputDigest,
     private val usableSpace: (Path) -> Long = { Files.getFileStore(it).usableSpace },
 ) {
     private val containers: Path = store.containers
@@ -44,10 +45,10 @@ internal class WorkspaceSeedSnapshots(
                         // Reading the model parses every module file, so only a decision that needs it reads it.
                         val source =
                             SnapshotDonor(
-                                donor.id.text,
-                                exit.value.hostLifetime,
-                                repository,
-                                buildInputDigest(donor.workspace),
+                                donor = donor.id.text,
+                                hostLifetime = exit.value.hostLifetime,
+                                repository = repository,
+                                buildInputs = { buildInputs(donor.workspace) },
                             ) {
                                 IndexProjectLayout(donor.workspace)
                                     .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
