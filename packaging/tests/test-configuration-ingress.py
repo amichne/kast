@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from configuration_ingress import Failure, source_files, violations
+from configuration_ingress import Failure, source_files, unread_findings, violations
 
 @dataclass(frozen=True)
 class EmptyCatalogue:
@@ -54,6 +54,32 @@ class ConfigurationIngressTest(unittest.TestCase):
             snapshot.write_bytes(generated.read_bytes())
             current = subprocess.run(command, capture_output=True, text=True, timeout=10)
             self.assertEqual(0, current.returncode, current.stdout + current.stderr)
+
+    def test_a_declaration_that_no_source_reads_is_rejected(self):
+        catalogue = 'kotlin/contract/src/main/kotlin/KastConfigurationCatalogue.kt'
+        declared = {
+            catalogue: 'BY_KEY("KAST_BY_KEY"), BY_SYMBOL(\n "KAST_BY_SYMBOL"), UNREAD("KAST_UNREAD"), TESTED("KAST_TESTED")',
+            'control-go/internal/wire/contracts.go': 'VariableBaseline = "KAST_BASELINE"',
+        }
+        readers = {
+            'install.sh': 'echo "${KAST_BY_KEY:-}" UNREAD',
+            'kotlin/app/src/main/kotlin/Reader.kt': 'resolved[ConfigurationParameter.BY_SYMBOL.key]',
+            'kotlin/app/src/main/kotlin/Limits.kt': 'limits[ReadLimitParameter.DIAGNOSTIC_COUNT]',
+            'control-go/internal/baseline/command.go': 'environment[wire.VariableBaseline]',
+            'packaging/tests/fixture.py': 'environ["KAST_TESTED"], environ["KAST_UNREAD"]',
+        }
+        def parameter(key, authority='owning boundary', mutability='USER_SETTING'):
+            return dict(key=key, defaultAuthority=authority, mutability=mutability)
+        parameters = [parameter('KAST_BY_KEY'), parameter('KAST_BY_SYMBOL'), parameter('KAST_BASELINE'),
+                      parameter('KAST_READ_DIAGNOSTIC_COUNT', 'ReadLimitParameter.DIAGNOSTIC_COUNT'),
+                      parameter('KAST_TESTED', mutability='TEST_ONLY'), parameter('KAST_UNREAD')]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, source in (declared | readers).items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(source)
+            self.assertEqual([('UNREAD_DECLARATION', 'KAST_UNREAD')],
+                             [(finding['condition'], finding['identity']) for finding in unread_findings(root, parameters)])
 
     def test_undeclared_kast_input_is_rejected_at_named_ingress(self):
         result = violations('cli/Ingress.kt', 'System.getenv("KAST_UNDECLARED")', {'KAST_INDEXER_MAX_HEAP'}, {'cli/Ingress.kt'})

@@ -101,7 +101,7 @@ class KastConfigurationResolutionTest {
                 ) to ConfigurationFailure.DUPLICATE_ASSIGNMENT,
                 ConfigurationSources(savedWorkspace = listOf("KAST_INSTALL_ROOT" to "/fixture")) to
                     ConfigurationFailure.UNSUPPORTED_SOURCE,
-                ConfigurationSources(environment = mapOf("KAST_INSTALL_PROCESS_KILL_COMMAND" to "/fixture/kill")) to
+                ConfigurationSources(environment = mapOf("KAST_ACCEPTANCE_JAVA_EXECUTABLE" to "/fixture/java")) to
                     ConfigurationFailure.TEST_ONLY_INPUT,
             )
         for ((sources, expected) in cases) {
