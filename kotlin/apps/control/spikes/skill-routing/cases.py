@@ -159,7 +159,7 @@ TASKS = (
     ),
     (
         "cb-metadata", "callbacks",
-        "In interop/kotlin-metadata, ClassInspectorUtil has an inline function that takes the lambda `body:"
+        "In interop/kotlin-metadata, ClassInspectorUtil has a function that takes the lambda `body:"
         " MutableCollection<AnnotationSpec>.() -> Unit`. Which lines in the main sources of that module pass a lambda"
         " to it?",
         USES, calls("metadata/classinspectors/ClassInspectorUtil", "createAnnotations"),

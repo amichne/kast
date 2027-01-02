@@ -35,6 +35,8 @@ Issue 1935. Keep one skill. The findings are from 265 read-only Claude Sonnet se
 | `one-trimmed` | 18 | 18 | 0.166 | 68 |
 | `split-named` | 18 | 18 | 0.164 | 94 |
 
+**Limit of the `Exact` column:** the grader of these runs skipped each overload with the name of the changed function. In 6 of the 16 sampled migrations, two such overloads call that function, so a call left there was not counted. `edits.py` now counts it. The runs were not graded again.
+
 The first grading called one `split-named` list wrong. It names a line of `test-processor`, which the question does not exclude, so the key now permits that line. No KotlinPoet control ran Kast.
 
 ## Replay

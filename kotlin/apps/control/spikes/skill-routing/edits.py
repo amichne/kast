@@ -36,17 +36,18 @@ CALL = re.compile(r"^\s+\d+: invoke\w+\s+#\d+(?:,\s+\d+)?\s+// (?:Interface)?Met
 Method = tuple[str, str, str]
 
 
-def methods(project: Path) -> dict[tuple[str, str], str]:
-    """The code of each method of the module, by class and declaration, without constant numbers."""
+def methods(project: Path) -> dict[Method, str]:
+    """The code of each method of the module, by class, declaration and descriptor."""
     files = [str(path) for root in CLASSES for path in sorted((project / root).rglob("*.class"))]
-    found: dict[tuple[str, str], str] = {}
-    text = subprocess.run(["javap", "-p", "-c", *files], capture_output=True, text=True, check=True).stdout
+    found: dict[Method, str] = {}
+    text = subprocess.run(["javap", "-p", "-c", "-s", *files], capture_output=True, text=True, check=True).stdout
     for unit in re.split(r"(?=^Compiled from )", text, flags=re.M)[1:]:
         owner = re.search(r"(?:class|interface) ([\w.$]+)", unit)[1].replace(".", "/")
         for part in unit.split("\n\n"):
             head, code, body = part.partition("    Code:\n")
             if code:
-                found[owner, head.strip().splitlines()[-1].strip()] = body
+                declaration, descriptor = (line.strip() for line in head.strip().splitlines()[-2:])
+                found[owner, declaration, descriptor.removeprefix("descriptor: ")] = body
     return found
 
 
@@ -67,7 +68,7 @@ def tasks(base: Path) -> dict[str, Method]:
     """
     calls: Counter[Method] = Counter()
     names: Counter[str] = Counter()
-    for (owner, _), body in methods(base).items():
+    for (owner, _, _), body in methods(base).items():
         for target in targets(owner, body):
             names[target[1]] += 1
             calls[target] += 1
@@ -123,8 +124,10 @@ def grade(task: Method, before: dict, project: Path) -> dict:
     declares = re.compile(rf"\b({name}|{new})(\$default)?\(")
     missed = wrong = other = 0
     for key in before.keys() | after.keys():
-        # A companion function with @JvmStatic also has a bridge in the outer class.
-        if key[0] in (owner, owner.removesuffix("$Companion")) and declares.search(key[1]):
+        # The selected function and its bridges: @JvmStatic makes one in the outer class, and a supertype one with
+        # another return type. Another overload can call the selected one, so its body stays in the grade.
+        own = key[0] in (owner, owner.removesuffix("$Companion")) and declares.search(key[1])
+        if own and key[2].partition(")")[0] == descriptor.partition(")")[0]:
             continue
         old_calls, new_calls = (targets(key[0], side.get(key, "")) for side in (before, after))
         if len(old_calls) != len(new_calls):
