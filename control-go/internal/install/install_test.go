@@ -610,9 +610,31 @@ func TestSelectorsChooseExactlyOneBuild(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.requireFailure(CommitAmbiguous, f.run("--dry-run", "--commit", revision[:12]))
+	f.faults[buildURL+strings.Repeat("e", 40)+".json"] = []fault{{status: 404}}
 	f.requireFailure(BuildNotFound, f.run("--dry-run", "--commit", strings.Repeat("e", 40)))
 	f.pages[catalogURL] = f.encode(map[string]any{"schemaVersion": 2, "builds": []any{}})
 	f.requireFailure(BuildNotFound, f.run("--dry-run"))
+}
+
+func TestABuildThatLeftTheCatalogIsSelectedByItsFullRevision(t *testing.T) {
+	f := newFixture(t)
+	old := f.entry(revision, tag, digest(f.pages[releases+"/"+tag+"/build-record.json"]))
+	newer := f.entry(strings.Repeat("b", 40), "developer-v0.0.999", strings.Repeat("c", 64))
+	document := func(builds ...any) []byte {
+		return f.encode(map[string]any{"schemaVersion": 2, "builds": builds})
+	}
+	f.pages[catalogURL] = document(newer)
+	f.faults[buildURL+revision+".json"] = []fault{{status: 404}}
+	f.requireFailure(BuildNotFound, f.run("--dry-run", "--commit", revision))
+	f.pages[buildURL+revision+".json"] = document(old)
+	if err := f.run("--dry-run", "--commit", revision); err != nil {
+		t.Fatal(err)
+	}
+	f.requireFailure(BuildNotFound, f.run("--dry-run", "--commit", revision[:12]))
+	f.pages[buildURL+revision+".json"] = document(newer)
+	f.requireFailure(RecordInvalid, f.run("--dry-run", "--commit", revision))
+	f.pages[buildURL+revision+".json"] = document(f.entry(revision, tag, strings.Repeat("d", 64)))
+	f.requireFailure(RecordInvalid, f.run("--dry-run", "--commit", revision))
 }
 
 func TestStableAndVersionFollowTheReleaseMapping(t *testing.T) {

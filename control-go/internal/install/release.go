@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -16,6 +17,9 @@ import (
 const (
 	repository = "amichne/kast"
 	catalogURL = "https://raw.githubusercontent.com/" + repository + "/developer-latest/builds.json"
+	// buildURL holds one file for each published build, with the same form and author as the catalog. The catalog lists
+	// only the newest builds; these files stay.
+	buildURL = "https://raw.githubusercontent.com/" + repository + "/developer-latest/builds/"
 	// GitHub's API limits unauthenticated reads per address, so this is the latest stable release's own mapping.
 	stableURL    = "https://github.com/" + repository + "/releases/latest/download/release-mapping.json"
 	releases     = "https://github.com/" + repository + "/releases/download"
@@ -284,38 +288,65 @@ func (i *Install) mapped(ctx context.Context, version string) (reference, error)
 
 // catalogued selects the newest preview build, or the one build whose main revision has the prefix.
 func (i *Install) catalogued(ctx context.Context, prefix string) (reference, error) {
-	raw, err := i.read(ctx, catalogURL)
+	listed, err := i.builds(ctx, catalogURL)
 	if err != nil {
 		return reference{}, err
 	}
-	var document catalogDocument
-	if strict(raw, &document) != nil || document.SchemaVersion != 2 || document.Builds == nil ||
-		len(document.Builds) > maximumBuilds {
-		return reference{}, reject(RecordInvalid, "the preview catalog is invalid")
-	}
-	seen := map[string]bool{}
-	var matches []reference
-	for _, build := range document.Builds {
-		number, tagged := strings.CutPrefix(build.ReleaseTag, "developer-v")
-		if !tagged || !buildForm.MatchString(number) || !revisionForm.MatchString(build.MainRevision) ||
-			!digestForm.MatchString(build.RecordSHA256) || seen[build.MainRevision] {
-			return reference{}, reject(RecordInvalid, "the preview catalog is invalid")
-		}
-		seen[build.MainRevision] = true
-		if strings.HasPrefix(build.MainRevision, prefix) {
-			matches = append(matches, reference{tag: build.ReleaseTag, public: number, revision: build.MainRevision,
-				sha: build.RecordSHA256, channel: preview})
-		}
-	}
+	matches := slices.DeleteFunc(listed, func(build reference) bool { return !strings.HasPrefix(build.revision, prefix) })
 	switch {
 	case len(matches) == 0 && prefix == "":
 		return reference{}, reject(BuildNotFound, "the preview catalog is empty")
+	case len(matches) == 0 && revisionForm.MatchString(prefix):
+		return i.recorded(ctx, prefix)
 	case len(matches) == 0:
-		return reference{}, reject(BuildNotFound, "no published build has revision %s", prefix)
+		return reference{}, reject(BuildNotFound,
+			"none of the newest builds has a revision that starts with %s; an older build needs the full revision", prefix)
 	case len(matches) > 1 && prefix != "":
 		return reference{}, reject(CommitAmbiguous, "%d published builds start with %s", len(matches), prefix)
 	}
 	return matches[0], nil
+}
+
+// recorded selects a build that the catalog no longer lists. Its own file must name exactly this revision.
+func (i *Install) recorded(ctx context.Context, revision string) (reference, error) {
+	builds, err := i.builds(ctx, buildURL+revision+".json")
+	var failed *Rejection
+	if errors.As(err, &failed) && failed.Failure == BuildNotFound {
+		return reference{}, reject(BuildNotFound, "no published build has revision %s", revision)
+	}
+	if err != nil {
+		return reference{}, err
+	}
+	if len(builds) != 1 || builds[0].revision != revision {
+		return reference{}, reject(RecordInvalid, "the record of build %s names another build", revision)
+	}
+	return builds[0], nil
+}
+
+// builds reads one catalog document of the preview channel.
+func (i *Install) builds(ctx context.Context, url string) ([]reference, error) {
+	raw, err := i.read(ctx, url)
+	if err != nil {
+		return nil, err
+	}
+	var document catalogDocument
+	if strict(raw, &document) != nil || document.SchemaVersion != 2 || document.Builds == nil ||
+		len(document.Builds) > maximumBuilds {
+		return nil, reject(RecordInvalid, "the preview catalog is invalid")
+	}
+	seen := map[string]bool{}
+	var listed []reference
+	for _, build := range document.Builds {
+		number, tagged := strings.CutPrefix(build.ReleaseTag, "developer-v")
+		if !tagged || !buildForm.MatchString(number) || !revisionForm.MatchString(build.MainRevision) ||
+			!digestForm.MatchString(build.RecordSHA256) || seen[build.MainRevision] {
+			return nil, reject(RecordInvalid, "the preview catalog is invalid")
+		}
+		seen[build.MainRevision] = true
+		listed = append(listed, reference{tag: build.ReleaseTag, public: number, revision: build.MainRevision,
+			sha: build.RecordSHA256, channel: preview})
+	}
+	return listed, nil
 }
 
 // admit decodes a record whose digest already matched, and checks every fact a download relies on.

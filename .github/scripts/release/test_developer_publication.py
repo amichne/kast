@@ -237,7 +237,9 @@ def asset_listing(*assets: RemoteAsset) -> tuple[Step, ...]:
     )
 
 
-def catalog_reads(document: catalog.Catalog, pointer: str) -> tuple[Step, ...]:
+def catalog_reads(
+    document: catalog.Catalog, pointer: str, saved: str | None = None
+) -> tuple[Step, ...]:
     head = "c" * 40
     return (
         Step("GET", "git/ref/heads/developer-latest", response(Ref(Sha(head)))),
@@ -251,6 +253,13 @@ def catalog_reads(document: catalog.Catalog, pointer: str) -> tuple[Step, ...]:
             "GET",
             f"contents/latest.txt?ref={head}",
             response(Contents(base64.b64encode(pointer.encode()).decode())),
+        ),
+        Step(
+            "GET",
+            f"contents/builds/{'a' * 40}.json?ref={head}",
+            publisher.ProcessResult(1, b"HTTP/2.0 404\n\n{}")
+            if saved is None
+            else response(Contents(base64.b64encode(saved.encode()).decode())),
         ),
     )
 
@@ -1143,7 +1152,7 @@ class CandidateFixture(unittest.TestCase):
         document = catalog.Catalog(2, (prepared.build,))
         pointer = catalog.latest_pointer(document)
         admitted = (
-            *catalog_reads(document, pointer),
+            *catalog_reads(document, pointer, catalog.selectable(prepared.build)),
             main_at(BUILD),
             compared(BUILD, BUILD, "identical"),
         )
@@ -1235,6 +1244,7 @@ class CandidateFixture(unittest.TestCase):
                     "latest.txt",
                     catalog.latest_pointer(catalog.Catalog(2, (prepared.build, kept))),
                 ),
+                publisher.build_file(prepared.build),
             ),
         )
         self.assertEqual(json.loads(json.dumps(asdict(tree))), script.requests[-3][1])
@@ -1316,6 +1326,12 @@ class RemoteCatalogTest(unittest.TestCase):
                         "mode": "100644",
                         "type": "blob",
                     },
+                    {
+                        "path": f"builds/{value.mainRevision}.json",
+                        "content": catalog.encode(catalog.Catalog(2, (value,))),
+                        "mode": "100644",
+                        "type": "blob",
+                    },
                 ],
             },
             script.requests[0][1],
@@ -1339,10 +1355,16 @@ class RemoteCatalogTest(unittest.TestCase):
                 "contents/latest.txt?ref=" + "a" * 40,
                 response(Contents(base64.b64encode(pointer.encode()).decode())),
             ),
+            Step(
+                "GET",
+                f"contents/builds/{entry(3).mainRevision}.json?ref=" + "a" * 40,
+                response(Contents(base64.b64encode(b"saved\n").decode())),
+            ),
         )
         remote = publisher.RemotePublisher(REPOSITORY, entry(3), script.run)
         self.assertEqual(
-            catalog.Snapshot("a" * 40, "b" * 40, document, False, pointer), remote.snapshot()
+            catalog.Snapshot("a" * 40, "b" * 40, document, False, pointer, "saved\n"),
+            remote.snapshot(),
         )
         script.consumed()
 
