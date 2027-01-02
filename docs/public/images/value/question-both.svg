@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="168" viewBox="-24 -20 528 168" role="img" aria-labelledby="t">
+<title id="t">Two sets overlap. The answer is the overlap.</title>
+<style>
+  .paper { fill: #FEFEFC; stroke: #14161A; stroke-width: 3; }
+  .node { fill: #FFFFFF; stroke: #14161A; stroke-width: 4; }
+  .answer { fill: #52F56C; stroke: #14161A; stroke-width: 4; }
+</style>
+<rect class="paper" x="-22" y="-18" width="524" height="164" rx="10"/>
+<circle cx="200" cy="64" r="58" class="node"/>
+<circle cx="280" cy="64" r="58" class="node"/>
+<path d="M240 22A58 58 0 0 1 240 106A58 58 0 0 1 240 22Z" class="answer"/>
+</svg>
