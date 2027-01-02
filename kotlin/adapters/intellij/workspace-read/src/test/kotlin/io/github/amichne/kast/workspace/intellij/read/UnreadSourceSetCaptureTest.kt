@@ -62,7 +62,7 @@ class UnreadSourceSetCaptureTest {
                 release.toString() to WorkspaceSourceRootKind.PRODUCTION,
                 testRelease.toString() to WorkspaceSourceRootKind.TEST,
             ),
-            scope.unreadRoots.map { it.sourceRoot.value to it.sourceKind },
+            scope.unreadDirectories().roots.map { it.sourceRoot.value to it.sourceKind },
         )
     }
 
