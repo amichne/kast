@@ -92,6 +92,27 @@ class WorkspaceSeedSnapshotTest {
     }
 
     @Test
+    fun `a Host start lists the checkout only when its last stop is not saved yet`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val listed = mutableListOf<Path>()
+        val digest = BuildInputDigest("digest")
+        val snapshots =
+            WorkspaceSeedSnapshots(
+                store,
+                buildInputs = { checkout ->
+                    listed.add(checkout)
+                    digest
+                },
+            )
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyIndex))
+        assertEquals(listOf(donor.workspace), listed)
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, ::copyIndex))
+        assertEquals(listOf(donor.workspace), listed)
+    }
+
+    @Test
     fun `a refused clone saves a private index copy for a worktree while the donor runs`(@TempDir temporary: Path) {
         val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
         val runtime = containerRuntimeFixture(store)
@@ -456,10 +477,10 @@ class WorkspaceSeedSnapshotRefreshTest {
     }
 
     @Test
-    fun `a decision that keeps the snapshot never reads the donor model`() {
+    fun `a decision that keeps the snapshot never reads the donor model or its checkout`() {
         val project = IndexProject("/checkout", "model")
         val first = LibraryRoots("first")
-        val unread = { error("the donor model was read") }
+        val unread = { error("the donor was read") }
         val kept =
             listOf(
                 WorkspaceSeedSnapshotRecord("a", "1", libraries = first),
@@ -468,7 +489,10 @@ class WorkspaceSeedSnapshotRefreshTest {
             )
         for (saved in kept) assertEquals(
             SnapshotCapture.KEEP,
-            snapshotCapture(saved, SnapshotDonor("a", "1", libraries = unread)),
+            snapshotCapture(
+                saved,
+                SnapshotDonor(donor = "a", hostLifetime = "1", buildInputs = unread, libraries = unread),
+            ),
         )
     }
 

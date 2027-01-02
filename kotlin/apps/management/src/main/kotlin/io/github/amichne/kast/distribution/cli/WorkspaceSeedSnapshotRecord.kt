@@ -41,13 +41,14 @@ internal data class WorkspaceSeedSnapshotRecord(
 
 /**
  * A stopped donor offered to the snapshot. [libraries] reads the donor's saved Gradle model at most once, and only when
- * the capture decision or the published record needs it.
+ * the capture decision or the published record needs it. [buildInputs] lists each directory of the donor's checkout, so
+ * only a published record reads it: a Host start waits for a capture that keeps the saved snapshot.
  */
 internal class SnapshotDonor(
     val donor: String,
     val hostLifetime: String,
     private val repository: GitCommonDirectory? = null,
-    private val buildInputs: BuildInputDigest? = null,
+    private val buildInputs: () -> BuildInputDigest? = { null },
     libraries: () -> LibraryRoots?,
 ) {
     val libraries: LibraryRoots? by lazy(LazyThreadSafetyMode.NONE, libraries)
@@ -58,7 +59,7 @@ internal class SnapshotDonor(
             hostLifetime,
             libraries = libraries,
             repository = repository?.path?.toString(),
-            buildInputs = buildInputs?.hex,
+            buildInputs = buildInputs()?.hex,
         )
 
     /** The record of a capture that also saved the model of the donor at [workspace]. */
