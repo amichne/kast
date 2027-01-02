@@ -9,6 +9,7 @@ import java.nio.channels.ServerSocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
+import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -94,6 +95,56 @@ class HostedEndpointReclamationTest {
             )
         assertTrue(opened is Refinement.Refined, opened.toString())
         assertTrue(HostedEndpointStage.RECLAMATION_DESCRIPTOR to HostedEndpointOutcome.COMPLETED in observations)
+        (opened as Refinement.Refined).value.close()
+    }
+
+    @Test
+    fun `an endpoint without a descriptor is reclaimed when its lock is free`() {
+        for (remains in listOf<(Path) -> Unit>({ Files.delete(it) }, { Files.write(it, byteArrayOf()) })) fixture {
+            directory,
+            root,
+            host ->
+            stale(directory, root, deadPid())
+            remains(directory.resolve("endpoint.json"))
+            val opened = OwnedHostedEndpoint.open(directory, root, host)
+            assertTrue(opened is Refinement.Refined, opened.toString())
+            (opened as Refinement.Refined).value.close()
+        }
+    }
+
+    @Test
+    fun `an endpoint without a descriptor stays while its owner holds the lock`() {
+        for (content in listOf<ByteArray?>(null, byteArrayOf())) fixture { directory, root, host ->
+            (OwnedHostedEndpoint.open(directory, root, host) as Refinement.Refined).value.use {
+                val descriptor = directory.resolve("endpoint.json")
+                Files.delete(descriptor)
+                if (content != null) Files.write(descriptor, content)
+                assertTrue(OwnedHostedEndpoint.open(directory, root, host) is Refinement.Rejected)
+                assertTrue(Files.exists(directory.resolve("host.sock")))
+                assertEquals(content != null, Files.exists(descriptor))
+            }
+        }
+    }
+
+    @Test
+    fun `a retirement that stopped after the socket is completed`() = fixture { directory, root, host ->
+        stale(directory, root, deadPid())
+        Files.delete(directory.resolve("host.sock"))
+        val opened = OwnedHostedEndpoint.open(directory, root, host)
+        assertTrue(opened is Refinement.Refined, opened.toString())
+        (opened as Refinement.Refined).value.close()
+    }
+
+    @Test
+    fun `a dead endpoint that a permissive umask made is reclaimed`() = fixture { directory, root, host ->
+        stale(directory, root, deadPid())
+        Files.createFile(directory.resolve("owner.lock"))
+        for (name in listOf("host.sock", "endpoint.json", "owner.lock")) Files.setPosixFilePermissions(
+            directory.resolve(name),
+            PosixFilePermissions.fromString("rw-rw-rw-"),
+        )
+        val opened = OwnedHostedEndpoint.open(directory, root, host)
+        assertTrue(opened is Refinement.Refined, opened.toString())
         (opened as Refinement.Refined).value.close()
     }
 

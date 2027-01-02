@@ -2,12 +2,16 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import java.io.IOException
 import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 
-/** Only an exclusively locked, unchanged endpoint whose recorded process cannot execute can be retired. */
+/**
+ * Only an exclusively locked, unchanged endpoint can be retired. Its recorded process cannot execute, or a sudden stop
+ * left no record of an owner.
+ */
 internal object HostedEndpointReclamation {
     fun prepare(
         directory: Path,
@@ -41,7 +45,7 @@ internal object HostedEndpointReclamation {
                     }
                 }
             }
-        } catch (_: java.io.IOException) {
+        } catch (_: IOException) {
             reject(observer)
         } catch (_: SecurityException) {
             reject(observer)
@@ -54,24 +58,30 @@ internal object HostedEndpointReclamation {
     }
 }
 
-/** Captures physical file identities and the strictly admitted dead process descriptor together. */
+/** Captures physical file identities and the proof that no process serves them together. */
 internal class DeadHostedEndpoint
 private constructor(
     private val directory: HostedEndpointArtifact,
     private val lockFile: HostedEndpointArtifact,
-    private val socket: HostedEndpointArtifact,
-    private val descriptor: HostedEndpointArtifact,
-    private val owner: DeadHostedEndpointOwner,
+    private val socket: HostedEndpointLeftover,
+    private val descriptor: HostedEndpointLeftover,
+    private val proof: HostedEndpointExitProof,
 ) {
     fun retire(lock: FileLock): Refinement<Unit, HostedEndpointFailure> {
-        if (!lock.isValid || !owner.remainsExited()) return rejected()
-        if (listOf(directory, lockFile, socket, descriptor).any { it.verify() is Refinement.Rejected })
-            return rejected()
-        Files.delete(socket.path)
-        if (descriptor.verify() is Refinement.Rejected) return rejected()
-        Files.delete(descriptor.path)
+        if (!lock.isValid || !proof.holds()) return rejected()
+        if (listOf(directory, lockFile).any { it.verify() is Refinement.Rejected }) return rejected()
+        if (!socket.unchanged() || !descriptor.unchanged()) return rejected()
+        remove(socket)
+        if (!descriptor.unchanged()) return rejected()
+        remove(descriptor)
         return Refinement.Refined(Unit)
     }
+
+    private fun remove(leftover: HostedEndpointLeftover) =
+        when (leftover) {
+            is HostedEndpointLeftover.Absent -> Unit
+            is HostedEndpointLeftover.Present -> Files.delete(leftover.path)
+        }
 
     companion object {
         fun admit(
@@ -94,34 +104,57 @@ private constructor(
                     is Refinement.Refined -> observed.value
                     is Refinement.Rejected -> return observed
                 }
+            val socketPath = directory.resolve("host.sock")
+            val descriptorPath = directory.resolve("endpoint.json")
             val socket =
-                when (val observed = HostedEndpointArtifact.socket(directory)) {
+                when (val observed = HostedEndpointLeftover.capture(socketPath, HostedEndpointArtifactKind.SOCKET)) {
                     is Refinement.Refined -> observed.value
                     is Refinement.Rejected -> return observed
                 }
             val descriptor =
-                when (val observed = HostedEndpointArtifact.descriptor(directory)) {
+                when (val observed = HostedEndpointLeftover.capture(descriptorPath, HostedEndpointArtifactKind.FILE)) {
                     is Refinement.Refined -> observed.value
                     is Refinement.Rejected -> return observed
                 }
-            if (listOf(lockFile, socket, descriptor).any { it.owner != parent.owner }) return rejected()
-            val owner =
-                when (val parsed = readOwner(descriptor.path, root, socket.path, observer)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> return parsed
+            val proof =
+                when (val proved = prove(socket, descriptor, root, observer)) {
+                    is Refinement.Refined -> proved.value
+                    is Refinement.Rejected -> return proved
                 }
-            if (listOf(parent, lockFile, socket, descriptor).any { it.verify() is Refinement.Rejected })
-                return rejected()
+            if (listOf(parent, lockFile).any { it.verify() is Refinement.Rejected }) return rejected()
+            if (!socket.unchanged() || !descriptor.unchanged()) return rejected()
             return Refinement.Refined(
                 DeadHostedEndpoint(
                     directory = parent,
                     lockFile = lockFile,
                     socket = socket,
                     descriptor = descriptor,
-                    owner = owner,
+                    proof = proof,
                 )
             )
         }
+
+        /**
+         * An owner binds its socket and then writes its descriptor. A sudden stop between the two leaves no descriptor,
+         * and a disk that lost the unwritten content leaves an empty one. The owner had the exclusive lock from before
+         * the bind until it ended, so the lock of the caller proves the exit. Any other content must name the exited
+         * owner.
+         */
+        private fun prove(
+            socket: HostedEndpointLeftover,
+            descriptor: HostedEndpointLeftover,
+            root: CanonicalWorkspaceRoot,
+            observer: HostedEndpointObserver,
+        ): Refinement<HostedEndpointExitProof, HostedEndpointFailure> =
+            when (descriptor) {
+                is HostedEndpointLeftover.Present if descriptor.artifact.size > 0 ->
+                    when (val parsed = readOwner(descriptor.path, root, socket.path, observer)) {
+                        is Refinement.Refined -> Refinement.Refined(HostedEndpointExitProof.ExitedOwner(parsed.value))
+                        is Refinement.Rejected -> parsed
+                    }
+                is HostedEndpointLeftover.Present,
+                is HostedEndpointLeftover.Absent -> Refinement.Refined(HostedEndpointExitProof.NeverPublished)
+            }
 
         private fun readOwner(
             descriptor: Path,
@@ -143,5 +176,50 @@ private constructor(
         }
 
         private fun rejected() = Refinement.Rejected(HostedEndpointFailure.OWNERSHIP_CONFLICT)
+    }
+}
+
+/** One file of an endpoint. A retirement that a sudden stop interrupted can have removed the socket already. */
+private sealed interface HostedEndpointLeftover {
+    val path: Path
+
+    data class Absent(override val path: Path) : HostedEndpointLeftover
+
+    class Present(val artifact: HostedEndpointArtifact) : HostedEndpointLeftover {
+        override val path: Path
+            get() = artifact.path
+    }
+
+    fun unchanged(): Boolean =
+        when (this) {
+            is Absent -> Files.notExists(path, NOFOLLOW_LINKS)
+            is Present -> artifact.verify() is Refinement.Refined
+        }
+
+    companion object {
+        fun capture(
+            path: Path,
+            kind: HostedEndpointArtifactKind,
+        ): Refinement<HostedEndpointLeftover, HostedEndpointFailure> =
+            if (Files.notExists(path, NOFOLLOW_LINKS)) Refinement.Refined(Absent(path))
+            else
+                when (val captured = HostedEndpointArtifact.capture(path, kind)) {
+                    is Refinement.Refined -> Refinement.Refined(Present(captured.value))
+                    is Refinement.Rejected -> captured
+                }
+    }
+}
+
+/** Both forms also need the exclusive lock, which every owner holds while it serves. */
+private sealed interface HostedEndpointExitProof {
+    fun holds(): Boolean
+
+    class ExitedOwner(private val owner: DeadHostedEndpointOwner) : HostedEndpointExitProof {
+        override fun holds(): Boolean = owner.remainsExited()
+    }
+
+    /** No record names an owner. The lock alone is the proof. */
+    data object NeverPublished : HostedEndpointExitProof {
+        override fun holds(): Boolean = true
     }
 }
