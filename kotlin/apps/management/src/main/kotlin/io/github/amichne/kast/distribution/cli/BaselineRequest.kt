@@ -32,6 +32,9 @@ internal sealed interface BaselineRequest {
     /** Who prevents a replacement of the files in this [scope]? */
     data class Vacate(override val workspace: Path, val mode: VacancyMode, val scope: VacancyScope) : BaselineRequest
 
+    /** Who prevents the end of an interrupted replacement that moved files of [gradleHome]? */
+    data class Occupants(override val workspace: Path, val gradleHome: Path) : BaselineRequest
+
     /** Remove the workspace of this checkout, so that the next one starts from the saved index. */
     data class Retire(override val workspace: Path) : BaselineRequest
 
@@ -64,6 +67,7 @@ internal sealed interface BaselineRequest {
                                 },
                         )
                     "vacate" -> Vacate(path(next()), named(MODES, next()), named(SCOPES, next()))
+                    "occupants" -> Occupants(path(next()), path(next()))
                     "retire" -> Retire(path(next()))
                     "discard" -> Discard(path(next()), path(next()))
                     else -> throw invalid
@@ -114,6 +118,7 @@ internal sealed interface NamedGradleHome {
 internal fun BaselineRequest.namedGradleHome(): NamedGradleHome =
     when (this) {
         is BaselineRequest.Discard -> NamedGradleHome.Change(gradleHome)
+        is BaselineRequest.Occupants -> NamedGradleHome.Change(gradleHome)
         is BaselineRequest.Import ->
             when (place) {
                 SavedIndexPlace.Free -> NamedGradleHome.Workspace
