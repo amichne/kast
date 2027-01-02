@@ -59,6 +59,9 @@ Improve an existing experiment before you add one. An experiment without a claim
 | `agent-answers` | `tool_suites_run.py run pairs`, then `tool_suites.py observations` |
 | `first-answer` | `first_answer.py report --observations` in [first-answer](first-answer/AGENTS.md); the workflow First answer runs the trials on request |
 
+`closure_oracle.py` asks one `boundary` question for each pair of modules that hold class files. The record of `lists-accuracy` has the 196 pairs of 15 modules of http4k.
+A wider compilation adds modules, so move the class files of the others aside before the run. In such modules the key also counts a type that the compiler infers and no source line names. Kast is right to leave it out.
+
 Each program states its inputs and commands in its own usage text. Agent sessions cost money: get a spending limit from the owner first.
 
 ## Read the statistics

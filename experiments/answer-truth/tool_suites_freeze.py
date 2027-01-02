@@ -513,8 +513,9 @@ def untested_cases(uses: Mapping[Workspace, Mapping[str, oracle.Compiled]], file
                 f"List every function that a file below this directory declares and that no code under {' or '.join(question.tests)} calls. "
                 "Look at each call that the Kotlin compiler binds to exactly that function, also in a property initializer, a lambda or a "
                 "helper of the tests. A call of an overload, or of a function with the same name on another type, is "
-                "no call of it. If the compiler binds a call to an override, it is a call of the override only. An infix or operator call "
-                "counts. A callable reference such as `::name` does not count.\n"
+                "no call of it. If the compiler binds a call to an override that the source declares, it is a call of the override only. "
+                "A class or object that implements an interface with `by` declares no override, so a call through it is a call of the "
+                "interface function. An infix or operator call counts. A callable reference such as `::name` does not count.\n"
                 "Leave out constructors, properties, local functions, and each `equals`, `hashCode` and `toString`. A member of an object "
                 "expression is no local function.\n"
                 f"{left_out}`functions` holds the `path:line` of the `fun` keyword of each one.",

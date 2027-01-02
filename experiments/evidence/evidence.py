@@ -187,6 +187,7 @@ class Expectation(Enum):
 
     NO_UNIT = "NO_UNIT"  # No unit had the counted outcome.
     PLANNED_GAIN = "PLANNED_GAIN"  # The planned test found that the treatment does better.
+    PLANNED_GAIN_NOT_SHOWN = "PLANNED_GAIN_NOT_SHOWN"  # The planned test did not find that the treatment does better.
     PLANNED_FASTER = "PLANNED_FASTER"  # The treatment is faster in each stratum, and p is within the limit of the plan.
     RATIO_BELOW_ONE = "RATIO_BELOW_ONE"  # The whole range of the median ratio is below 1.
     RATIO_NOT_SETTLED = "RATIO_NOT_SETTLED"  # The range of the median ratio holds 1, so no direction is shown.
@@ -502,19 +503,32 @@ def compute(experiment: Experiment) -> dict[str, Result]:
     }
 
 
+def _shows_gain(p: float, result: PairedShareResult) -> bool:
+    return p < SIGNIFICANT and result.gained > result.lost and result.interval.low > 0
+
+
 def holds(expected: Expectation, result: Result) -> bool:
     match expected, result:
         case Expectation.NO_UNIT, ShareResult():
             return result.hits == 0
         case Expectation.PLANNED_GAIN, PairedShareResult(test=Tested(p)):
-            return p < SIGNIFICANT and result.gained > result.lost and result.interval.low > 0
+            return _shows_gain(p, result)
+        case Expectation.PLANNED_GAIN_NOT_SHOWN, PairedShareResult(test=Tested(p)):
+            return not _shows_gain(p, result)
         case Expectation.PLANNED_FASTER, PlannedTimesResult():
             return not result.finding.objections and result.ratio.high < 1
         case Expectation.RATIO_BELOW_ONE, PairedRatioResult():
             return result.interval.high < 1
         case Expectation.RATIO_NOT_SETTLED, PairedRatioResult():
             return result.interval.low <= 1 <= result.interval.high
-        case (Expectation.NO_UNIT | Expectation.PLANNED_GAIN | Expectation.PLANNED_FASTER | Expectation.RATIO_BELOW_ONE | Expectation.RATIO_NOT_SETTLED), (
+        case (
+            Expectation.NO_UNIT
+            | Expectation.PLANNED_GAIN
+            | Expectation.PLANNED_GAIN_NOT_SHOWN
+            | Expectation.PLANNED_FASTER
+            | Expectation.RATIO_BELOW_ONE
+            | Expectation.RATIO_NOT_SETTLED
+        ), (
             ShareResult() | PairedShareResult() | PairedRatioResult() | PlannedTimesResult()
         ):
             raise EvidenceError(f"WRONG_SUPPORT: {expected.value} cannot rest on a {type(result).__name__} of this record")

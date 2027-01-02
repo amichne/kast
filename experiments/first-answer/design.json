@@ -37,10 +37,10 @@
       "startsFrom": "SNAPSHOT_SEEDED",
       "baselines": {
         "linux-x64": {
-          "kastBuild": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
+          "kastBuild": "1a476b38063ffe91b0074736041ba52b26de8917",
           "subjects": {
-            "kast": {"policy": "kast-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:3a5cbaa49569d7ec482801ddc7fb023eaf9ac583761a6cb1aca7be2cc87f28bf"},
-            "kotlinpoet": {"policy": "kotlinpoet-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:f8c2020e144e357db1d76a98295e6319b16f3b08c6c2a58e97f79f35933fc4d3"}
+            "kast": {"policy": "kast-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:9cd2bd8c3dbdf53a1a8b878f859375a5277375f881208e1d38b45dfce3e122a1"},
+            "kotlinpoet": {"policy": "kotlinpoet-index", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:466ce92de492ffb2b572df7bbc1e56b769e4f8fb00a71b4ba4cd274ed5707727"}
           }
         }
       },
@@ -56,10 +56,10 @@
       "startsFrom": "SNAPSHOT_SEEDED",
       "baselines": {
         "linux-x64": {
-          "kastBuild": "37433bb73ea4c6604e62261b0c81bc67e7e45fec",
+          "kastBuild": "1a476b38063ffe91b0074736041ba52b26de8917",
           "subjects": {
-            "kast": {"policy": "kast-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:c6c6c763f1d20bf84dd00bc91dae5ccaef9583ebd48eff025c84314eb5d8b29f"},
-            "kotlinpoet": {"policy": "kotlinpoet-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:14ee24360321fab8df7454c37be4201b7c51ed0a36e64c341a3a258fd3874cb6"}
+            "kast": {"policy": "kast-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:4c6abb24729814bbc92716c44bea748a1f771a5019ed20a2f0aa6e7d5134ec0a"},
+            "kotlinpoet": {"policy": "kotlinpoet-model", "reference": "ghcr.io/amichne/kast-baseline-benchmark@sha256:5867df3202370045dc3f64302b2680babc274974fb5bf1b57e9895d089c605ae"}
           }
         }
       },
