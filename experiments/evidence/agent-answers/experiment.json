@@ -4,16 +4,16 @@
   "limits": [
     "One model ran, claude-sonnet-5-6, at medium effort.",
     "The questions come from two projects, http4k and Konsist.",
-    "Nine of the questions were used to improve Kast before the run.",
+    "An earlier run asked the same questions, and nine of them were used to improve Kast.",
     "Each question asks for a list that text search does not give directly."
   ],
   "run": {
-    "date": "2026-12-31",
-    "kast": "0.0.6463",
-    "commit": "c8b0f2357734695f966192efe313f9218821dfdf",
-    "harness": "4f93a8759b95db39c4c43c80b06d635fd453fec7"
+    "date": "2027-01-01",
+    "kast": "0.0.6637",
+    "commit": "7fcce2df2538adcd5303ebf422fe3882ba99f619",
+    "harness": "d4f2c2c44c908a085ac9ab4fe4917560ded42a89"
   },
-  "plan": "4f93a8759b95db39c4c43c80b06d635fd453fec7",
+  "plan": "d4f2c2c44c908a085ac9ab4fe4917560ded42a89",
   "subjects": [
     {
       "repository": "http4k/http4k",

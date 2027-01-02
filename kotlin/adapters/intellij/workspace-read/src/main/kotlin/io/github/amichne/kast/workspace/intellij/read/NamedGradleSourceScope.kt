@@ -32,8 +32,7 @@ internal sealed interface NamedGradleModelObservation {
         val excludedRoots: Set<Path> = emptySet(),
         val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot> = emptyList(),
         val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
-        val unreadRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
-        val absentSubmodules: AbsentSubmodules = AbsentSubmodules.None,
+        val unreadPlaces: UnreadSourcePlaces = UnreadSourcePlaces.None,
     ) : NamedGradleModelObservation
 }
 
@@ -72,8 +71,9 @@ enum class NamedGradleCaptureStage {
 private data class UnmodeledSourceRoots(
     val unownedGenerated: List<UnownedGeneratedIdeRoot>,
     val vacant: List<ModelOwnedSourceRoot>,
-    val unread: List<ModelOwnedSourceRoot>,
-    val absent: AbsentSubmodules,
+    val unread: UnreadSourcePlaces,
+    /** The directories with another owner, which no unread place can claim. */
+    val owned: Set<Path>,
 )
 
 /**
@@ -88,10 +88,8 @@ private data class UnmodeledSourceRoots(
  * [vacantRoots] belong to source sets that had no code folder at import. They stay outside [model], so a scope that
  * names such a source set keeps its result; only the unimported-source check reads them.
  *
- * [unreadRoots] hold source of the selected build that no import can read. A new import does not change that, so a read
- * whose rows could be there is incomplete. They stay outside [model] too.
- *
- * [absentSubmodules] can hold source of the selected build, but Git did not check them out.
+ * An endpoint keeps this scope while the imported model stays the same, so it holds no fact of the disk.
+ * [unreadDirectories] asks the disk at each call.
  */
 internal class NamedGradleSourceScope
 private constructor(
@@ -107,11 +105,12 @@ private constructor(
     val vacantRoots: List<ModelOwnedSourceRoot>
         get() = unmodeled.vacant
 
-    val unreadRoots: List<ModelOwnedSourceRoot>
-        get() = unmodeled.unread
-
-    val absentSubmodules: AbsentSubmodules
-        get() = unmodeled.absent
+    /** Reads the disk, so each read must ask again. The directories stay outside [model]. */
+    fun unreadDirectories(): UnreadSourceDirectories =
+        UnreadSourceDirectories(
+            roots = ownersOutsideModel(model.workspaceRoot, unmodeled.unread.directories(), unmodeled.owned),
+            absentSubmodules = unmodeled.unread.absentSubmodules(model.workspaceRoot),
+        )
 
     /** A generated owner admits its files only to a read whose own scope includes generated sources. */
     fun contains(
@@ -228,12 +227,11 @@ private constructor(
             owned: Set<Path>,
         ): UnmodeledSourceRoots {
             val vacant = ownersOutsideModel(root, captured.vacantRoots, owned)
-            val known = owned + captured.excludedRoots + vacant.map(UnreadSourceFiles::directory)
             return UnmodeledSourceRoots(
                 unownedGenerated = captured.unownedGeneratedRoots,
                 vacant = vacant,
-                unread = ownersOutsideModel(root, captured.unreadRoots, known),
-                absent = captured.absentSubmodules,
+                unread = captured.unreadPlaces,
+                owned = owned + captured.excludedRoots + vacant.map(UnreadSourceFiles::directory),
             )
         }
 

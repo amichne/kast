@@ -181,7 +181,7 @@ class AbsentSubmodulesTest {
                     )
             )
 
-        assertEquals(listOf(workspace.resolve("lib")), scope.absentSubmodules.directories)
+        assertEquals(listOf(workspace.resolve("lib")), scope.unreadDirectories().absentSubmodules.directories)
     }
 
     private fun UnreadSources.found(

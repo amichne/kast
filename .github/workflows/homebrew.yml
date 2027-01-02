@@ -5,6 +5,7 @@ name: Homebrew installation
 # published builds, so no required check reads it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/homebrew.yml
       - control-go/internal/frontend/homebrew.go
@@ -34,7 +35,7 @@ concurrency:
 jobs:
   install:
     name: Install, upgrade and remove Kast with Homebrew
-    if: vars.KAST_MACOS_CHECKS == 'true'
+    if: vars.KAST_MACOS_CHECKS == 'true' && !github.event.pull_request.draft
     runs-on: macos-15
     timeout-minutes: 45
     steps:

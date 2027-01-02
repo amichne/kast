@@ -15,12 +15,15 @@ x-slopsentral-claims: |
   claim evidence-trusted-answers "With Kast, the agent gave more answers that you can act on without a check."
     in docs/public/evidence.mdx#does-it-help-an-agent
     pins key experiments/evidence/claims.json#/agents-give-more-trusted-answers
-  claim evidence-cost "In this study, most sessions with Kast cost less."
+  claim evidence-cost "The study does not show that Kast saves money."
     in docs/public/evidence.mdx#does-it-help-an-agent
-    pins key experiments/evidence/claims.json#/sessions-cost-less
+    pins key experiments/evidence/claims.json#/no-cost-saving-shown
   claim evidence-time "The study does not show that Kast saves time."
     in docs/public/evidence.mdx#does-it-help-an-agent
     pins key experiments/evidence/claims.json#/no-time-saving-shown
+  claim evidence-repeated-questions "An earlier run asked the same questions, and we had used nine of them to improve Kast."
+    in docs/public/evidence.mdx#what-this-doesnt-show
+    pins key experiments/evidence/agent-answers/experiment.json#/limits
   claim evidence-restored-start "On Linux, a machine that restored a baseline gave its first complete answer sooner."
     in docs/public/evidence.mdx#does-a-baseline-save-time
     pins key experiments/evidence/claims.json#/restored-start-is-faster
@@ -57,14 +60,14 @@ One agent answered <span data-evidence="agent-answers.trusted.pairs">21</span> q
 | | With Kast | Source tools only |
 | --- | ---: | ---: |
 | Trusted answers | <span data-evidence="agent-answers.trusted.treatment">20</span> | <span data-evidence="agent-answers.trusted.baseline">13</span> |
-| Wrong answers | <span data-evidence="agent-answers.wrong-kast.hits">0</span> | <span data-evidence="agent-answers.wrong-source.hits">7</span> |
-| Wrong, and called complete | <span data-evidence="agent-answers.misleading-kast.hits">0</span> | <span data-evidence="agent-answers.misleading-source.hits">5</span> |
-| Cost of all sessions | <span data-evidence="agent-answers.cost.treatment">$9.28</span> | <span data-evidence="agent-answers.cost.baseline">$14.84</span> |
-| Minutes for all sessions | <span data-evidence="agent-answers.time.treatment">58</span> | <span data-evidence="agent-answers.time.baseline">56</span> |
+| Wrong answers | <span data-evidence="agent-answers.wrong-kast.hits">1</span> | <span data-evidence="agent-answers.wrong-source.hits">6</span> |
+| Wrong, and called complete | <span data-evidence="agent-answers.misleading-kast.hits">0</span> | <span data-evidence="agent-answers.misleading-source.hits">4</span> |
+| Cost of all sessions | <span data-evidence="agent-answers.cost.treatment">$9.72</span> | <span data-evidence="agent-answers.cost.baseline">$14.79</span> |
+| Minutes for all sessions | <span data-evidence="agent-answers.time.treatment">44</span> | <span data-evidence="agent-answers.time.baseline">48</span> |
 
 - **Trust.** Kast won <span data-evidence="agent-answers.trusted.gained">7</span> questions and lost <span data-evidence="agent-answers.trusted.lost">0</span>. We planned this test before the run, and p is <span data-evidence="agent-answers.trusted.p">0.008</span> (exact McNemar, one-sided). The gain is <span data-evidence="agent-answers.trusted.difference">33</span> points, with a range of <span data-evidence="agent-answers.trusted.low">12</span> to <span data-evidence="agent-answers.trusted.high">55</span>.
-- **Cost.** In this study, most sessions with Kast cost less. The middle session cost <span data-evidence="agent-answers.cost.median">71%</span> of the one without Kast, with a range of <span data-evidence="agent-answers.cost.low">52%</span> to <span data-evidence="agent-answers.cost.high">92%</span>.
-- **Time.** The study does not show that Kast saves time. The middle session took <span data-evidence="agent-answers.time.median">121%</span> as long, with a range of <span data-evidence="agent-answers.time.low">84%</span> to <span data-evidence="agent-answers.time.high">160%</span>.
+- **Cost.** The study does not show that Kast saves money. The middle session cost <span data-evidence="agent-answers.cost.median">68%</span> of the one without Kast, with a range of <span data-evidence="agent-answers.cost.low">51%</span> to <span data-evidence="agent-answers.cost.high">107%</span>.
+- **Time.** The study does not show that Kast saves time. The middle session took <span data-evidence="agent-answers.time.median">89%</span> as long, with a range of <span data-evidence="agent-answers.time.low">83%</span> to <span data-evidence="agent-answers.time.high">127%</span>.
 
 We planned a test for trust only. Cost and time are descriptions of this run.
 
@@ -89,7 +92,8 @@ A trial counts only when its answer equals the compiler’s. One KotlinPoet tria
 - **Other machines.** The baseline times come from GitHub’s Linux machines. They say nothing about a Mac, and they leave out the time to make the baseline.
 - **Other agents.** One model ran, at medium effort.
 - **Easy questions.** The agent questions ask for lists that a text search doesn’t give directly. When a name is unique, search can be enough.
-- **A fresh test.** We had used nine of the questions to improve Kast before this run.
+- **A promise for each answer.** The agent with Kast called no wrong list complete, but it can happen. The true rate can be as high as <span data-evidence="agent-answers.misleading-kast.high">16.2%</span>.
+- **A fresh test.** An earlier run asked the same questions, and we had used nine of them to improve Kast.
 - **Your project.** Each range treats the questions as a sample of questions like them. It says nothing about code of another kind.
 
 ## How a number gets here
@@ -100,7 +104,7 @@ A check computes each number on this page from the rows of the newest run, and a
 | --- | --- | --- |
 | Uses | <span data-evidence="uses-accuracy.run.kast">1.2.0</span> | <span data-evidence="uses-accuracy.run.date">1 January 2027</span> |
 | Other lists | <span data-evidence="lists-accuracy.run.kast">1.2.0</span> | <span data-evidence="lists-accuracy.run.date">1 January 2027</span> |
-| Agent answers | <span data-evidence="agent-answers.run.kast">0.0.6463</span> | <span data-evidence="agent-answers.run.date">31 December 2026</span> |
+| Agent answers | <span data-evidence="agent-answers.run.kast">0.0.6637</span> | <span data-evidence="agent-answers.run.date">1 January 2027</span> |
 | First answer | <span data-evidence="first-answer.run.kast">0.0.6605</span> | <span data-evidence="first-answer.run.date">1 January 2027</span> |
 
 Try it on your own code. On a branch that you can throw away, change one call and don’t tell your agent where. Then ask what changed and what still depends on it.
