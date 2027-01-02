@@ -26,6 +26,11 @@ plugins.withId("kast.role.gradle-model") { runtimeRelease.set(8) }
 
 java { withSourcesJar() }
 
+// The Kotlin plugin puts the file names of the main JAR and the test-fixtures JAR into the cache key of each test
+// compilation. The version is `git describe`, so a name with it gives each commit new keys, and the compiled tests of a
+// baseline then match no later commit. A release archive names its own file.
+tasks.withType<Jar>().configureEach { archiveVersion.set("") }
+
 kotlin {
     compilerOptions {
         jvmTarget.set(runtimeRelease.map { release -> JvmTarget.fromTarget(if (release == 8) "1.8" else "$release") })
