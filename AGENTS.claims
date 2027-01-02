@@ -1,0 +1,11 @@
+claim readme-agents "Connect Claude Code, Codex, GitHub Copilot or Pi, then start a new session:"
+  in README.md#start
+  pins lines control-go/internal/agent/harness.go#L11-L42
+
+claim readme-platforms "You need a Gradle project, and an Apple silicon Mac or Linux x86-64."
+  in README.md#start
+  pins lines control-go/internal/install/release.go#L43-L44
+
+claim readme-first-question "Your first question in a project runs its Gradle build with your permissions, so ask only in a project that you trust."
+  in README.md#start
+  pins symbol kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/SessionPreparationTrust.kt::SessionPreparationTrust

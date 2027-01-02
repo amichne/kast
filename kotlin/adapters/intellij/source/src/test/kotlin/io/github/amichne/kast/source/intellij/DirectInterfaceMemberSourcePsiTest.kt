@@ -170,22 +170,24 @@ class DirectInterfaceMemberSourcePsiTest {
     ): NativeSourceEntityProjection {
         val selection = directMembers()
         return IntellijSourceEntityAttempt.collect(
-            IntellijSourceExecution(
-                ResourceBudget(
-                    ResultLimit.parse(10).refined(),
-                    WorkUnitLimit.parse(1_000).refined(),
-                    ElapsedTimeLimitMillis.parse(1_000).refined(),
-                ),
-                { 0L },
-            ),
-            selection,
-            IntellijSourceEntityCursor(0),
-            SourceEntityLimit.parse(10).refined(),
+            execution =
+                IntellijSourceExecution(
+                    ResourceBudget(
+                        ResultLimit.parse(10).refined(),
+                        WorkUnitLimit.parse(1_000).refined(),
+                        ElapsedTimeLimitMillis.parse(1_000).refined(),
+                    )
+                ) {
+                    0L
+                },
+            selection = selection,
+            cursor = IntellijSourceEntityCursor(0),
+            limit = SourceEntityLimit.parse(10).refined(),
         ) { attempt ->
             NativeSourceEntityEnumerator(
-                    LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
-                    NativeSourceRegion(owner.textRange, SourceRegionKind.DECLARATION, owner),
-                    anchor,
+                    document = LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
+                    region = NativeSourceRegion(owner.textRange, SourceRegionKind.DECLARATION, owner),
+                    regionSelector = anchor,
                     includeDeclarations = true,
                     includeParameters = false,
                     includeCalls = false,

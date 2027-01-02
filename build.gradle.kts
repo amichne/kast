@@ -500,110 +500,6 @@ val productGateVersionTest = tasks.register<SealedVerificationTask>("productGate
     arguments.set(listOf("distribution/release/test_run_product_gate.py"))
 }
 
-val documentationDependencyEnvironment = providers.provider {
-    validationEnvironment.get() + support.tasks.DependencyBootstrapEnvironment.network { name ->
-        providers.environmentVariable(name).orNull
-    }
-}
-
-val documentationMarkdownDependencies = tasks.register<Exec>("documentationMarkdownDependencies") {
-    group = "verification"
-    description = "Installs the locked CommonMark parser without package scripts."
-    inputs.files("docs/internal/tooling/markdown/package.json", "docs/internal/tooling/markdown/package-lock.json", "mise.toml")
-    outputs.dir("docs/internal/tooling/markdown/node_modules")
-    inputs.files(validationExecutable("node"), validationExecutable("npm"))
-    inputs.property("validationEnvironment", validationEnvironment)
-    setEnvironment(documentationDependencyEnvironment.get())
-    val emptyConfig = layout.buildDirectory.file("documentation/npm-global-empty")
-    environment("NPM_CONFIG_USERCONFIG", "/dev/null")
-    environment("NPM_CONFIG_GLOBALCONFIG", emptyConfig.get().asFile.absolutePath)
-    environment("NPM_CONFIG_REGISTRY", "https://registry.npmjs.org")
-    environment("NPM_CONFIG_CACHE", layout.buildDirectory.dir("documentation/npm-cache").get().asFile.absolutePath)
-    doFirst {
-        emptyConfig.get().asFile.apply { parentFile.mkdirs(); writeText("") }
-    }
-    commandLine(validationExecutable("npm").get().asFile, "ci", "--ignore-scripts", "--engine-strict", "--prefix", "docs/internal/tooling/markdown")
-}
-
-val documentationEnvironment = layout.buildDirectory.dir("documentation/python")
-val documentationPythonVersion = providers.fileContents(layout.projectDirectory.file(".python-version")).asText.map { it.trim() }
-val documentationPython = providers.of(support.tasks.ToolAnswer::class) {
-    parameters {
-        workingDirectory.set(layout.projectDirectory)
-        environment.putAll(validationEnvironment)
-        environment.putAll(providers.environmentVariable("UV_PYTHON_INSTALL_DIR")
-            .map { directory -> mapOf("UV_PYTHON_INSTALL_DIR" to directory) }.orElse(emptyMap()))
-        executable.set(validationExecutablePath("uv"))
-        arguments.set(documentationPythonVersion.map { version -> listOf("python", "find", "--system", version) })
-    }
-}
-
-val documentationPythonDependencies = tasks.register<Exec>("documentationPythonDependencies") {
-    group = "verification"
-    description = "Prepares the locked Python runtime for documentation checks."
-    inputs.files("docs/internal/tooling/pyproject.toml", "docs/internal/tooling/uv.lock", ".python-version", validationExecutable("uv"))
-    inputs.file(documentationPython)
-    inputs.property("validationEnvironment", validationEnvironment)
-    outputs.dir(documentationEnvironment)
-    setEnvironment(documentationDependencyEnvironment.get())
-    environment("UV_PROJECT_ENVIRONMENT", documentationEnvironment.get().asFile.absolutePath)
-    commandLine(validationExecutable("uv").get().asFile, "sync", "--locked", "--project", "docs/internal/tooling", "--python", documentationPython.get())
-}
-
-val verifyDocumentationMarkdown = tasks.register<VerificationReportTask>("verifyDocumentationMarkdown") {
-    group = "verification"
-    description = "Examines the typed CommonMark adapter."
-    dependsOn(documentationMarkdownDependencies)
-    inputs.files("docs/internal/tooling/markdown/parse.ts", "docs/internal/tooling/markdown/tsconfig.json", "docs/internal/tooling/markdown/package.json", "docs/internal/tooling/markdown/package-lock.json")
-    executableFile.set(validationExecutable("npm"))
-    arguments.set(listOf("run", "check", "--prefix", "docs/internal/tooling/markdown"))
-}
-
-val documentationToolingTest = tasks.register<SealedVerificationTask>("documentationToolingTest") {
-    group = "verification"
-    description = "Exercises local glossary grammar, scope and projection rejection."
-    // The markdown dependencies are a sealed input; the Python task fills uv's cache for the sealed project environment.
-    dependsOn(verifyDocumentationMarkdown, documentationPythonDependencies)
-    sealedInputs.include("docs/internal/**", "docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json",
-        "bin/kast-repo", "README.md", "AGENTS.md", "docs/repository-map.md", "gradle/projects.tsv")
-    // Repository navigation admits only paths that Git does not ignore.
-    sealedInputs.include("**/.gitignore")
-    sealedInputs.exclude("**/.git/**", "**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/out/**", "**/.idea/**")
-    gitWorkTree.set(objects.newInstance<support.tasks.SealedGitWorkTree>().apply { git.set(validationExecutable("git")) })
-    runtimeFiles.from(validationExecutable("node"), validationExecutable("npm"), documentationPython)
-    executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "pytest", "-c", "docs/internal/tooling/pyproject.toml", "docs/internal/tooling", "docs/internal/tests"))
-}
-
-val verifyDocumentationGlossary = tasks.register<VerificationReportTask>("verifyDocumentationGlossary") {
-    group = "verification"
-    description = "Rejects glossary projection drift and rejected forms in current prose."
-    dependsOn(documentationMarkdownDependencies, documentationPythonDependencies)
-    inputs.files(fileTree("docs/internal") { exclude("**/.venv/**", "**/__pycache__/**", "**/.pytest_cache/**", "**/.ruff_cache/**", "**/node_modules/**") })
-    inputs.files("docs/glossary.json", "docs/GLOSSARY.md", "README.md", "AGENTS.md")
-    inputs.files(fileTree("docs") { include("**/*.md", "**/*.mdx", "**/*.txt"); exclude("**/.venv/**", "**/build/**", "**/node_modules/**") })
-    val scopedGuides = fileTree(rootDir) { include("**/AGENTS.md"); exclude("**/build/**", "**/.gradle/**", "**/.venv/**", "**/node_modules/**") }
-    inputs.files(scopedGuides)
-    executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "docs/internal/tooling", "python", "docs/internal/tooling/check_glossary.py",
-        "docs/glossary.json", "README.md", "docs"))
-    arguments.addAll(scopedGuides.files.map { it.relativeTo(rootDir).path }.sorted())
-    arguments.addAll("--check-render", "docs/GLOSSARY.md")
-}
-
-tasks.withType<VerificationReportTask>().configureEach {
-    if (name in setOf("verifyDocumentationMarkdown", "verifyDocumentationGlossary")) {
-        runtimeFiles.from(validationExecutable("node"), validationExecutable("uv"), validationExecutable("npm"))
-        runtimeFiles.from("docs/internal/tooling/markdown/node_modules")
-        if (name != "verifyDocumentationMarkdown") {
-            runtimeFiles.from(documentationPython, documentationEnvironment)
-            environmentVariables.put("UV_PROJECT_ENVIRONMENT", documentationEnvironment.get().asFile.absolutePath)
-        }
-    }
-}
-
-tasks.named("check") { dependsOn(verifyDocumentationGlossary, documentationToolingTest) }
-
 val productBuildGate = tasks.register("productBuildGate") {
     group = "verification"
     description = "Builds every module and verifies deterministic contracts, architecture and packaging without runtime qualification."
@@ -691,14 +587,15 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
 
 val verifyConfigurationIngress = tasks.register<Exec>("verifyConfigurationIngress") {
     group = "verification"
-    description = "Rejects undeclared Kast input references and ambient reads outside named ingress owners."
+    description = "Rejects undeclared Kast input references, declarations that nothing reads, and ambient reads outside named ingress owners."
     dependsOn(":cli:generateConfigurationCatalogue", configurationIngressTest)
     inputs.file(generatedConfigurationCatalogue)
     inputs.files("config/configuration-ingress.json", "packaging/internal/configuration/configuration_ingress.py", "packaging/configuration-schema.json")
     inputs.files(fileTree(layout.projectDirectory) {
         include("**/src/main/**/*.kt", "**/src/main/**/*.kts", "**/src/gradleTooling/**/*.kt",
             "**/src/main/scripts/**", "*.kts", "install.sh", "packaging/internal/*/*.sh", "packaging/internal/*/*.py",
-            "packaging/composed_bundle.py", "packaging/managed_headless.py")
+            "packaging/composed_bundle.py", "packaging/managed_headless.py",
+            "build-logic/**/*.kts", "control-go/**/*.go", "kotlin/**/*.kts", "packaging/**/*.py", "packaging/**/*.sh")
         exclude("**/build/**", "**/.gradle/**", "**/node_modules/**")
     })
     val root = layout.projectDirectory
@@ -722,34 +619,27 @@ val preparePythonTestEnvironment = tasks.register<Exec>("preparePythonTestEnviro
     commandLine("python3", layout.projectDirectory.file("packaging/internal/verification/prepare-python-test-environment.py"))
 }
 
-val naturalTaskTest = tasks.register<Exec>("naturalTaskTest") {
-    dependsOn(preparePythonTestEnvironment)
-    group = "verification"
-    description = "Checks the natural-task evaluation's call-site oracle and planning numbers."
-    inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
-    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/natural-tasks", "-p", "test_*.py")
-}
-
 val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
-    description = "Checks the answer-truth suite's scoring and the review-placement case rules."
+    description = "Checks the grading of the answer-truth suite and of the agent study."
     inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
     inputs.dir(layout.projectDirectory.dir("fixtures/closure"))
-    // The suite imports the call-site oracle from the natural-task evaluation.
-    inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
+    // The agent study uses the exact statistics of the evidence records.
+    inputs.dir(layout.projectDirectory.dir("experiments/evidence"))
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")
 }
 
-val siteMigrationTest = tasks.register<Exec>("siteMigrationTest") {
+val evidenceTest = tasks.register<Exec>("evidenceTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
-    description = "Checks the site-migration study's oracle wrapper, grader, runner, driver and analysis."
-    inputs.dir(layout.projectDirectory.dir("experiments/site-migration"))
-    // The study reuses the compiler oracle of the answer-truth suite and the credential projection of the natural-task runner.
-    inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
-    inputs.file(layout.projectDirectory.file("experiments/natural-tasks/episode_runner.py"))
-    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/site-migration", "-p", "test_*.py")
+    description = "Checks the exact statistics, the evidence records, and each number that a page shows."
+    inputs.dir(layout.projectDirectory.dir("experiments/evidence"))
+    inputs.dir(layout.projectDirectory.dir("experiments/answer-truth/cases"))
+    inputs.file(layout.projectDirectory.file("experiments/first-answer/design.json"))
+    inputs.dir(layout.projectDirectory.dir("experiments/first-answer/subjects"))
+    inputs.files(fileTree("docs/public") { include("*.mdx") }, "README.md")
+    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/evidence", "-p", "test_*.py")
 }
 
 val hostWorkTest = tasks.register<Exec>("hostWorkTest") {
@@ -765,23 +655,16 @@ val firstAnswerTest = tasks.register<Exec>("firstAnswerTest") {
     group = "verification"
     description = "Checks that the first-answer harness accepts only the correct, complete answer of the right revision."
     inputs.dir(layout.projectDirectory.dir("experiments/first-answer"))
-    // The harness uses the strict JSON readers of the Host work measurement, and its recorded answers describe this fixture.
+    // The harness uses the strict JSON readers of the Host work measurement and the exact statistics of the records.
+    // Its recorded answers describe the fixture.
     inputs.dir(layout.projectDirectory.dir("experiments/host-work"))
+    inputs.dir(layout.projectDirectory.dir("experiments/evidence"))
     inputs.dir(layout.projectDirectory.dir("fixtures/prepared-checkout"))
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/first-answer", "-p", "test_*.py")
 }
 
-val macBaselineTest = tasks.register<Exec>("macBaselineTest") {
-    dependsOn(preparePythonTestEnvironment)
-    group = "verification"
-    description = "Checks the answer judgement and the packed paths of the Mac baseline experiment."
-    inputs.dir(layout.projectDirectory.dir("experiments/mac-baseline"))
-    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/mac-baseline", "-p", "test_*.py")
-}
-
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, siteMigrationTest, hostWorkTest, firstAnswerTest,
-        macBaselineTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, answerTruthTest, evidenceTest, hostWorkTest, firstAnswerTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

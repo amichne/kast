@@ -23,6 +23,15 @@ internal enum class HookEagerPreparation {
     LAUNCH_FAILED,
 }
 
+/**
+ * What a session hook knows and does about one root. [start] begins background preparation only where an earlier query
+ * trusted the root or its worktree's checkout.
+ */
+internal class SessionPreparation(
+    val trust: (CanonicalRoot) -> SessionPreparationTrust,
+    val start: (CanonicalRoot) -> HookEagerPreparation,
+)
+
 /** The explicit preparation command a trusted root runs, detached from the hook. */
 internal fun eagerPreparationCommand(executable: Path, root: CanonicalRoot): List<String> =
     listOf(
@@ -33,6 +42,16 @@ internal fun eagerPreparationCommand(executable: Path, root: CanonicalRoot): Lis
         "--workspace",
         root.path.toString(),
     )
+
+/** Reads the trust that an earlier query gave to [root]. Without a verified installation there is none. */
+internal fun sessionTrust(
+    installed: Refinement<InstalledClientBinding, *>,
+    root: CanonicalRoot,
+): SessionPreparationTrust =
+    when (installed) {
+        is Refinement.Rejected -> SessionPreparationTrust.UNTRUSTED
+        is Refinement.Refined -> sessionPreparationTrust(installed.value.installation, root.path)
+    }
 
 /** The installed hook's eager step; the binding comes from the hook's own configuration owner. */
 internal fun eagerPreparation(

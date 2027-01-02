@@ -99,8 +99,6 @@ private fun admitHostedConnectionDispatch(request: HostedRequest.Work): HostedCo
         is HostedRequest.CleanUp -> HostedConnectionRequest.RunnerControlled
         is HostedRequest.Describe,
         is HostedRequest.Refresh,
-        is HostedRequest.Classes,
-        is HostedRequest.Supertype,
         is HostedRequest.PlanChange,
         is HostedRequest.ApplyChange,
         is HostedRequest.RecoverChange,

@@ -7,7 +7,11 @@ export PATH="$HOME/.local/bin:$PATH" LC_ALL=C.UTF-8
 tools_command=$here/kast-cloud-tools
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 kast=$HOME/.local/bin/kast
-mode=${DEV_SEED:-auto}
+profile=$HOME/.config/kast/environment.sh
+mode=${DEV_BASELINE:-auto}
+selection=${CLOUD_SESSION_BASELINE:-latest}
+# A provider can stop a setup that takes too long. The Host continues the work after the wait ends.
+export KAST_WORKSPACE_PREPARATION_WAIT=${KAST_WORKSPACE_PREPARATION_WAIT:-150000}
 
 fail() { echo "$1" >&2; exit 2; }
 (( $# == 1 )) || fail "USAGE: environment packages | tools | setup | resume"
@@ -18,40 +22,72 @@ case $1 in
   setup) ;;
   *) fail "UNKNOWN_OPERATION: $1" ;;
 esac
-if [[ -e $data/kast-cloud-seed.incomplete ]]; then
-  fail "SEED_INCOMPLETE: previous restore failed; inspect the store before retrying in a fresh environment"
-fi
 if [[ $1 == resume ]]; then exec "$tools_command" resume; fi
-case $mode in auto|required|off) ;; *) fail "INVALID_DEV_SEED: $mode" ;; esac
+case $mode in auto|required|off) ;; *) fail "INVALID_DEV_BASELINE: $mode" ;; esac
+case $selection in latest|pinned) ;; *) fail "INVALID_SESSION_BASELINE: $selection" ;; esac
 
 # Continue independent steps after a failure, including settling the Host after a failed wait.
-tools=skipped restore=skipped gradle=skipped upgrade=skipped index=skipped stop=skipped
+tools=skipped restore=skipped gradle=skipped index=skipped stop=skipped agent=skipped
 if "$tools_command" install; then tools=passed; else tools=failed; fi
 
-cold() {
-  echo "COLD_PREPARATION: $1" >&2
-  if [[ -x $kast && -f $data/kast/management.json ]] || ./install.sh --channel preview; then
-    restore=cold
+# Prints the image of kast-baseline.json at the digest that its latest tag names now. CI moves the tag only after the
+# offline check of a baseline. Kast gets a digest and never the tag, so it still checks the exact bytes. The pin becomes
+# old with each change of the build, and a setup then repeats the work of the baseline.
+latest_baseline() {
+  local image repository token digest
+  image=$(jq -er '.baseline | sub("[:@].*"; "")' kast-baseline.json) || return 1
+  [[ $image == ghcr.io/* ]] || return 1
+  repository=${image#ghcr.io/}
+  token=$(curl -fsSL --retry 3 --max-time 20 "https://ghcr.io/token?scope=repository:$repository:pull" \
+    | jq -er .token) || return 1
+  digest=$(curl -fsSL --retry 3 --max-time 20 --head --output /dev/null --write-out '%header{docker-content-digest}' \
+    --header "Authorization: Bearer $token" --header 'Accept: application/vnd.oci.image.index.v1+json' \
+    "https://ghcr.io/v2/$repository/manifests/latest") || return 1
+  [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  echo "$image@$digest"
+}
+
+# The store exists before a baseline is accepted, so the pending file makes the next setup ask for the baseline again.
+pending=$data/kast-cloud-baseline.pending
+prepared=$data/kast-cloud-baseline.prepared
+if [[ ! -e $pending && -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
+  restore=reused
+else
+  # The build cache answers only to the Java release that filled it. The image of a provider can name an older one.
+  # shellcheck disable=SC1090
+  if [[ $tools == passed ]]; then source "$profile"; fi
+  # kast-baseline.json pins the baseline. Kast reports a cold start in auto, and refuses changed bytes in each mode.
+  # Gradle's properties are an input of the model. After a later change, each new session would import the build again.
+  mkdir -p "$data"
+  touch "$pending"
+  reference=()
+  if [[ $mode == off ]]; then
+    echo "baseline=off" >&2
+  elif [[ $selection == pinned ]]; then
+    echo "baseline=pinned" >&2
+  elif latest=$(latest_baseline); then
+    echo "baseline=$latest" >&2
+    reference=(--from "$latest")
+  else
+    echo "BASELINE_LATEST_UNKNOWN: the registry named no digest; the setup uses the pin of kast-baseline.json" >&2
+  fi
+  if ! ./install.sh --channel preview || ! "$tools_command" trust-store \
+      || ! "$tools_command" gradle || { [[ $tools == passed ]] && ! "$tools_command" properties; }; then
+    restore=failed
+  elif "$kast" workspace prepare --baseline "$mode" --json "${reference[@]}" > "$prepared"; then
+    restore=baseline
+  elif [[ $mode == auto && -d $data/kast-workspaces/shared/gradle/caches ]]; then
+    # A refusal comes before Gradle has files. After that, only a build or the wait ends early, and a step below waits
+    # again.
+    echo "PREPARATION_UNFINISHED: the setup continues with the state that is present" >&2
+    restore=baseline
   else
     restore=failed
   fi
-}
-
-# Never replay an archive over existing state. A failed layer download or import is a hard
-# failure. Only an unavailable or incompatible seed rejected before extraction permits fallback.
-if [[ -d $data/kast-workspaces && -f $data/kast/management.json && -x $kast ]]; then
-  restore=reused
-elif [[ $mode == off ]]; then
-  cold "seed disabled"
-elif "$here/../cloud-seed/kast-cloud-seed" restore; then
-  restore=passed
-elif [[ $? == 3 && $mode == auto ]]; then
-  cold "seed unavailable or incompatible"
-else
-  restore=failed
 fi
 
 if [[ $restore != failed ]]; then
+  rm -f "$pending"
   if [[ -n ${CLOUD_SESSION_KAST_LINK:-} ]]; then
     link=$CLOUD_SESSION_KAST_LINK
     if [[ $link != "$kast" && ! $link -ef $kast ]]; then
@@ -62,19 +98,34 @@ if [[ $restore != failed ]]; then
   fi
 
   gradle=passed
-  if [[ $restore == passed ]] && ! "$tools_command" gradle; then gradle=failed; fi
-  if ! "$tools_command" prepare; then gradle=failed; fi
-  if [[ $restore == passed ]]; then
-    if "$kast" upgrade --channel preview >/dev/null; then upgrade=passed; else upgrade=failed; fi
+  # Gradle starts one daemon for each Java home. Kast names the Java of its Gradle import only after the first Host.
+  # The properties name a link, so this step leaves them and the imported model as they are.
+  if [[ $restore == baseline && $tools == passed && -s $prepared ]]; then
+    java=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("javaHome", ""))' "$prepared" 2>/dev/null) || java=
+    if [[ -z $java ]]; then
+      echo "GRADLE_JAVA_UNKNOWN: this Kast names no Java for its Gradle import; ./gradlew keeps a daemon of its own" >&2
+    elif ! "$tools_command" java "$java"; then
+      gradle=failed
+    fi
   fi
-  if KAST_WORKSPACE_PREPARATION_WAIT=${KAST_WORKSPACE_PREPARATION_WAIT:-150000} "$kast" workspace wait --workspace "$PWD"; then
+  rm -f "$prepared"
+  if ! "$tools_command" prepare; then gradle=failed; fi
+  if "$kast" workspace wait --workspace "$PWD"; then
     index=passed
   else
     index=failed
   fi
   if "$kast" stop --workspace "$PWD" >/dev/null; then stop=passed; else stop=failed; fi
+  # Kast made its generated sources with a Gradle daemon on the Java of the tools, before it named the Java of its
+  # import. That daemon would keep its memory for three idle hours. This home is new, so no other build uses a daemon.
+  if [[ $restore == baseline && $tools == passed ]] && ! ./gradlew --stop >/dev/null; then stop=failed; fi
+  # The session hook of the plugin starts the Host with each session. The first query then waits only for the rest.
+  if [[ -n ${CLOUD_SESSION_AGENT:-} ]]; then
+    if "$kast" agent install "$CLOUD_SESSION_AGENT"; then agent=passed; else agent=failed; fi
+  fi
 fi
 
-summary="tools=$tools restore=$restore gradle=$gradle upgrade=$upgrade index=$index stop=$stop"
-echo "cloud-session setup $summary seconds=$SECONDS"
-[[ $summary != *failed* ]]
+# A session works without the plugin and only waits longer for its first query, so agent=failed does not fail the setup.
+required="tools=$tools restore=$restore gradle=$gradle index=$index stop=$stop"
+echo "cloud-session setup $required agent=$agent seconds=$SECONDS"
+[[ $required != *failed* ]]

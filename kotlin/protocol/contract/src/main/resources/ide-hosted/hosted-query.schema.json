@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Manual hosted Kotlin query result",
+  "title": "Hosted read rejection",
   "oneOf": [
     {
       "type": "object",
@@ -27,30 +27,17 @@
             "BUSY",
             "READER_WAIT_EXPIRED",
             "STALE_REQUEST",
-            "INVALID_SELECTION",
-            "DECLARATION_NOT_FOUND",
-            "AMBIGUOUS_DECLARATION",
-            "DECLARATION_IDENTITY_MISMATCH",
             "PROJECT_UNAVAILABLE",
             "INDEXING",
             "WRONG_THREAD",
             "DIRTY_DOCUMENTS",
             "UNCOMMITTED_DOCUMENTS",
-            "CONTENT_MOVED",
             "MODEL_MOVED",
-            "UNSUPPORTED_MODEL",
-            "UNSUPPORTED_DECLARATION",
-            "UNRESOLVED_SUPERTYPE",
-            "FILE_UNAVAILABLE",
-            "FILE_TOO_LARGE",
-            "OUTSIDE_SCOPE",
-            "AMBIGUOUS_SCOPE",
             "READ_PREEMPTED",
             "CANCELLED",
             "BUDGET_EXCEEDED",
             "PLATFORM_FAILURE",
             "PROJECT_ADMISSION_REJECTED",
-            "MODEL_CAPTURE_REJECTED",
             "READ_EPOCH_REJECTED",
             "FRESHNESS_REJECTED",
             "RESULT_LIMIT_EXCEEDED",
@@ -186,251 +173,9 @@
           }
         }
       ]
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "schemaVersion",
-        "outcome",
-        "publication",
-        "content",
-        "scope",
-        "kind",
-        "supertype",
-        "inheritor",
-        "stage",
-        "workspaceRoot",
-        "host"
-      ],
-      "properties": {
-        "schemaVersion": {
-          "const": 1
-        },
-        "outcome": {
-          "const": "published"
-        },
-        "publication": {
-          "const": "request_local_same_source_epoch"
-        },
-        "content": {
-          "const": "saved_committed_ide_vfs"
-        },
-        "scope": {
-          "const": "cached_gradle_source_folders"
-        },
-        "kind": {
-          "const": "inheritors"
-        },
-        "supertype": {
-          "$ref": "#/$defs/declaration"
-        },
-        "inheritor": {
-          "$ref": "#/$defs/declaration"
-        },
-        "stage": {
-          "enum": [
-            "REQUEST_ADMISSION",
-            "PROJECT_ADMISSION",
-            "EPOCH_OBSERVATION",
-            "MODEL_CAPTURE",
-            "SEMANTIC_READ",
-            "CONTENT_REVALIDATION",
-            "RESULT_DETACHED"
-          ]
-        },
-        "workspaceRoot": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "host": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "ideBuild",
-            "kotlinBuild"
-          ],
-          "properties": {
-            "ideBuild": {
-              "type": "string",
-              "maxLength": 128
-            },
-            "kotlinBuild": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "schemaVersion",
-        "outcome",
-        "publication",
-        "content",
-        "scope",
-        "kind",
-        "stage",
-        "workspaceRoot",
-        "host",
-        "name",
-        "indexAuthority",
-        "declarations"
-      ],
-      "properties": {
-        "schemaVersion": {
-          "const": 1
-        },
-        "outcome": {
-          "const": "published"
-        },
-        "publication": {
-          "const": "request_local_same_source_epoch"
-        },
-        "content": {
-          "const": "saved_committed_ide_vfs"
-        },
-        "scope": {
-          "const": "cached_gradle_source_folders"
-        },
-        "kind": {
-          "const": "classes"
-        },
-        "stage": {
-          "enum": [
-            "REQUEST_ADMISSION",
-            "PROJECT_ADMISSION",
-            "EPOCH_OBSERVATION",
-            "MODEL_CAPTURE",
-            "SEMANTIC_READ",
-            "CONTENT_REVALIDATION",
-            "RESULT_DETACHED"
-          ]
-        },
-        "workspaceRoot": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "host": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "ideBuild",
-            "kotlinBuild"
-          ],
-          "properties": {
-            "ideBuild": {
-              "type": "string",
-              "maxLength": 128
-            },
-            "kotlinBuild": {
-              "type": "string",
-              "maxLength": 128
-            }
-          }
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512
-        },
-        "indexAuthority": {
-          "const": "existing_ide_kotlin_stub_index"
-        },
-        "declarations": {
-          "type": "array",
-          "maxItems": 32,
-          "items": {
-            "$ref": "#/$defs/declaration"
-          }
-        }
-      }
     }
   ],
   "$defs": {
-    "declaration": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "file",
-        "compilerIdentity",
-        "signature",
-        "canonicalSignature",
-        "documentStamp",
-        "vfsStamp",
-        "module",
-        "gradleBuildRoot",
-        "gradleProject",
-        "sourceRoot",
-        "sourceKind",
-        "provenanceAuthority"
-      ],
-      "properties": {
-        "file": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "compilerIdentity": {
-          "type": "string",
-          "pattern": "^canonical-signature-sha256-v1\\|[a-f0-9]{64}$"
-        },
-        "signature": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "kind",
-            "qualifiedIdentity"
-          ],
-          "properties": {
-            "kind": {
-              "const": "class_like"
-            },
-            "qualifiedIdentity": {
-              "type": "string",
-              "maxLength": 4096
-            }
-          }
-        },
-        "canonicalSignature": {
-          "type": "string",
-          "maxLength": 8192
-        },
-        "documentStamp": {
-          "type": "integer"
-        },
-        "vfsStamp": {
-          "type": "integer"
-        },
-        "module": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "gradleBuildRoot": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "gradleProject": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "sourceRoot": {
-          "type": "string",
-          "maxLength": 4096
-        },
-        "sourceKind": {
-          "enum": [
-            "PRODUCTION",
-            "TEST"
-          ]
-        },
-        "provenanceAuthority": {
-          "const": "cached_source_folder_flag"
-        }
-      }
-    },
     "moduleIdentity": {
       "type": "object",
       "additionalProperties": false,
@@ -1252,11 +997,9 @@
     },
     "readLimitParameter": {
       "enum": [
-        "KAST_READ_MODEL_CACHED_GRADLE_MODELS",
         "KAST_READ_MODEL_SOURCE_ROOTS_PER_MODULE",
         "KAST_READ_MODEL_CLASSPATH_ENTRIES_PER_MODULE",
         "KAST_READ_MODEL_IDENTITY_CHARACTERS",
-        "KAST_READ_MODEL_PATH_CHARACTERS",
         "KAST_READ_MODEL_CLASSPATH_URL_CHARACTERS",
         "KAST_READ_EPOCH_CACHED_GRADLE_MODELS",
         "KAST_READ_EPOCH_VFS_EVENTS",
@@ -1297,21 +1040,13 @@
         "KAST_READ_HOST_READERS",
         "KAST_READ_HOST_CONNECTION_MILLIS",
         "KAST_READ_CLIENT_EXCHANGE_MILLIS",
-        "KAST_READ_HOST_FILE_CHARACTERS",
-        "KAST_READ_HOST_CLASS_CANDIDATES",
         "KAST_READ_DIAGNOSTIC_SCOPE_FILES",
         "KAST_READ_DIAGNOSTIC_SCOPE_WORK",
         "KAST_READ_DIAGNOSTIC_SCOPE_MILLIS",
         "KAST_READ_DIAGNOSTIC_COUNT",
         "KAST_READ_DIAGNOSTIC_FAILURES",
         "KAST_READ_DIAGNOSTIC_FRAMES",
-        "KAST_READ_DIAGNOSTIC_TEXT_CHARACTERS",
-        "KAST_READ_PROVIDER_OUTPUT_BYTES",
-        "KAST_READ_PROVIDER_INVOCATION_MILLIS",
-        "KAST_READ_PROVIDER_GRAPH_INVOCATION_MILLIS",
-        "KAST_READ_PROCESS_INPUT_BYTES",
-        "KAST_READ_PROCESS_OUTPUT_BYTES",
-        "KAST_READ_PROCESS_TIMEOUT_MILLIS"
+        "KAST_READ_DIAGNOSTIC_TEXT_CHARACTERS"
       ]
     },
     "publicationFailureDetail": {

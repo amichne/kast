@@ -80,7 +80,9 @@ private class KtorCodexUpstreamConnection(
                 }
                 null,
                 is Frame.Close -> CoordinatorUpstreamFrame.Closed
-                else -> CoordinatorUpstreamFrame.Rejected
+                is Frame.Binary,
+                is Frame.Ping,
+                is Frame.Pong -> CoordinatorUpstreamFrame.Rejected
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

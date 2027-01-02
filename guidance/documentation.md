@@ -1,25 +1,23 @@
 ---
 type: Engineering Guide
-title: "Kast documentation and terminology"
-description: "Read before writing or changing repository prose."
+title: "Kast repository prose"
+description: "Read before writing or changing prose in this repository."
 resource: "repo://guidance/documentation.md"
 tags: [kast, guidance]
-timestamp: "2026-12-16T18:40:00Z"
-source_revision: 07f92a9ab7b43fcd52859af6ed4f4ad06e99b7d3
+timestamp: "2026-12-31T23:59:00Z"
+source_revision: c0c122b95589164ac2e409edbcdda92f5ff72536
 code_sources:
-  - path: docs/glossary.json
+  - path: config/knowledge/surfaces.py
 ---
 
-# Documentation and terminology
+# Repository prose
 
-Read this guide before you write or change repository prose.
+Read this guide before you write or change prose in this repository.
 
 ## Rules
 
-- Use the [glossary](../docs/GLOSSARY.md) as the canonical vocabulary for repository prose. `docs/glossary.json` owns definitions, distinctions, source evidence, and rejected forms.
-- Use each term for its defined concept. Add a source-backed definition before a new domain term becomes shared vocabulary.
-- Preserve code identifiers, commands, UI labels, generated contracts, and attributed quotations. Do not rename a distinct concept because its wording resembles another term.
-- Keep only current prose. Delete a document when its work ends or its subject leaves the product. Do not archive it.
-- Apply terminology changes within the glossary's declared scope.
-- Edit the JSON source. Regenerate its reader view through [the documentation policy](../docs/internal/documentation-structure.md#glossary-ownership).
-- Keep the README focused on reader value and one default installation path. Put options, lifecycle behavior, and runtime detail in reference documentation.
+- Choose the reader first. A person reads the README and [the website](../docs/AGENTS.md). An agent reads `AGENTS.md` and this directory. No other page exists.
+- Write a guide only for a rule or a procedure that the code cannot show. When a test, a type or `--help` states a fact, leave the fact there.
+- Keep only current prose. Delete a document when its work ends or its subject leaves the product. Git holds the history.
+- Use one name for one concept, and take the name from the code or the command.
+- Preserve code identifiers, commands, UI labels, generated contracts and quotations.

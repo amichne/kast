@@ -1,6 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import org.junit.jupiter.api.Assertions.assertEquals

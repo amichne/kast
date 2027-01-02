@@ -12,9 +12,9 @@ internal class HostedReadDiagnostics(
     private val clock: () -> Long,
     private val limits: ReadLimits = ReadLimits.Default,
     private val publishPhase: (HostedNativePhaseEntry) -> Unit = {},
-    private val publishAdmission: (HostedReadActionStarted) -> Unit = {},
-    private val publishCall: (HostedReadCallStarted) -> Unit = {},
-    private val publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable,
+    publishAdmission: (HostedReadActionStarted) -> Unit = {},
+    publishCall: (HostedReadCallStarted) -> Unit = {},
+    publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable,
     private val publishHold: (HostedReaderHold) -> Unit = {},
     private val publish: (HostedReadDiagnosticReceipt) -> Unit,
 ) : IntellijReadObservation {
@@ -178,10 +178,6 @@ internal class HostedReadDiagnostics(
     }
 
     private fun elapsed(): Long = (clock() - started).coerceAtLeast(0)
-
-    internal companion object {
-        const val MAX_COUNT = 1_000_000_000L
-    }
 }
 
 @Serializable

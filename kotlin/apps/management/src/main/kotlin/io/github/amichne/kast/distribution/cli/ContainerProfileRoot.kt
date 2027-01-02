@@ -16,6 +16,10 @@ value class ContainerProfileRoot private constructor(val path: Path) {
     internal val system: Path
         get() = path.resolve("state/system")
 
+    /** The private user home of the Host, which holds its IDE lock and its change evidence. */
+    internal val home: Path
+        get() = path.resolve("state/home")
+
     /** The Host launch this profile selected. */
     val selectedIde: Path
         get() = path.resolve("config/selected-ide.json")

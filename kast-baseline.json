@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "baseline": "ghcr.io/amichne/kast-kast-baseline@sha256:343392471692abaa885887465850fbfdcc7f3fe9929f56e2fcf0ed5ab1afc125",
+  "prepare": ["classes", "testClasses"],
+  "generate": [":distribution:version:generateManagementVersion"],
+  "gradleModel": true,
+  "gradleBuildCache": true,
+  "readiness": {
+    "name": "KastDirectToolSession",
+    "file": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
+  },
+  "hostHeapMib": 6144
+}

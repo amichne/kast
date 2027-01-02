@@ -59,8 +59,6 @@ private constructor(private val entries: Map<QueryImpactPlacementKey, QueryImpac
     val size: Int
         get() = entries.size
 
-    fun placement(site: ValueSite): QueryImpactSitePlacement = placement(QueryImpactPlacementKey.of(site))
-
     fun placement(key: QueryImpactPlacementKey): QueryImpactSitePlacement =
         entries[key] ?: QueryImpactSitePlacement.Unplaced(QueryImpactPlacementFailure.NotPlaced)
 

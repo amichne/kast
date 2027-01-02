@@ -79,9 +79,6 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
             val refused = assertInstanceOf(QueryCompletionEvidenceDocument.Refused::class.java, rejection.evidence)
             assertEquals(listOf(compiled), refused.omissions.values.map { it.evidence.cause })
             assertEquals(ReadRecoveryAction.RERUN_ACCEPTING_PARTIAL, rejection.recoveryAction())
-            val rerun = refused.rerunRequest(run)
-            assertEquals(QueryAcceptedCompletenessDocument.PARTIAL, rerun.acceptedCompleteness)
-            assertEquals(run, rerun.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.COMPLETE))
         }
 
     @Test

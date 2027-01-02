@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 @Serializable
@@ -66,8 +65,6 @@ internal class CoordinatorStatusSnapshot private constructor(internal val observ
 
     val serviceGeneration: String
         get() = observed.serviceGeneration
-
-    fun document(): JsonObject = Json.encodeToJsonElement(observed).jsonObject
 
     fun belongsTo(
         owner: io.github.amichne.kast.coordinator.protocol.ThreadBindingOwner.Installation,

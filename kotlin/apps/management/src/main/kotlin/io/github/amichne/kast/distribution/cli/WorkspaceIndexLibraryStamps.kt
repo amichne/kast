@@ -16,8 +16,6 @@ import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 /*
  * Carry the content digests of indexed Gradle home archives from export to import. IntelliJ indexes an archive again

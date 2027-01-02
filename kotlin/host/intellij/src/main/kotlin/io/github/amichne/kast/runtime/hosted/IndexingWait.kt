@@ -46,7 +46,26 @@ private fun HostedSemanticReadResult.Rejected.isPresemanticIndexing(): Boolean =
             is HostedQueryFailure.Freshness -> reason.cause == VfsPassiveReadAdmissionFailure.DumbMode
             is HostedQueryFailure.NamedSourceScope -> reason.cause == NamedGradleSourceScopeFailure.INDEXING
             HostedQueryFailure.INDEXING -> true
-            else -> false
+            is HostedQueryFailure.Configuration,
+            HostedQueryFailure.RETIRED,
+            HostedQueryFailure.WRONG_ENDPOINT,
+            HostedQueryFailure.WRONG_PROJECT,
+            HostedQueryFailure.BUSY,
+            is HostedQueryFailure.ReaderWaitExpired,
+            HostedQueryFailure.STALE_REQUEST,
+            HostedQueryFailure.PROJECT_UNAVAILABLE,
+            HostedQueryFailure.WRONG_THREAD,
+            HostedQueryFailure.DIRTY_DOCUMENTS,
+            HostedQueryFailure.UNCOMMITTED_DOCUMENTS,
+            HostedQueryFailure.MODEL_MOVED,
+            HostedQueryFailure.RESULT_LIMIT_EXCEEDED,
+            HostedQueryFailure.READ_PREEMPTED,
+            HostedQueryFailure.CANCELLED,
+            HostedQueryFailure.BUDGET_EXCEEDED,
+            HostedQueryFailure.CALLER_TIMEOUT,
+            is HostedQueryFailure.Platform,
+            is HostedQueryFailure.Publication,
+            is HostedQueryFailure.LiveAuthority -> false
         }
 
 internal suspend fun awaitHostedSmartMode(

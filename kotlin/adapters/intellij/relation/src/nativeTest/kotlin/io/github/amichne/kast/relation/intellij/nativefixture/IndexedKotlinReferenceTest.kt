@@ -49,8 +49,7 @@ class IndexedKotlinReferenceTest : NewLightKotlinCodeInsightFixtureTestCase() {
         IndexingTestUtil.waitUntilIndexesAreReady(project)
         assertTrue(caller.virtualFile is VirtualFileWithId)
         assertTrue(target.virtualFile is VirtualFileWithId)
-        val indexed =
-            KotlinFunctionShortNameIndex.Helper.get("target", project, GlobalSearchScope.projectScope(project))
+        val indexed = KotlinFunctionShortNameIndex.Helper["target", project, GlobalSearchScope.projectScope(project)]
         assertTrue(indexed.contains(declaration))
         assertSame(declaration, checkNotNull(myFixture.getReferenceAtCaretPosition()).resolve())
         val scope = GlobalSearchScope.projectScope(project)

@@ -31,7 +31,7 @@ internal data class NativeFactoryValueContext(
 internal class IntellijFactoryCaptureValues(
     private val context: IntellijCallbackFlowContext,
     private val summaries: CallbackParameterSummaries,
-    private val scope: NativeFactoryValueContext,
+    scope: NativeFactoryValueContext,
 ) {
     private val invocation = scope.invocation
     private val factory = invocation.callable as io.github.amichne.kast.relation.contract.RelationEndpoint.Resolved

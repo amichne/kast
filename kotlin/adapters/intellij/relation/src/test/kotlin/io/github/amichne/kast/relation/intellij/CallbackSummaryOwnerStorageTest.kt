@@ -157,7 +157,7 @@ private fun SummaryStorageFixture.observedOwner(summary: CallbackParameterSummar
             obligations = setOf(CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION),
         )
         .refined()
-        .withExecution(summary.instantiate(body, binding).refined())
+        .withExecution(summary.instantiate(body, CallbackBindingEvidence.Bound(binding)).refined())
         .refined()
 }
 

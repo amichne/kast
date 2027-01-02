@@ -150,11 +150,8 @@ class VerificationPlanTest(unittest.TestCase):
              ":verifyVerificationGraph", ":verifyFileLengthBaseline"},
             set(plan.tasks),
         )
-        self.assertTrue(
-            {":verifyDocumentationGlossary", ":verifyDocumentationMarkdown", ":documentationToolingTest"}
-            .isdisjoint(plan.tasks)
-        )
-        for path in ("docs/internal/tooling/markdown/parse.ts", "docs/glossary.json", "README.md"):
+        self.assertNotIn(":evidenceTest", plan.tasks)
+        for path in ("config/knowledge/surfaces.py", "docs/public/docs.json", "README.md"):
             self.assertEqual(selection.Failure.UNKNOWN_OWNER, self.plan(path))
 
     def test_shared_fixture_keeps_direct_and_exported_fixture_consumers(self):

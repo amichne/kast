@@ -1,7 +1,5 @@
 package io.github.amichne.kast.coordinator
 
-import io.github.amichne.kast.distribution.managed.ControlInventoryAccepted
-import io.github.amichne.kast.distribution.managed.ControlInventoryBoundary
 import io.github.amichne.kast.kernel.Refinement
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -21,54 +19,28 @@ import org.junit.jupiter.api.parallel.Resources
 @ResourceLock(Resources.SYSTEM_ERR)
 class RuntimeIdentityObservationTest {
     @Test
-    fun `passive identity inspection keeps successful inventory counters off stderr`(@TempDir root: Path) {
+    fun `an admitted payload reports its inventory once and creates no state`(@TempDir root: Path) {
         val product = payload(root)
-        val observed = capture { CoordinatorInstallationState.observe(product) }
-        assertEquals(Refinement.Rejected(InstallationStateFailure.EPOCH_ABSENT), observed.value)
-        assertEquals("", observed.stderr)
+        val admitted = capture { admit(product) }
+        assertTrue(admitted.value is Refinement.Refined)
+        val report = Json.parseToJsonElement(admitted.stderr.trim()).jsonObject
+        assertEquals(
+            mapOf(
+                "boundary" to "RUNTIME_IDENTITY",
+                "traversedEntries" to "5",
+                "payloadFiles" to "2",
+                "payloadBytes" to "15",
+            ),
+            report.mapValues { it.value.jsonPrimitive.content },
+        )
         assertFalse(Files.exists(product.resolve("state")))
     }
 
     @Test
-    fun `passive inspection of an admitted owner is quiet and leaves epoch unchanged`(@TempDir root: Path) {
-        val product = payload(root)
-        val admitted = capture { CoordinatorInstallationState.admit(product) }
-        assertTrue(admitted.value is Refinement.Refined)
-        val startup = Json.parseToJsonElement(admitted.stderr.trim()).jsonObject
-        assertEquals(setOf("boundary", "traversedEntries", "payloadFiles", "payloadBytes"), startup.keys)
-        assertEquals("RUNTIME_IDENTITY", startup.getValue("boundary").jsonPrimitive.content)
-        val epoch = Files.readString(product.resolve("state/epoch.json"))
-        val observed = capture { CoordinatorInstallationState.observe(product) }
-        assertEquals(admitted.value, observed.value)
-        assertEquals("", observed.stderr)
-        assertEquals(epoch, Files.readString(product.resolve("state/epoch.json")))
-    }
-
-    @Test
-    fun `passive inspection offers typed counters to an explicit diagnostic sink`(@TempDir root: Path) {
-        val product = payload(root)
-        val observations = mutableListOf<ControlInventoryAccepted>()
-        val observed = capture { CoordinatorInstallationState.observe(product, observations::add) }
-        assertEquals(Refinement.Rejected(InstallationStateFailure.EPOCH_ABSENT), observed.value)
-        assertEquals("", observed.stderr)
-        assertEquals(
-            listOf(
-                ControlInventoryAccepted(
-                    boundary = ControlInventoryBoundary.RUNTIME_IDENTITY,
-                    traversedEntries = 5,
-                    payloadFiles = 2,
-                    payloadBytes = 15,
-                )
-            ),
-            observations,
-        )
-    }
-
-    @Test
-    fun `passive rejected payload still emits bounded finite failure diagnostics`(@TempDir root: Path) {
+    fun `a rejected payload emits bounded finite failure diagnostics`(@TempDir root: Path) {
         val product = payload(root)
         Files.createSymbolicLink(product.resolve("lib/foreign"), product.parent)
-        val observed = capture { CoordinatorInstallationState.observe(product) }
+        val observed = capture { admit(product) }
         assertEquals(Refinement.Rejected(InstallationStateFailure.PAYLOAD_REJECTED), observed.value)
         val diagnostic = Json.parseToJsonElement(observed.stderr.trim()).jsonObject
         assertEquals(setOf("boundary", "failure"), diagnostic.keys)
@@ -76,6 +48,9 @@ class RuntimeIdentityObservationTest {
         assertEquals("UNSUPPORTED_ENTRY", diagnostic.getValue("failure").jsonPrimitive.content)
         assertFalse(observed.stderr.contains(product.toString()))
     }
+
+    private fun admit(product: Path) =
+        CoordinatorInstallationState.admitSemantic(product, CoordinatorServiceGeneration.fresh())
 
     private fun payload(root: Path): Path {
         val product = Files.createDirectory(root.resolve("product"))

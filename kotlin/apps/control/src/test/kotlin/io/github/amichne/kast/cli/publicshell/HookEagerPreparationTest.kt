@@ -1,6 +1,9 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.distribution.cli.SessionPreparationTrust
+import io.github.amichne.kast.distribution.cli.SessionPreparationTrust.TRUSTED_WORKSPACE
+import io.github.amichne.kast.distribution.cli.SessionPreparationTrust.TRUSTED_WORKTREE
+import io.github.amichne.kast.distribution.cli.SessionPreparationTrust.UNTRUSTED
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
@@ -59,10 +62,11 @@ class HookEagerPreparationTest {
                     preparePublicHook(
                         listOf("hook", "session-start", "--host", "plain", "--workspace", root.path.toString()),
                         ByteArrayInputStream(ByteArray(0)),
-                        eager = { selected ->
-                            assertEquals(root, selected)
-                            outcome
-                        },
+                        session =
+                            SessionPreparation({ error("One project needs no choice") }) { selected ->
+                                assertEquals(root, selected)
+                                outcome
+                            },
                     ) { _, _ ->
                         error("A session hook never waits on preparation")
                     }
@@ -109,12 +113,41 @@ class HookEagerPreparationTest {
         assertTrue(context.endsWith("\n\n$SESSION_ROUTING"))
     }
 
-    private fun contextAbove(eager: (CanonicalRoot) -> HookEagerPreparation): String {
+    @Test
+    fun `a session above several projects prepares the only one that an earlier query used`() {
+        val (used, other) = severalProjects()
+        val context =
+            contextAbove({ if (it == used) TRUSTED_WORKSPACE else UNTRUSTED }) { selected ->
+                assertEquals(used, selected)
+                HookEagerPreparation.STARTED_WORKSPACE
+            }
+        assertTrue(
+            context.startsWith("Run each Kast command from inside its Gradle project: ${used.path}, ${other.path}")
+        )
+        assertTrue(context.contains("Earlier queries used only ${used.path}. Kast is preparing"))
+        assertTrue(context.endsWith("\n\n$SESSION_ROUTING"))
+    }
+
+    @Test
+    fun `several used projects and a worktree without its checkout start no Host`() {
+        val (first, second) = severalProjects()
+        for (trust in listOf(TRUSTED_WORKSPACE, TRUSTED_WORKTREE)) {
+            val context = contextAbove({ trust }) { error("$trust must not start Hosts") }
+            assertTrue(context.contains("${first.path}, ${second.path}. Kast defers"))
+        }
+    }
+
+    private fun severalProjects(): Pair<CanonicalRoot, CanonicalRoot> = gradleRoot("first") to gradleRoot("second")
+
+    private fun contextAbove(
+        trust: (CanonicalRoot) -> SessionPreparationTrust = { UNTRUSTED },
+        eager: (CanonicalRoot) -> HookEagerPreparation,
+    ): String {
         val output =
             preparePublicHook(
                 listOf("hook", "session-start", "--host", "plain", "--workspace", temporary.toString()),
                 ByteArrayInputStream(ByteArray(0)),
-                eager = eager,
+                session = SessionPreparation(trust, eager),
             ) { _, _ ->
                 error("A session hook never waits on preparation")
             }
@@ -128,7 +161,7 @@ class HookEagerPreparationTest {
             preparePublicHook(
                 listOf("hook", "session-start", "--host", "agent", "--workspace", temporary.toString()),
                 ByteArrayInputStream(ByteArray(0)),
-                eager = { error("Non-project trust check") },
+                session = SessionPreparation({ error("Non-project trust check") }) { error("Non-project preparation") },
             ) { _, _ ->
                 error("Non-project preparation")
             }
@@ -136,8 +169,8 @@ class HookEagerPreparationTest {
         assertEquals(emptySet<String>(), Json.parseToJsonElement(output.text).jsonObject.keys)
     }
 
-    private fun gradleRoot() =
-        Files.createDirectories(temporary.resolve("project")).let { project ->
+    private fun gradleRoot(name: String = "project") =
+        Files.createDirectories(temporary.resolve(name)).let { project ->
             Files.writeString(project.resolve("settings.gradle.kts"), "")
             (FilesystemCanonicalRootDiscovery.discover(project) as CanonicalRootDiscovery.Discovered).root
         }

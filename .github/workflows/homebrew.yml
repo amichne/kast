@@ -5,6 +5,7 @@ name: Homebrew installation
 # published builds, so no required check reads it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/homebrew.yml
       - control-go/internal/frontend/homebrew.go
@@ -34,7 +35,7 @@ concurrency:
 jobs:
   install:
     name: Install, upgrade and remove Kast with Homebrew
-    if: vars.KAST_MACOS_CHECKS == 'true'
+    if: vars.KAST_MACOS_CHECKS == 'true' && !github.event.pull_request.draft
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -43,7 +44,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -82,7 +83,7 @@ jobs:
           persist-credentials: false
 
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 

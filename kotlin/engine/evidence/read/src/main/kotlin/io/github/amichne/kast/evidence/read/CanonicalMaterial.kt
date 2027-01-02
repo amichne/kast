@@ -55,8 +55,6 @@ class CanonicalWriter internal constructor() {
 
     @IgnorableReturnValue fun append(value: Int): CanonicalWriter = apply { content.append(value) }
 
-    @IgnorableReturnValue fun append(value: Long): CanonicalWriter = apply { content.append(value) }
-
     @EvidenceCodec
     @IgnorableReturnValue
     fun append(value: SemanticReadRevisionKey): CanonicalWriter = append(value.text())

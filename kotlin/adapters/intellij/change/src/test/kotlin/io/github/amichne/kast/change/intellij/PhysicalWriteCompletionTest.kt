@@ -1,7 +1,6 @@
 package io.github.amichne.kast.change.intellij
 
 import io.github.amichne.kast.change.apply.SourceWriteFailure
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals

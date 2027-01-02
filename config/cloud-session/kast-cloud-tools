@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared operations for bare hosts, seed jobs and the development image.
+# Shared operations for bare hosts and the development image.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -7,7 +7,11 @@ cd "${DEV_CHECKOUT:-$here/../..}"
 links=$HOME/.local/bin
 config=$HOME/.config/kast
 profile=$config/environment.sh
-gradle_home=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces/shared/gradle
+store=${XDG_DATA_HOME:-$HOME/.local/share}/kast-workspaces
+gradle_home=$store/shared/gradle
+# gradle.properties names this link and not its target. The bytes of that file are an input of the imported model, so
+# another Java behind the link leaves the model current. Gradle resolves the link before it compares daemons.
+gradle_java=${XDG_DATA_HOME:-$HOME/.local/share}/kast-tools/gradle-java
 export PATH="$links:$PATH" LC_ALL=C.UTF-8
 
 fail() { echo "kast-cloud-tools: $1" >&2; exit "${2:-1}"; }
@@ -16,8 +20,9 @@ packages() {
   local name attempt
   local -a missing=() elevate=()
   [[ $(uname -sm) == 'Linux x86_64' ]] || fail "UNSUPPORTED_PLATFORM: expected Linux x86-64"
+  # The tool suites of experiments/answer-truth confine each session with bubblewrap, and the Gradle build runs them.
   for name in ca-certificates curl git jq procps python3 unzip zip xz-utils build-essential zlib1g-dev \
-              pkg-config shellcheck sudo util-linux tar gzip coreutils; do
+              pkg-config shellcheck sudo util-linux tar gzip coreutils bubblewrap; do
     if [[ $(dpkg-query -W -f='${Status}' "$name" 2>/dev/null || true) != 'install ok installed' ]]; then
       missing+=("$name")
     fi
@@ -115,6 +120,21 @@ mintlify() {
   ln -sfn "$target/node_modules/.bin/mint" "$links/mint"
 }
 
+# A Claude session reaches the npm registry and not mise.run. The registry holds the same program as the release.
+task_runner() {
+  local version=2026.12.20 work
+  local sum=2f689f52a8bb9a76d47de5f706d45440edfe661bece013d798d1a71c4519c34164d760ce1ec7d0545eced5ee6c876777e168db5aae919c2028bcf24ccc0450a8
+  work=$(mktemp -d)
+  curl -fsSL --retry 3 -o "$work/mise.tgz" \
+    "https://registry.npmjs.org/@jdxcode/mise-linux-x64/-/mise-linux-x64-$version.tgz" \
+    || fail "MISE_UNAVAILABLE: the npm registry did not serve mise $version"
+  sha512sum --check --quiet --status <<< "$sum  $work/mise.tgz" \
+    || fail "MISE_REJECTED: the archive of mise $version does not have the pinned digest"
+  tar -xzf "$work/mise.tgz" -C "$work" package/bin/mise
+  install -m 755 "$work/package/bin/mise" "$links/mise"
+  rm -rf "$work"
+}
+
 install_tools() {
   packages
   if [[ -f $profile ]] && "$here/kast-cloud-tools" check; then
@@ -123,9 +143,7 @@ install_tools() {
     return
   fi
   mkdir -p "$links" "$config"
-  if ! command -v mise >/dev/null; then
-    curl -fsSL --retry 3 https://mise.run | MISE_VERSION=2026.12.20 sh
-  fi
+  command -v mise >/dev/null || task_runner
   mise trust -q "$PWD/mise.toml"
   mise install --locked
   JAVA_HOME=$(mise where java)
@@ -191,9 +209,7 @@ subprocess.run(["mint", "--version"], stdout=subprocess.DEVNULL, check=True)
 PY
 }
 
-prepare() {
-  # shellcheck disable=SC1090
-  source "$profile"
+properties() {
   local workers heap
   case ${DEV_PROFILE:-standard} in
     thin) workers=1 heap=2g ;;
@@ -202,30 +218,135 @@ prepare() {
     *) fail "INVALID_DEV_PROFILE: $DEV_PROFILE" 2 ;;
   esac
   # Bound normal builds as well as preparation, without changing repository defaults.
-  # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
+  # The limit needs no installed tool, so write it first. A session also starts after a failed
+  # installation, and each Gradle JVM then takes the larger default of the repository.
   local properties=$HOME/.gradle/gradle.properties
   check_gradle_link
   mkdir -p "$HOME/.gradle"
   touch "$properties"
-  sed -i '/^# Kast development profile$/,/^# End Kast development profile$/d' "$properties"
+  # One daemon serves ./gradlew and the Gradle import of Kast only when both ask for the same Java and the same JVM
+  # options. Gradle adds the locale and the trust store of each client to its request, and the shell of an agent and
+  # the Host differ in both. An option that this file names replaces the one of the client.
+  local identity='-Duser.language=en -Duser.country=US' key value
+  while IFS='=' read -r key value; do
+    # Gradle splits the options on whitespace.
+    [[ $value != *[[:space:]]* ]] || fail "TRUST_STORE_PATH: $properties names a trust store with whitespace: $value"
+    identity+=" -D${key#systemProp.}=$value"
+  done < <(grep '^systemProp\.javax\.net\.ssl\.trustStore' "$properties")
+  # A refusal above leaves the earlier limit in the file.
+  sed -i -e '/^# Kast development profile$/,/^# End Kast development profile$/d' \
+    -e '/^# Kast Gradle import$/,/^# End Kast Gradle import$/d' \
+    -e '/^# Kast memory limit$/,/^# End Kast memory limit$/d' "$properties"
+  cat >> "$properties" <<LIMIT
+# Kast memory limit
+org.gradle.workers.max=$workers
+org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8 $identity
+# End Kast memory limit
+LIMIT
+  [[ -r $profile ]] || fail "TOOLS_PROFILE_MISSING: $profile does not exist; run kast-cloud-tools install first"
+  if ! kast_java || [[ ! -x $gradle_java/bin/java ]]; then
+    if kast_java; then
+      # Gradle starts no build with a Java home that is gone.
+      echo "kast-cloud-tools: GRADLE_JAVA_GONE: $(readlink "$gradle_java") has no bin/java; Gradle uses the Java of the tools" >&2
+    fi
+    # shellcheck disable=SC1090
+    source "$profile"
+    link_gradle_java "$JAVA_HOME"
+  fi
+  # A saved agent environment can reset JAVA_HOME to the base image's older JDK.
   cat >> "$properties" <<PROFILE
 # Kast development profile
-org.gradle.java.home=$JAVA_HOME
-org.gradle.workers.max=$workers
-org.gradle.jvmargs=-Xmx$heap -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8
+org.gradle.java.home=$gradle_java
 # End Kast development profile
 PROFILE
+}
+
+# Does the link name a Java of Kast? The Java of the tools follows the profile instead.
+kast_java() { [[ -L $gradle_java && $(readlink "$gradle_java") == "$store"/* ]]; }
+
+link_gradle_java() {
+  mkdir -p "${gradle_java%/*}"
+  ln -sfn "$1" "$gradle_java.new"
+  mv -T "$gradle_java.new" "$gradle_java"
+}
+
+# An upgrade of Kast can remove the Java of its earlier build, and Gradle then starts no build.
+check_gradle_java() {
+  local properties=$HOME/.gradle/gradle.properties java
+  [[ -f $properties ]] || return 0
+  # The home of an earlier setup names the Java itself. The last line of a key applies.
+  java=$(sed -n 's/^org\.gradle\.java\.home=//p' "$properties" | tail -1)
+  [[ -z $java || -x $java/bin/java ]] || fail "GRADLE_JAVA_GONE: $(readlink -m "$java") has no bin/java; run the setup again"
+}
+
+# Kast names the Java of its Gradle import only after the first Host, so this step follows the properties.
+import_java() {
+  [[ $# == 1 && $1 == /* ]] || fail "USAGE: kast-cloud-tools java ABSOLUTE_JAVA_HOME" 2
+  [[ -x $1/bin/java ]] || fail "GRADLE_JAVA_MISSING: $1 has no bin/java"
+  link_gradle_java "$1"
+}
+
+prepare() {
+  properties
   python3 packaging/internal/verification/prepare-python-test-environment.py
-  UV_PROJECT_ENVIRONMENT="$PWD/build/documentation/python" \
-    uv sync --locked --project docs/internal/tooling --python "$(command -v python3)"
-  uv sync --locked --project config/kotlin-semantic-coverage/tooling --python "$(command -v python3)"
-  npm ci --ignore-scripts --engine-strict --prefix docs/internal/tooling/markdown
+  # A session can prepare an older commit than the one that this script comes from.
+  local project
+  for project in config/knowledge config/kotlin-semantic-coverage/tooling; do
+    if [[ -f $project/uv.lock ]]; then
+      uv sync --locked --project "$project" --python "$(command -v python3)"
+    else
+      echo "kast-cloud-tools: PYTHON_PROJECT_ABSENT: this checkout has no $project; its tools are not prepared"
+    fi
+  done
   local start=$SECONDS
   # The init script visits every project's configurations. Isolated projects requires
   # the configuration cache, so disable both for this one preparation invocation.
-  ./gradlew --no-daemon --console=plain --no-configuration-cache -Dorg.gradle.isolated-projects=false \
+  # After a Gradle import of Kast, its daemon is there and warm. Otherwise start none that outlives the setup.
+  local -a daemon=(--no-daemon)
+  if kast_java; then daemon=(); fi
+  ./gradlew "${daemon[@]}" --console=plain --no-configuration-cache -Dorg.gradle.isolated-projects=false \
     --init-script "$here/prepare.gradle" prepareDevelopmentDependencies
   echo "kast-cloud-tools prepare gradleSeconds=$((SECONDS-start)) seconds=$SECONDS"
+}
+
+# A cloud session reaches the network through a gateway that signs TLS with its own CA. The JVM
+# options of the session name a trust store that holds it; Kast's Gradle daemon runs on Kast's own
+# runtime and does not read those options. Gradle reads system properties from the Gradle home, so
+# the trust-store settings go there and Gradle can download what the baseline lacks. Proxy settings are
+# left out: their port changes during a session.
+# The setup script runs before the session sets JAVA_TOOL_OPTIONS. Then the system Java trust store
+# stands in: it already holds the gateway CA, and the session refreshes that same file later.
+system_trust_store=/etc/ssl/certs/java/cacerts
+trust_store() {
+  local option key value properties=$gradle_home/gradle.properties source=JAVA_TOOL_OPTIONS
+  local -a lines=()
+  # Kast refuses a workspace store that other users can read.
+  (umask 077; mkdir -p "$gradle_home")
+  for option in ${JAVA_TOOL_OPTIONS:-}; do
+    [[ $option == -Djavax.net.ssl.trustStore*=* ]] || continue
+    key=${option#-D}
+    value=${key#*=}
+    key=${key%%=*}
+    case $key in
+      javax.net.ssl.trustStore | javax.net.ssl.trustStoreType) lines+=("systemProp.$key=$value") ;;
+      *) ;;
+    esac
+  done
+  if ((${#lines[@]} == 0)) && [[ -f $system_trust_store ]]; then
+    source="the system Java trust store, as JAVA_TOOL_OPTIONS names none"
+    # Each client of a Gradle daemon sends its own trust store password, and the shell of an agent can name one. The
+    # system store of public certificates has the password that every Java ships, so name it for all clients.
+    lines=("systemProp.javax.net.ssl.trustStore=$system_trust_store" "systemProp.javax.net.ssl.trustStoreType=JKS"
+      "systemProp.javax.net.ssl.trustStorePassword=changeit")
+  fi
+  ((${#lines[@]} > 0)) || { echo "kast-cloud-tools: no trust store in JAVA_TOOL_OPTIONS or at $system_trust_store; Gradle keeps its own"; return 0; }
+  if [[ -f $properties ]] && grep -q '^systemProp.javax.net.ssl.trustStore' "$properties"; then
+    # A setup that runs again finds its own lines.
+    if [[ $(grep '^systemProp.javax.net.ssl.trustStore' "$properties") == "$(printf '%s\n' "${lines[@]}")" ]]; then return 0; fi
+    fail "TRUST_STORE_EXISTS: $properties already sets a trust store"
+  fi
+  printf '%s\n' "# kast-cloud-tools: the session's trust store, from $source" "${lines[@]}" >> "$properties"
+  echo "kast-cloud-tools: Gradle trusts ${lines[0]#*=}"
 }
 
 check_gradle_link() {
@@ -239,30 +360,37 @@ check_gradle_link() {
 # but not a link inside it, and fails to open the configuration cache keystore below a linked caches.
 gradle() {
   local home=$HOME/.gradle others
-  [[ -d $gradle_home ]] || fail "SEED_GRADLE_MISSING: $gradle_home does not exist; restore the cloud seed first"
+  [[ -d $gradle_home ]] || fail "GRADLE_HOME_MISSING: $gradle_home does not exist; run the setup"
   check_gradle_link
   if [[ ! -L $home ]]; then
     mkdir -p "$home"
     # The image may supply native and notifications, which Gradle makes again.
     others=$(find "$home" -mindepth 1 -maxdepth 1 ! -name gradle.properties ! -name native ! -name notifications)
-    [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the seed was linked: ${others//$'\n'/ }"
+    [[ -z $others ]] || fail "GRADLE_HOME_IN_USE: Gradle ran before the store of Kast was linked: ${others//$'\n'/ }"
     if [[ -f $home/gradle.properties ]]; then cat "$home/gradle.properties" >> "$gradle_home/gradle.properties"; fi
     rm -rf "$home"
     ln -s "$gradle_home" "$home"
   fi
-  echo "kast-cloud-tools gradle home=$home seed=$gradle_home"
+  echo "kast-cloud-tools gradle home=$home store=$gradle_home"
 }
 
 case ${1:-} in
   packages) packages ;;
   install) install_tools ;;
   prepare) prepare ;;
+  properties) properties ;;
+  java) import_java "${@:2}" ;;
   gradle) gradle ;;
-  check) verify_tools ;;
+  trust-store) trust_store ;;
+  check)
+    check_gradle_java
+    verify_tools
+    ;;
   resume)
+    check_gradle_java
     verify_tools
     kast --version
     echo "kast-cloud-tools resume seconds=$SECONDS"
     ;;
-  *) fail "USAGE: kast-cloud-tools packages | install | prepare | gradle | resume" 2 ;;
+  *) fail "USAGE: kast-cloud-tools packages | install | prepare | properties | java | trust-store | gradle | resume" 2 ;;
 esac

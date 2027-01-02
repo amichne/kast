@@ -75,5 +75,8 @@ Owns typed source mutation through explicit intent, planning, application, recei
 
 - Trace live changes from the public tool into hosted composition, canonical planning, exact stored plans, admitted writes, and recovery.
 - For a live write, follow `:change:mutation` into the [adapter bindings](../../adapters/AGENTS.md). The Host binds verification to a fresh read and checks the receipt returned by storage.
+- `change.restore` decides from the bytes of the file. The recorded stage can be old, because a process can stop between a write and its record.
+- A call replacement plan needs the complete reference list, with generated source, before it divides any call. It writes nothing.
+- `change.cleanup` starts only without an unfinished edit, and it checks the inspected workspace again before it writes.
 - Preserve the stored plan identity through application. Keep rejection, applied state, and recovered state distinct.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

@@ -72,7 +72,7 @@ private fun CallbackTraversal.projectNavigation(projection: CallbackProjection):
     steps.projectSteps(projection)?.let { steps ->
         when (val cause = unprovenCause()) {
             null -> QueryCallbackNavigationDocument.Proven(steps)
-            else -> QueryCallbackNavigationDocument.Unproven(cause, steps)
+            is QueryCallbackGraphCauseDocument -> QueryCallbackNavigationDocument.Unproven(cause, steps)
         }
     }
 

@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.editRestoreCommand
 import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 internal sealed interface WorkspaceScope {
     data object Current : WorkspaceScope
@@ -119,7 +118,11 @@ private fun stopWorkspaceHost(
             val beforeShutdown = RetiringHost.inspect(container)
             when (val retired = settleWorkspaceHost(container, retire(container))) {
                 is Refinement.Rejected -> retired
-                is Refinement.Refined -> store.recordRetirement(container, beforeShutdown)
+                is Refinement.Refined ->
+                    store.recordRetirement(container, beforeShutdown).also { recorded ->
+                        // The stop is complete here. What the snapshot kept does not change its result.
+                        if (recorded is Refinement.Refined) store.captureRetiredHostSnapshot(container)
+                    }
             }
         }
     }

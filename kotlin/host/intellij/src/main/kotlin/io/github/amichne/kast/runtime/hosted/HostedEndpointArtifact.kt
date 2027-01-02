@@ -5,7 +5,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFileAttributes
-import java.nio.file.attribute.PosixFilePermission
+import java.nio.file.attribute.PosixFilePermissions
 import java.nio.file.attribute.UserPrincipal
 
 internal enum class HostedEndpointArtifactKind {
@@ -21,7 +21,7 @@ private constructor(
     val owner: UserPrincipal,
     private val key: Any,
     private val kind: HostedEndpointArtifactKind,
-    private val size: Long,
+    val size: Long,
     private val modified: java.nio.file.attribute.FileTime,
 ) {
     fun verify(): Refinement<Unit, HostedEndpointFailure> {
@@ -37,12 +37,6 @@ private constructor(
     }
 
     companion object {
-        fun socket(directory: Path): Refinement<HostedEndpointArtifact, HostedEndpointFailure> =
-            capture(directory.resolve("host.sock"), HostedEndpointArtifactKind.SOCKET)
-
-        fun descriptor(directory: Path): Refinement<HostedEndpointArtifact, HostedEndpointFailure> =
-            capture(directory.resolve("endpoint.json"), HostedEndpointArtifactKind.FILE)
-
         fun capture(
             path: Path,
             kind: HostedEndpointArtifactKind,
@@ -57,7 +51,10 @@ private constructor(
                 }
             if (mode and UNIX_FILE_TYPE_MASK != expected || attributes.isSymbolicLink)
                 return Refinement.Rejected(HostedEndpointFailure.OWNERSHIP_CONFLICT)
-            if (attributes.permissions().any { it in forbiddenPermissions(kind) })
+            // The umask of the Host decides the mode of its files. The private directory protects them.
+            if (
+                kind == HostedEndpointArtifactKind.DIRECTORY && attributes.permissions().any { it !in ownerPermissions }
+            )
                 return Refinement.Rejected(HostedEndpointFailure.OWNERSHIP_CONFLICT)
             if (
                 kind != HostedEndpointArtifactKind.DIRECTORY &&
@@ -80,24 +77,7 @@ private constructor(
             )
         }
 
-        private fun forbiddenPermissions(kind: HostedEndpointArtifactKind): Set<PosixFilePermission> =
-            when (kind) {
-                HostedEndpointArtifactKind.DIRECTORY ->
-                    setOf(
-                        PosixFilePermission.GROUP_READ,
-                        PosixFilePermission.GROUP_WRITE,
-                        PosixFilePermission.GROUP_EXECUTE,
-                        PosixFilePermission.OTHERS_READ,
-                        PosixFilePermission.OTHERS_WRITE,
-                        PosixFilePermission.OTHERS_EXECUTE,
-                    )
-                HostedEndpointArtifactKind.FILE,
-                HostedEndpointArtifactKind.SOCKET ->
-                    setOf(
-                        PosixFilePermission.GROUP_WRITE,
-                        PosixFilePermission.OTHERS_WRITE,
-                    )
-            }
+        private val ownerPermissions = PosixFilePermissions.fromString("rwx------")
     }
 }
 

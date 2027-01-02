@@ -15,7 +15,6 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -54,11 +53,11 @@ class InstalledClientContextTest {
             context.environment.getValue("KAST_CONFIGURATION_FILE"),
         )
         assertEquals(InstalledToolAdmission.AVAILABLE, context.observe())
-        assertNull(OneShotInvocationRecord.begin(context))
+        assertNull(OneShotInvocationRecord.begin(context.binding))
         val marker = payload.parent.parent.resolve("share/kast/one-shot-observation-v1")
         Files.createDirectories(marker.parent)
         Files.writeString(marker, "1\n")
-        val record = checkNotNull(OneShotInvocationRecord.begin(context))
+        val record = checkNotNull(OneShotInvocationRecord.begin(context.binding))
         val directory = payload.parent.parent.resolve("state/run/one-shot")
         for (privateDirectory in listOf(directory.parent, directory)) {
             assertEquals(
@@ -71,10 +70,10 @@ class InstalledClientContextTest {
         assertEquals(0L, Files.list(directory).use { it.count() })
         Files.writeString(payload.parent.parent.parent.resolve(INSTALLATION_SHUTDOWN_FENCE), "fenced")
         assertEquals(InstalledToolAdmission.STOPPED, context.observe())
-        assertNull(OneShotInvocationRecord.begin(context))
+        assertNull(OneShotInvocationRecord.begin(context.binding))
         val stopped = admitted(payload)
         assertEquals(InstalledToolAdmission.STOPPED, stopped.observe())
-        assertNull(OneShotInvocationRecord.begin(stopped))
+        assertNull(OneShotInvocationRecord.begin(stopped.binding))
     }
 
     @Test

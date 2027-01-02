@@ -64,6 +64,32 @@ class HostLaunchFiles(private val state: Path) {
         }
 
     /**
+     * Removes only the marker. IntelliJ still connects to the socket that `.port` names before it starts, so a Host in
+     * another PID namespace keeps its profile.
+     */
+    fun settle(marker: HostProcessMarker, profile: Path): LaunchWrite =
+        try {
+            when (marker) {
+                HostProcessMarker.ABSENT -> Unit
+                HostProcessMarker.EXITED_WRITER -> {
+                    Files.deleteIfExists(HostProcessMarker.path(profile))
+                    record(marker)
+                }
+                HostProcessMarker.POSSIBLE_WRITER,
+                HostProcessMarker.UNREADABLE -> record(marker)
+            }
+            LaunchWrite.READY
+        } catch (_: IOException) {
+            LaunchWrite.FAILED
+        } catch (_: SecurityException) {
+            LaunchWrite.FAILED
+        }
+
+    private fun record(marker: HostProcessMarker) {
+        Files.writeString(launcherLog, "host_process_marker=${marker.name}\n", CREATE, APPEND, NOFOLLOW_LINKS)
+    }
+
+    /**
      * IntelliJ writes its SDK table to the settings only when it stops, but it writes this cache while it runs. After a
      * kill, the cache holds the managed SDK and the settings do not. IntelliJ then removes the SDK while the project
      * imports, and each later start fails too. Without the cache, IntelliJ reads the settings before it registers the

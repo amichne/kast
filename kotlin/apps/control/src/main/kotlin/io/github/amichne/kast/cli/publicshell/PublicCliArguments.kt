@@ -222,7 +222,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
 private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> =
     when (val report = PrivateReport.of(arguments.words)) {
         null -> lowerPublicCommand(arguments)
-        else -> lowerReport(report, arguments)
+        is PrivateReport -> lowerReport(report, arguments)
     }
 
 private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {

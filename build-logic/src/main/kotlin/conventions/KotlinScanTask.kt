@@ -2,7 +2,6 @@ package conventions
 
 import conventions.syntax.KotlinScanRequest
 import javax.inject.Inject
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException

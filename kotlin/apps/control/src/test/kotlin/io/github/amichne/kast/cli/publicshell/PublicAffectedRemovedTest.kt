@@ -44,6 +44,8 @@ class PublicAffectedRemovedTest {
                 listOf("rev-parse", "--verify", "--quiet", "main^{commit}") to exited("$AFFECTED_COMMIT\n"),
                 diffArguments(AFFECTED_COMMIT) to exited(diff),
                 untrackedArguments to exited(""),
+                stagedArguments to exited(""),
+                changedEntryArguments(AFFECTED_COMMIT) to exited(""),
                 *grep.toTypedArray(),
             )
         val tool = ScriptedSites(*calls.toTypedArray(), *changedSet.toTypedArray())

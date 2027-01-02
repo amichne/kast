@@ -1,4 +1,31 @@
 {
+  "0bf70bfa5dbc12e4bd78233b": {
+    "completeness": {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "not_imported": [
+        "lib"
+      ],
+      "gaps": [
+        "OMISSIONS"
+      ]
+    },
+    "uses": [
+      {
+        "file": "b.kt",
+        "line": 1,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
+  },
   "18cfd910e0d0e4ece04c4947": [
     "FINAL 2 0",
     [
@@ -307,6 +334,34 @@
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 1,
+    "labels": 0
+  },
+  "69d98d47a817babc352d83c6": {
+    "completeness": {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "not_imported": [
+        "Shop.groovy",
+        "lib"
+      ],
+      "gaps": [
+        "OMISSIONS"
+      ]
+    },
+    "uses": [
+      {
+        "file": "b.kt",
+        "line": 1,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
     "labels": 0
   },
   "6afb62e098fc8d7d47bb9d84": {

@@ -11,11 +11,12 @@
       After a trial: run the build checks of the subject, and ask the CLI that the build made.
   first_answer.py judge --subject ID --revision base|edit --checkout DIR --root DIR --evidence FILE
       Judge a saved evidence.json again. --root is the checkout path of the trial, and --checkout holds the same sources.
-  first_answer.py report --out FILE --keys RESULT [--trials N] TRIAL...
+  first_answer.py report --out FILE --keys RESULT [--trials N] [--observations FILE] TRIAL...
       Combine trial directories. Reports each time, the median and the range, and tests the claim of
       design.json. RESULT is the result of the check that compiles the subjects again: success, failure, cancelled, skipped or not-run.
+      --observations writes the rows of the record `first-answer`, and only for a full result of every planned trial.
 
-README.md explains each verdict and the clock.
+AGENTS.md explains each verdict and the clock.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from subjects import HarnessError, Revision, load_subject, reader, subject_ids
 import trial
 from answer import Verdict, decode_evidence, judge
 from decoding import ContractError, as_list, as_object, decode, field, natural, positive, text
+from evidence import EvidenceError, require_planned, tsv
 from host import MeasurementError
 from rank_test import Group, judge_claim
 
@@ -400,6 +402,29 @@ def report(trials: Sequence[Trial], unread: Sequence[str], keys: str, wanted: in
     return "\n".join(lines) + "\n", not problems
 
 
+def observations(trials: Sequence[Trial], design: trial.Design, chosen: Selection, full: bool) -> str:
+    """One row for each planned trial. A result with a problem is not a record."""
+    if not full:
+        raise HarnessError("NOT_A_FULL_RESULT: the report names each problem")
+    if slowed := [f"{item.cell} {item.block}" for item in trials if item.rate_limited]:
+        raise HarnessError(f"SLOWED_BY_A_SERVER: HTTP 429 changed the time of {slowed}")
+
+    def name(cell: Cell, block: int) -> str:
+        return f"{cell} {block}".replace(" ", "-")
+
+    build = trials[0].conditions["Kast build"]
+    rows = sorted(trials, key=lambda item: (item.cell, item.block))
+    require_planned([name(item.cell, item.block) for item in rows], [name(*row) for row in planned(design, design.trials, chosen, build)])
+    return tsv(
+        ["id", "subject", "revision", "arm", "machine", "seconds", "after_install_seconds"],
+        [
+            [name(item.cell, item.block), item.cell.subject, item.cell.revision, item.cell.arm, " on ".join(item.machine_kind),
+             f"{item.seconds:.3f}", f"{item.after_phases:.3f}"]
+            for item in rows
+        ],
+    )
+
+
 def selected(design: trial.Design, platforms: Sequence[str], subjects: Sequence[str]) -> Selection:
     known_names = [platform.name for platform in design.platforms]
     if unknown := sorted(set(platforms) - set(known_names)):
@@ -448,11 +473,12 @@ def main() -> int:
     combined.add_argument("--trials", type=int, help="valid trials that each row needs; default design.json")
     combined.add_argument("--platforms", nargs="*", default=[], help="only these platforms; default each one of design.json")
     combined.add_argument("--subjects", nargs="*", choices=subject_ids(), default=[], help="only these subjects; default each one")
+    combined.add_argument("--observations", type=Path, help="write the rows of the record here")
     combined.add_argument("directories", type=Path, nargs="+")
     arguments = parser.parse_args()
     try:
         return dispatch(arguments)
-    except (HarnessError, ContractError, MeasurementError) as error:
+    except (HarnessError, ContractError, EvidenceError, MeasurementError) as error:
         print(error, file=sys.stderr)
         return 2
 
@@ -468,9 +494,12 @@ def dispatch(arguments: argparse.Namespace) -> int:
             unread = [path.name for path in arguments.directories if path not in present]
             design = trial.load_design()
             wanted, chosen = arguments.trials or design.trials, selected(design, arguments.platforms, arguments.subjects)
-            body, full = report([read_trial(path) for path in present], unread, arguments.keys, wanted, chosen)
+            trials = [read_trial(path) for path in present]
+            body, full = report(trials, unread, arguments.keys, wanted, chosen)
             arguments.out.write_text(body)
             print(body)
+            if arguments.observations is not None:
+                arguments.observations.write_text(observations(trials, design, chosen, full))
             return 0 if full else 1
         case _:
             pass

@@ -3,19 +3,15 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.channels.FileChannel
-import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /**
  * Saved indexes per IDE distribution and Gradle home. A local capture saves the indexes of a stopped Host in the slot
@@ -26,10 +22,13 @@ import kotlinx.serialization.encodeToString
  */
 internal class WorkspaceSeedSnapshots(
     store: ContainerStore,
+    private val buildInputs: (Path) -> BuildInputDigest? = ::buildInputDigest,
     private val usableSpace: (Path) -> Long = { Files.getFileStore(it).usableSpace },
 ) {
+    private val containers: Path = store.containers
     private val root: Path = store.root.resolve("shared/seeds")
     private val slots = WorkspaceSeedSnapshotSlots(root)
+    private val files = WorkspaceSeedSnapshotFiles(root)
 
     /** Refreshes the snapshot from a donor whose stop is already proven. A busy snapshot is left as it is. */
     fun capture(donor: AdmittedContainer, clone: (Path, Path) -> WorkspaceSeedClone): WorkspaceSeedSnapshotOutcome {
@@ -42,14 +41,14 @@ internal class WorkspaceSeedSnapshots(
             when (val exit = readContainerRecord<HostExitRecord>(HostExitRecord.path(donor.state))) {
                 is Refinement.Rejected -> exit
                 is Refinement.Refined ->
-                    withSnapshotLock(key) {
+                    files.withLock(key) {
                         // Reading the model parses every module file, so only a decision that needs it reads it.
                         val source =
                             SnapshotDonor(
-                                donor.id.text,
-                                exit.value.hostLifetime,
-                                repository,
-                                buildInputDigest(donor.workspace),
+                                donor = donor.id.text,
+                                hostLifetime = exit.value.hostLifetime,
+                                repository = repository,
+                                buildInputs = { buildInputs(donor.workspace) },
                             ) {
                                 IndexProjectLayout(donor.workspace)
                                     .libraryRoots(donor.state.resolve("system"), donor.gradleHome)
@@ -78,7 +77,7 @@ internal class WorkspaceSeedSnapshots(
                 val held = containerFiles {
                     Refinement.Refined(
                         slots.of(snapshotKey(donor.runtime, donor.gradleHome)).any { slot ->
-                            val record = readSnapshot(root.resolve(slot))
+                            val record = files.read(slot)
                             record?.donor == donor.id.text && record.hostLifetime == exit.value.hostLifetime
                         }
                     )
@@ -88,12 +87,11 @@ internal class WorkspaceSeedSnapshots(
         }
 
     /** True when some slot of [base] holds a complete snapshot, so an import would replace it or stand beside it. */
-    fun occupied(base: String): Boolean = slots.of(base).any { readSnapshot(root.resolve(it)) != null }
+    fun occupied(base: String): Boolean = slots.of(base).any { files.read(it) != null }
 
     /** True when the shared slot already holds the index that [source] describes. */
     fun holds(base: String, source: WorkspaceSeedSnapshotRecord): Boolean =
-        readSnapshot(root.resolve(base))?.let { it.donor == source.donor && it.hostLifetime == source.hostLifetime } ==
-            true
+        files.read(base)?.let { it.donor == source.donor && it.hostLifetime == source.hostLifetime } == true
 
     /** Read the recipient's checkout once, before comparing both stopped workspaces and saved snapshots. */
     fun ranked(staged: StagedContainerCreation, recipient: WorkspaceSeedIdentity): List<RankedSnapshotSlot> {
@@ -104,7 +102,7 @@ internal class WorkspaceSeedSnapshots(
                     staged.creation.id.text,
                     recipient,
                 ) {
-                    readSnapshot(root.resolve(it))
+                    files.read(it)
                 }
             )
         }
@@ -122,14 +120,14 @@ internal class WorkspaceSeedSnapshots(
         clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
     ): WorkspaceSeedResult? {
         val seeded = containerFiles {
-            withSnapshotLock(slot.key) {
+            files.withLock(slot.key) {
                 val snapshot = root.resolve(slot.key)
                 val record = slot.record
-                if (readSnapshot(snapshot) != record) return@withSnapshotLock Refinement.Refined(null)
+                if (files.read(slot.key) != record) return@withLock Refinement.Refined(null)
                 val system = snapshot.resolve("system")
                 val contents = slot.contents(snapshot, staged)
                 if (requirement == SeedRequirement.WITH_MODEL && contents == SeedContents.Index)
-                    return@withSnapshotLock Refinement.Refined(null)
+                    return@withLock Refinement.Refined(null)
                 val scope = contents.scope
                 val target = ContainerProfileRoot.of(staged.staging).system
                 Files.deleteIfExists(snapshot.resolve(WorkspaceSeedSnapshotSlots.USE_MARKER))
@@ -156,32 +154,62 @@ internal class WorkspaceSeedSnapshots(
     private fun retireSuperseded(base: String, kept: String, source: SnapshotDonor) {
         for (slot in slots.evictable(base, kept) + base) {
             val _ = containerFiles {
-                withSnapshotLock(slot) {
+                files.withLock(slot) {
                     // An import can replace the shared model at any time, so only its record under the lock decides.
-                    if (slot == base && !modelSuperseded(readSnapshot(root.resolve(base)), source))
-                        return@withSnapshotLock Refinement.Refined(Unit)
-                    discardLeftovers(slot)
-                    val retired = root.resolve(".retired-$slot-${UUID.randomUUID()}")
-                    Files.move(root.resolve(slot), retired, StandardCopyOption.ATOMIC_MOVE)
-                    discard(retired)
+                    if (slot == base && !modelSuperseded(files.read(base), source))
+                        return@withLock Refinement.Refined(Unit)
+                    remove(slot)
                     Refinement.Refined(Unit)
                 }
             }
         }
     }
 
-    private fun WorkspaceSeedSnapshotRecord.received(
-        container: AdmittedContainer,
-        system: Path,
-        transfer: WorkspaceSeedTransfer,
-        affinity: WorkspaceSeedAffinity,
-    ): WorkspaceSeedResult {
-        if (donor == container.id.text && project == null) {
-            val refreshed = containerFiles { Refinement.Refined(refreshLegacyIndex(container, system)) }
-            if (refreshed !is Refinement.Refined || !refreshed.value)
-                return WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.REFRESH_RECORDS)
+    /** Removes what local captures of [donor] saved under [base]. The shared slot and the slots of others stay. */
+    fun forget(base: String, donor: ContainerId): Refinement<Unit, ContainerFailure> = containerFiles {
+        locked(slots.of(base).filter { it != base }) { slot, record ->
+            if (record?.donor == donor.text) remove(slot)
+            Refinement.Refined(Unit)
         }
-        return WorkspaceSeedResult.SnapshotSeeded(donor, transfer, affinity)
+    }
+
+    /**
+     * Frees the shared slot of [base] when it holds what a workspace of this store saved, as a checkout outside Git
+     * does. That snapshot moves to a slot of its own, where its workspace finds it again. [forget] removes it with the
+     * workspace.
+     */
+    fun setAside(base: String): Refinement<Unit, ContainerFailure> =
+        locked(listOf(base)) { _, record ->
+            if (record == null || record.imported || Files.notExists(containers.resolve(record.donor)))
+                Refinement.Refined(Unit)
+            else {
+                val slot = WorkspaceSeedSnapshotSlots.donorSlot(base, record.donor)
+                locked(listOf(slot)) { _, _ ->
+                    remove(slot)
+                    Files.move(root.resolve(base), root.resolve(slot), StandardCopyOption.ATOMIC_MOVE)
+                    Refinement.Refined(Unit)
+                }
+            }
+        }
+
+    /** Removes the shared slot of [base], which an import replaced. */
+    fun discardShared(base: String): Refinement<Unit, ContainerFailure> =
+        locked(listOf(base)) { slot, _ ->
+            remove(slot)
+            Refinement.Refined(Unit)
+        }
+
+    private fun locked(
+        selected: List<String>,
+        change: (String, WorkspaceSeedSnapshotRecord?) -> Refinement<Unit, ContainerFailure>,
+    ): Refinement<Unit, ContainerFailure> {
+        for (slot in selected) {
+            val changed = containerFiles { files.withLock(slot) { change(slot, files.read(slot)) } }
+            if (changed is Refinement.Rejected) return changed
+            if (changed is Refinement.Refined && changed.value == null)
+                return Refinement.Rejected(ContainerFailure.BUSY)
+        }
+        return Refinement.Refined(Unit)
     }
 
     private fun replace(
@@ -190,9 +218,8 @@ internal class WorkspaceSeedSnapshots(
         source: SnapshotDonor,
         clone: (Path, Path) -> WorkspaceSeedClone,
     ): WorkspaceSeedSnapshotOutcome {
-        val current = root.resolve(key)
         discardLeftovers(key)
-        val saved = readSnapshot(current)
+        val saved = files.read(key)
         val decision = snapshotCapture(saved, source)
         if (decision == SnapshotCapture.KEEP) return WorkspaceSeedSnapshotOutcome.Unchanged
         val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
@@ -239,9 +266,9 @@ internal class WorkspaceSeedSnapshots(
         fill: (Path) -> Refinement<Unit, F>,
     ): WorkspaceSeedSnapshotInstall<F> {
         val installed = containerFiles {
-            withSnapshotLock(key) {
-                if (existing == ExistingSnapshot.KEEP && readSnapshot(root.resolve(key)) != null)
-                    return@withSnapshotLock Refinement.Refined(WorkspaceSeedSnapshotInstall.Occupied)
+            files.withLock(key) {
+                if (existing == ExistingSnapshot.KEEP && files.read(key) != null)
+                    return@withLock Refinement.Refined(WorkspaceSeedSnapshotInstall.Occupied)
                 discardLeftovers(key)
                 val staging = root.resolve(".staging-$key-${UUID.randomUUID()}")
                 val system = Files.createDirectories(staging.resolve("system"), privateMode)
@@ -252,7 +279,7 @@ internal class WorkspaceSeedSnapshots(
                             WorkspaceSeedSnapshotInstall.FillRejected(filled.failure)
                         }
                         is Refinement.Refined -> {
-                            publish(key, staging, source.copy(libraries = libraries(system)))
+                            publish(key, staging, source.copy(libraries = libraries(system), imported = true))
                             WorkspaceSeedSnapshotInstall.Installed
                         }
                     }
@@ -276,20 +303,14 @@ internal class WorkspaceSeedSnapshots(
         discard(retired)
     }
 
-    private fun readSnapshot(snapshot: Path): WorkspaceSeedSnapshotRecord? {
-        if (Files.notExists(snapshot, NOFOLLOW_LINKS)) return null
-        if (admitPrivateContainerDirectory(snapshot) is Refinement.Rejected) return null
-        val system = snapshot.resolve("system")
-        if (admitPrivateContainerDirectory(system) is Refinement.Rejected) return null
-        if (!WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) }) return null
-        return when (val record = readContainerRecord<WorkspaceSeedSnapshotRecord>(snapshot.resolve(SNAPSHOT_RECORD))) {
-            is Refinement.Rejected -> null
-            is Refinement.Refined ->
-                record.value.takeIf {
-                    it.schemaVersion == WorkspaceSeedSnapshotRecord.SCHEMA_VERSION &&
-                        ContainerId.parse(it.donor) is Refinement.Refined
-                }
-        }
+    /** The caller holds the lock of [slot]. */
+    private fun remove(slot: String) {
+        discardLeftovers(slot)
+        val current = root.resolve(slot)
+        if (Files.notExists(current, NOFOLLOW_LINKS)) return
+        val retired = root.resolve(".retired-$slot-${UUID.randomUUID()}")
+        Files.move(current, retired, StandardCopyOption.ATOMIC_MOVE)
+        discard(retired)
     }
 
     /** An interrupted capture's leftovers are never read; the next capture under the same lock removes them. */
@@ -306,27 +327,6 @@ internal class WorkspaceSeedSnapshots(
         if (Files.notExists(directory, NOFOLLOW_LINKS)) return
         Files.walk(directory).use { paths ->
             for (path in paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path)
-        }
-    }
-
-    /** Nonblocking: capture and seeding never wait for each other. A contended lock yields null. */
-    private fun <T : Any> withSnapshotLock(
-        key: String,
-        action: () -> Refinement<T?, ContainerFailure>,
-    ): Refinement<T?, ContainerFailure> {
-        when (val owned = privateContainerDirectory(root)) {
-            is Refinement.Rejected -> return owned
-            is Refinement.Refined -> Unit
-        }
-        FileChannel.open(root.resolve("$key.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel
-            ->
-            val lock =
-                try {
-                    channel.tryLock()
-                } catch (_: OverlappingFileLockException) {
-                    null
-                } ?: return Refinement.Refined(null)
-            return lock.use { action() }
         }
     }
 

@@ -46,7 +46,6 @@ enum class HostedRegistryFailure {
 @Serializable
 enum class HostedServiceUnavailableFailure {
     CONFIGURATION_REJECTED,
-    INVALID_NAME,
     INVALID_REQUEST,
     HOST_UNAVAILABLE,
     DESCRIPTOR_REJECTED,

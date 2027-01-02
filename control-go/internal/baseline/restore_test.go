@@ -31,11 +31,15 @@ var wholeFiles = map[string]string{
 	"jdks/temurin-21/.ready":                                      "",
 }
 
+// planted is the time of every file, because the order of a map decides nothing about a Gradle home.
+var planted = time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+
 func plant(t *testing.T, root string, files map[string]string) {
 	t.Helper()
 	for name, content := range files {
 		path := filepath.Join(root, filepath.FromSlash(name))
-		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, []byte(content), 0o600)); err != nil {
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, []byte(content), 0o600),
+			os.Chtimes(path, planted, planted)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -51,34 +55,91 @@ type product struct {
 	importing             func() wire.BaselineImport
 	imports, wrongImports int
 	importedFor           []string
-	modelReuse            []wire.ManagedImportReuse
+	// others are the answers for the baselines that publish made, by their config document.
+	others map[string]wire.BaselineAssessment
+	// used makes the product observe what this machine already holds.
+	used bool
+	// users are the processes that this checkout may not stop.
+	users []wire.BaselineUser
+	// scopes are the parts of the machine whose users a replacement asked for.
+	scopes []string
+	// retired are the workspaces that made place for another index, and saved is the donor of the saved index.
+	retired  []string
+	imported string
+	saved    string
+	// homes are the Gradle homes that the workspaces of other checkouts record. The product uses these whatever the
+	// environment names.
+	homes map[string]string
+	// indexHome is the Gradle home that each index names, and the saved index is for it.
+	indexHome  string
+	modelReuse []wire.ManagedImportReuse
 }
 
-func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
+func (p *product) ask(_ context.Context, gradleHome string, arguments ...string) ([]byte, error) {
+	if gradleHome == "" {
+		gradleHome = p.workspace.GradleHome
+	}
+	if recorded, found := p.homes[arguments[1]]; found {
+		gradleHome = recorded
+	}
 	switch arguments[0] {
 	case "describe":
 		described := p.workspace
-		described.Root = arguments[1]
+		described.Root, described.GradleHome = arguments[1], gradleHome
 		return json.Marshal(described)
 	case "assess":
-		answer := p.assessment
+		config, err := os.ReadFile(arguments[2])
+		if err != nil {
+			return nil, err
+		}
+		assessment, found := p.others[string(config)]
+		if !found {
+			assessment = p.assessment
+		}
+		answer := assessment
 		answer.Candidates = nil
-		for _, candidate := range p.assessment.Candidates {
+		for _, candidate := range assessment.Candidates {
 			if rejection, found := p.rejections[candidate.Blob.Kind]; found {
 				candidate.Rejections = []wire.BaselineRejection{rejection}
+			} else if p.used && !slices.Contains(arguments[3:], string(candidate.Blob.Kind)) {
+				candidate.Rejections = p.occupied(candidate.Blob.Kind)
 			}
 			answer.Candidates = append(answer.Candidates, candidate)
 		}
 		return json.Marshal(answer)
+	case "vacate":
+		p.scopes = append(p.scopes, arguments[3])
+		return json.Marshal(wire.BaselineVacancy{SchemaVersion: 1, Users: some(p.users)})
+	case "occupants":
+		if arguments[2] != p.indexHome {
+			p.t.Errorf("the product was asked who uses %s", arguments[2])
+		}
+		return json.Marshal(wire.BaselineVacancy{SchemaVersion: 1, Users: some(p.users)})
+	case "retire":
+		p.retired = append(p.retired, arguments[1])
+		p.workspace.Prepared = false
+		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
+	case "discard":
+		if arguments[2] == p.indexHome {
+			p.saved, p.workspace.Seedable = "", false
+		}
+		return json.Marshal(wire.BaselineRetirement{SchemaVersion: 1, Outcome: wire.BaselineRetirementOutcomeRetired})
 	case "import":
 		p.imports++
+		p.imported = arguments[2]
 		p.importedFor = append(p.importedFor, arguments[1])
 		if content, err := os.ReadFile(arguments[2]); err != nil || !bytes.HasPrefix(content, []byte("PK")) {
 			p.wrongImports++
 		}
 		answer := p.importing()
+		if arguments[4] == "replace" {
+			gradleHome = arguments[5]
+		}
+		if gradleHome != p.indexHome {
+			answer = wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeRejected, Detail: "GRADLE_HOME"}
+		}
 		if answer.Outcome == wire.BaselineImportOutcomeInstalled {
-			p.workspace.Seedable = true
+			p.workspace.Seedable, p.saved = true, answer.Donor
 		}
 		return json.Marshal(answer)
 	case "indexing":
@@ -88,6 +149,22 @@ func (p *product) ask(_ context.Context, arguments ...string) ([]byte, error) {
 	default:
 		return nil, errors.New("unexpected request " + arguments[0])
 	}
+}
+
+// occupied is what prevents a restore beside the files and the index of this machine.
+func (p *product) occupied(kind wire.BaselineComponentKind) []wire.BaselineRejection {
+	reason, held := wire.BaselineMismatchTargetOccupied, false
+	if kind == wire.BaselineComponentKindWorkspaceIndex {
+		reason, held = wire.BaselineMismatchWorkspaceExists, p.workspace.Prepared
+	} else if selected, err := selection(kind, testGradle); err != nil {
+		p.t.Error(err)
+	} else if held, err = exists(filepath.Join(p.workspace.GradleHome, filepath.FromSlash(selected.Root()))); err != nil {
+		p.t.Error(err)
+	}
+	if !held {
+		return []wire.BaselineRejection{}
+	}
+	return []wire.BaselineRejection{wire.NewBaselineRejection(reason, "absent", "present")}
 }
 
 // journalled is a log that parallel transfers can write.
@@ -121,8 +198,34 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	directory := t.TempDir()
+	log := &journalled{}
+	machine := wire.BaselineWorkspace{
+		SchemaVersion: 1, Root: filepath.Join(directory, "checkout"), Platform: "linux-x86_64",
+		StoreRoot: filepath.Join(directory, "store"), GradleHome: filepath.Join(directory, "store/shared/gradle"),
+		GradleVersion: testGradle, Machine: "machine", Settings: wire.BaselineSettings{Trust: wire.BaselineTrustDigestPin},
+	}
+	p := &product{t: t, workspace: machine, indexHome: machine.GradleHome, rejections: map[wire.BaselineComponentKind]wire.BaselineRejection{},
+		others: map[string]wire.BaselineAssessment{}}
+	p.importing = func() wire.BaselineImport {
+		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeInstalled, Donor: "donor"}
+	}
+	i := &invocation{directory: machine.Root, environment: map[string]string{}, out: io.Discard, effects: Effects{
+		Ask: p.ask, Log: log, Pause: func(context.Context, time.Duration) {},
+		Credential: func(string) (string, string, bool) { return "", "", false },
+	}}
+	f := &fixture{invocation: i, product: p, store: openStore(machine.StoreRoot), log: log}
+	f.reference, f.layout = f.publish(t, "{}", wholeFiles)
+	p.assessment = p.others["{}"]
+	p.others = map[string]wire.BaselineAssessment{}
+	return f
+}
+
+// publish packs the files and an index of this name into a real layout. Its config document is the name.
+func (f *fixture) publish(t *testing.T, name string, content map[string]string) (reference, layout string) {
+	t.Helper()
+	directory := t.TempDir()
 	donor, private := filepath.Join(directory, "donor"), filepath.Join(directory, "private")
-	plant(t, donor, wholeFiles)
+	plant(t, donor, content)
 	if err := os.Mkdir(private, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -134,53 +237,43 @@ func newFixture(t *testing.T) *fixture {
 	archive := zip.NewWriter(file)
 	entry, err := archive.Create("manifest.json")
 	if err == nil {
-		_, err = entry.Write([]byte("{}"))
+		_, err = entry.Write([]byte(name))
 	}
 	if err := errors.Join(err, archive.Close(), file.Close()); err != nil {
 		t.Fatal(err)
 	}
-	log := &journalled{}
-	machine := wire.BaselineWorkspace{
-		SchemaVersion: 1, Root: filepath.Join(directory, "checkout"), Platform: "linux-x86_64",
-		StoreRoot: filepath.Join(directory, "store"), GradleHome: filepath.Join(directory, "store/shared/gradle"),
-		GradleVersion: testGradle, Machine: "machine", Settings: wire.BaselineSettings{Trust: wire.BaselineTrustDigestPin},
-	}
-	producer := machine
-	producer.GradleHome = donor
-	p := &product{t: t, workspace: machine, rejections: map[wire.BaselineComponentKind]wire.BaselineRejection{}}
-	p.importing = func() wire.BaselineImport {
-		return wire.BaselineImport{SchemaVersion: 1, Outcome: wire.BaselineImportOutcomeInstalled, Donor: "donor"}
-	}
-	i := &invocation{directory: machine.Root, environment: map[string]string{}, out: io.Discard, effects: Effects{
-		Ask: p.ask, Log: log, Pause: func(context.Context, time.Duration) {},
-		Credential: func(string) (string, string, bool) { return "", "", false },
-	}}
-	blobs, layers, err := i.pack(t.Context(), producer, private, index)
+	producer := f.product.workspace
+	producer.GradleHome, producer.Settings.GradleBuildCache = donor, true
+	blobs, layers, err := f.pack(t.Context(), producer, private, index)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.assessment = wire.BaselineAssessment{SchemaVersion: 1, Outcome: wire.BaselineAssessmentOutcomeAssessed,
+	assessment := wire.BaselineAssessment{SchemaVersion: 1, Outcome: wire.BaselineAssessmentOutcomeAssessed,
 		Source: wire.NewBaselineSource("https://example.org/a", "abc"), GradleVersion: testGradle}
 	for _, blob := range blobs {
 		requires := []wire.BaselineComponentKind{}
 		switch blob.Kind {
 		case wire.BaselineComponentKindWorkspaceIndex:
-			requires = gradleComponents
+			requires = slices.DeleteFunc(slices.Clone(gradleComponents), func(kind wire.BaselineComponentKind) bool {
+				return kind == wire.BaselineComponentKindGradleBuildCache
+			})
 		case wire.BaselineComponentKindGradleTransforms:
 			requires = []wire.BaselineComponentKind{wire.BaselineComponentKindGradleModules}
 		case wire.BaselineComponentKindGradleDistribution, wire.BaselineComponentKindGradleModules,
-			wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks:
+			wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks,
+			wire.BaselineComponentKindGradleBuildCache:
 		}
-		p.assessment.Candidates = append(p.assessment.Candidates,
+		assessment.Candidates = append(assessment.Candidates,
 			wire.NewBaselineCandidate(blob, requires, []wire.BaselineRejection{}))
 	}
-	layout := filepath.Join(directory, "layout")
+	f.product.others[name] = assessment
+	layout = filepath.Join(directory, "layout")
 	digest, err := source.WriteLayout(layout,
-		source.Variant{Platform: machine.Platform, StoreRoot: machine.StoreRoot}, []byte("{}"), layers)
+		source.Variant{Platform: producer.Platform, StoreRoot: producer.StoreRoot}, []byte(name), layers)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{i, p, openStore(machine.StoreRoot), "oci:" + layout + "@" + digest, layout, log}
+	return "oci:" + layout + "@" + digest, layout
 }
 
 func (f *fixture) try(ctx context.Context, mode wire.BaselineMode) (settled, error) {
@@ -221,8 +314,10 @@ func files(t *testing.T, root string) map[string]string {
 func (f *fixture) requireFiles(t *testing.T, want map[string]string) {
 	t.Helper()
 	got := files(t, f.product.workspace.GradleHome)
-	if len(got) != len(want) {
-		t.Errorf("the Gradle home has %v, want %v", got, want)
+	for name, content := range got {
+		if _, found := want[name]; !found {
+			t.Errorf("the Gradle home has %s with %q", name, content)
+		}
 	}
 	for name, content := range want {
 		if got[name] != content {
@@ -332,15 +427,7 @@ func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
 	plant(t, archives, map[string]string{"generated-gradle-jars.lock": "lock"})
 	producer := f.product.workspace
 	producer.GradleHome = home
-	index := filepath.Join(private, "index.zip")
-	file, err := os.Create(index)
-	if err == nil {
-		err = errors.Join(zip.NewWriter(file).Close(), file.Close())
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	blobs, layers, err := f.pack(t.Context(), producer, private, index)
+	blobs, layers, err := f.pack(t.Context(), producer, private, emptyIndex(t, private))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,6 +435,40 @@ func TestAComponentWithoutAFileIsNoPartOfTheBaseline(t *testing.T) {
 		return blob.Kind == wire.BaselineComponentKindGradleGeneratedJars
 	}) {
 		t.Errorf("the baseline has %+v", blobs)
+	}
+}
+
+func emptyIndex(t *testing.T, directory string) string {
+	t.Helper()
+	index := filepath.Join(directory, "index.zip")
+	file, err := os.Create(index)
+	if err == nil {
+		err = errors.Join(zip.NewWriter(file).Close(), file.Close())
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return index
+}
+
+// The entries are compiled classes of the repository, so only its policy puts them into a baseline.
+func TestThePolicyPutsTheBuildCacheIntoTheBaseline(t *testing.T) {
+	for _, wanted := range []bool{false, true} {
+		f := newFixture(t)
+		home, private := t.TempDir(), t.TempDir()
+		plant(t, home, wholeFiles)
+		plant(t, home, map[string]string{"caches/build-cache-1/0123456789abcdef0123456789abcdef": "classes"})
+		producer := f.product.workspace
+		producer.GradleHome, producer.Settings.GradleBuildCache = home, wanted
+		blobs, _, err := f.pack(t.Context(), producer, private, emptyIndex(t, private))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if held := slices.ContainsFunc(blobs, func(blob wire.BaselineBlob) bool {
+			return blob.Kind == wire.BaselineComponentKindGradleBuildCache
+		}); held != wanted {
+			t.Errorf("with the setting %v, the baseline has %+v", wanted, blobs)
+		}
 	}
 }
 
@@ -414,11 +535,11 @@ func TestAnOccupiedTargetIsNeverReplaced(t *testing.T) {
 	f := newFixture(t)
 	own := map[string]string{"caches/modules-2/own": "local"}
 	ask := f.effects.Ask
-	f.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "assess" {
 			plant(t, f.product.workspace.GradleHome, own)
 		}
-		return ask(ctx, arguments...)
+		return ask(ctx, gradleHome, arguments...)
 	}
 	result := f.must(t, wire.BaselineModeAuto)
 	if f.product.imports != 0 {
@@ -595,11 +716,11 @@ func TestACancelledTransferLeavesNothing(t *testing.T) {
 	f := newFixture(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	ask := f.effects.Ask
-	f.effects.Ask = func(inner context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(inner context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "assess" {
 			defer cancel()
 		}
-		return ask(inner, arguments...)
+		return ask(inner, gradleHome, arguments...)
 	}
 	if _, err := f.try(ctx, wire.BaselineModeAuto); !errors.Is(err, context.Canceled) {
 		t.Errorf("the error is %v, want the cancellation", err)
@@ -756,11 +877,11 @@ func TestOffRemovesTheRestoreOfAnUnreadableCheckout(t *testing.T) {
 	other.Root += "-other"
 	f.directory = other.Root
 	ask := f.effects.Ask
-	f.effects.Ask = func(ctx context.Context, arguments ...string) ([]byte, error) {
+	f.effects.Ask = func(ctx context.Context, gradleHome string, arguments ...string) ([]byte, error) {
 		if arguments[0] == "describe" && arguments[1] == journal.Workspace {
 			return nil, errors.New("invalid kast-baseline.json")
 		}
-		return ask(ctx, arguments...)
+		return ask(ctx, gradleHome, arguments...)
 	}
 	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto}, other); err == nil {
 		t.Error("auto discarded the restore of another checkout")
@@ -837,9 +958,9 @@ func TestAReceiptAnswersOnlyForItsMachineAndWithAnIndex(t *testing.T) {
 func TestTheRepositoryCannotChooseAMutableDirectory(t *testing.T) {
 	f := newFixture(t)
 	directory, _, _ := strings.Cut(f.reference, "@")
-	_, _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, true}, f.product.workspace)
+	_, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto, reference: directory, fromPolicy: true}, f.product.workspace)
 	requireRefusal(t, err, wire.BaselineObservationUnpinned)
-	if _, _, err := f.restore(t.Context(), request{wire.BaselineModeAuto, directory, false}, f.product.workspace); err != nil {
+	if _, _, err := f.restore(t.Context(), request{mode: wire.BaselineModeAuto, reference: directory}, f.product.workspace); err != nil {
 		t.Error(err)
 	}
 }

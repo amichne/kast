@@ -17,47 +17,21 @@ ROOT = Path(__file__).resolve().parents[3]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 # Audited authored site inputs. Adding a page requires reviewing its product consumers.
 # The docs lane checks installer examples. Generated schemas stay outside.
-DOCUMENTATION_PATHS = frozenset(
-    {
-        "docs/public/agents.mdx",
-        "docs/public/answers.mdx",
-        "docs/public/baselines.mdx",
-        "docs/public/callbacks.mdx",
-        "docs/public/callers.mdx",
-        "docs/public/diagnostics.mdx",
-        "docs/public/edits.mdx",
-        "docs/public/find-uses.mdx",
-        "docs/public/fix-errors.mdx",
-        "docs/public/forbid-calls.mdx",
-        "docs/public/how-it-works.mdx",
-        "docs/public/implementations.mdx",
-        "docs/public/index.mdx",
-        "docs/public/inspections.mdx",
-        "docs/public/lambda-callers.mdx",
-        "docs/public/migration.mdx",
-        "docs/public/module-boundaries.mdx",
-        "docs/public/queries.mdx",
-        "docs/public/reference.mdx",
-        "docs/public/reuse-index.mdx",
-        "docs/public/review-changes.mdx",
-        "docs/public/shared-callers.mdx",
-        "docs/public/stability.mdx",
-        "docs/public/test-calls.mdx",
-        "docs/public/updates.mdx",
-        "docs/public/use.mdx",
-        "docs/public/value-flow.mdx",
-        "docs/public/workspace-settings.mdx",
-    }
-)
+DOCUMENTATION_PATHS = frozenset({
+    "docs/public/answers.mdx",
+    "docs/public/baselines.mdx",
+    "docs/public/commands.mdx",
+    "docs/public/evidence.mdx",
+    "docs/public/fix-problems.mdx",
+    "docs/public/index.mdx",
+})
 
 # These inputs include their navigation and installer-example consumers in the documentation lane.
 # verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
-    "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
-    ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
-    "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
-    "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-    "docs/static-query-execution.md",
+    "docs/public/docs.json", "docs/AGENTS.md", ".github/scripts/ci/AGENTS.md", "README.md",
+    "guidance/development.md", "guidance/documentation.md", "guidance/guide-maintenance.md", "guidance/host-reads.md",
+    "guidance/queries.md", "guidance/release.md",
 })
 
 
@@ -120,14 +94,17 @@ class NativeCompilation(str, Enum):
 
 
 class Stage(str, Enum):
-    """A review run gives feedback. Only a landing run can qualify the product."""
+    """A draft run selects nothing, and a review run gives feedback. Only a landing run can qualify the product."""
 
+    DRAFT = "draft"
     REVIEW = "review"
     LANDING = "landing"
 
     @classmethod
-    def of(cls, event: str) -> "Stage":
-        return cls.REVIEW if event == "pull_request" else cls.LANDING
+    def of(cls, event: str, *, draft: bool = False) -> "Stage":
+        if event != "pull_request":
+            return cls.LANDING
+        return cls.DRAFT if draft else cls.REVIEW
 
 
 class Scope(str, Enum):
@@ -295,12 +272,20 @@ def main() -> None:
     parser.add_argument("--event", required=True)
     parser.add_argument("--base", default="")
     parser.add_argument("--head", default="")
+    parser.add_argument("--draft", choices=("true", "false"), default="false")
     parser.add_argument("--github-output", type=Path, required=True)
     parser.add_argument("--affected", action="store_true")
     args = parser.parse_args()
     native = NativeCompilation(os.environ.get("KAST_NATIVE_COMPILATION", "true"))
+    stage = Stage.of(args.event, draft=args.draft == "true")
+    if stage is Stage.DRAFT:
+        # No Scope has this name, so the gate that admits a landing rejects the run of a draft.
+        with args.github_output.open("a", encoding="utf-8") as output:
+            output.writelines(f"{check.value}=skip\n" for check in Check)
+            output.write("scope=DRAFT\n")
+        print("validation-scope: none; stage=draft; mark the pull request ready to start its checks", flush=True)
+        return
     selection = select(args.event, args.base, args.head, affected=True) if args.affected else select(args.event, args.base, args.head)
-    stage = Stage.of(args.event)
     selection = selection.with_native_compilation(native).at_stage(stage)
     with args.github_output.open("a", encoding="utf-8") as output:
         for check in Check:

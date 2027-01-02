@@ -6,7 +6,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.system.exitProcess
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Standalone parser process: its runtime contains the pinned compiler and no Kotlin Gradle plugin. */

@@ -1,6 +1,6 @@
-# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/README.md.
-# By default verify HEAD against CLOUD_SEED_IMAGE (latest unless overridden).
-# CLOUD_SESSION_CASE=matching or earlier selects a published commit tag using the Git history.
+# Cloud session task for .github/workflows/cloud-session.yml. See config/cloud-session/AGENTS.md.
+# verify restores a baseline into HEAD. CLOUD_SESSION_BASELINE selects the one that kast-baseline.json pins (the default)
+# or the newest published one. DEV_BASELINE=auto also accepts a cold start, for a home without a baseline.
 
 ["cloud-session:verify"]
 extends = "fixed"
@@ -8,82 +8,42 @@ description = "[container] [network] Set up a fresh cloud session, then build th
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-# The target layout is independent of HOME on the machine running Docker.
-CLOUD_SEED_USER=root
-if [[ -n ${DEV_IMAGE:-} ]]; then CLOUD_SEED_USER=ubuntu; fi
-source config/cloud-seed/settings.sh
 revision=$(git rev-parse HEAD)
-image=${CLOUD_SEED_IMAGE:-$CLOUD_SEED_REPOSITORY:latest$CLOUD_SEED_SUFFIX}
-seed=
-case ${CLOUD_SESSION_CASE:-latest} in
-  latest) ;;
-  matching|earlier)
-    # A release can lag HEAD, and only recent commits of main keep a seed. Choose by ancestry, not tag order.
-    repository=${CLOUD_SEED_REPOSITORY#*/}
-    token=$(curl -fsSL --retry 3 "https://ghcr.io/token?scope=repository:$repository:pull" | jq -er .token)
-    tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $token" "https://ghcr.io/v2/$repository/tags/list" \
-      | jq -r --arg suffix "$CLOUD_SEED_SUFFIX" '.tags[] |
-        if $suffix == "" then . else select(endswith($suffix)) | rtrimstr($suffix) end |
-        select(test("^[0-9a-f]{40}$"))')
-    from=HEAD
-    if [[ $CLOUD_SESSION_CASE == earlier ]]; then from=HEAD^; fi
-    seed=$(git rev-list --first-parent "$from" | grep -Fx "$tags" | sed -n '1p') \
-      || { echo "SEED_MISSING: no retained seed on the history of $from" >&2; exit 1; }
-    if [[ $CLOUD_SESSION_CASE == matching ]]; then revision=$seed; fi
-    image=$CLOUD_SEED_REPOSITORY:$seed$CLOUD_SEED_SUFFIX
-    ;;
-  *) echo "INVALID_SESSION_CASE: $CLOUD_SESSION_CASE" >&2; exit 2 ;;
-esac
-echo "cloud-session:verify checkout=$revision image=$image"
-base=${DEV_IMAGE:-$CLOUD_SEED_BASE}
-checkout=$CLOUD_SEED_SESSION_CHECKOUT
-manifest=/opt/kast-cloud-seed/manifest.json
-if [[ -n ${DEV_IMAGE:-} ]]; then
-  checkout=$CLOUD_SEED_HOME/kast
-  manifest=$CLOUD_SEED_HOME/.local/share/kast-cloud-seed/manifest.json
-  if [[ $base == *@sha256:* ]]; then
-    start=$SECONDS
-    docker pull --platform linux/amd64 "$base"
-    echo "cloud-session:verify pullSeconds=$((SECONDS-start)) image=$base"
-    actual=$(docker image inspect "$base" | jq -er '.[0].Config.Labels["io.kast.inputs"]')
-    [[ $actual == "$(config/cloud-session/image key)" ]] || { echo "IMAGE_INPUT_MISMATCH: $actual" >&2; exit 1; }
-  fi
+selection=${CLOUD_SESSION_BASELINE:-pinned}
+base=${DEV_IMAGE:-$(config/cloud-session/image base)}
+# The path of the checkout in a Claude session, and the one of the image's own user.
+checkout=/home/user/kast
+if [[ -n ${DEV_IMAGE:-} ]]; then checkout=/home/ubuntu/kast; fi
+echo "cloud-session:verify checkout=$revision baseline=$selection base=$base"
+if [[ $base == *@sha256:* && -n ${DEV_IMAGE:-} ]]; then
+  start=$SECONDS
+  docker pull --platform linux/amd64 "$base"
+  echo "cloud-session:verify pullSeconds=$((SECONDS-start)) image=$base"
+  actual=$(docker image inspect "$base" | jq -er '.[0].Config.Labels["io.kast.inputs"]')
+  [[ $actual == "$(config/cloud-session/image key)" ]] || { echo "IMAGE_INPUT_MISMATCH: $actual" >&2; exit 1; }
 fi
 container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/source:ro" \
-  --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "CLOUD_SEED_IMAGE=$image" --env "REVISION=$revision" --env "DEV_PROFILE=${DEV_PROFILE:-standard}" \
-  --env "DEV_SEED=${DEV_SEED:-required}" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
+  --env KAST_WORKSPACE_PREPARATION_WAIT=indefinite --env "DEV_PROFILE=${DEV_PROFILE:-standard}" \
+  --env "DEV_BASELINE=${DEV_BASELINE:-required}" --env "CLOUD_SESSION_BASELINE=$selection" --env "CHECKOUT=$checkout" --env LC_ALL=C.UTF-8 "$base" sleep infinity)
 trap 'docker rm --force "$container" >/dev/null' EXIT
-# The host checkout can be private to its owner. Clone as container root, then give the
-# disposable copy to the target user. Use today's adapter even for a historical seed.
+# The host checkout can be private to its owner. Clone as container root, then give the copy to the target user.
 docker exec --user root --env HOME=/root "$container" bash -euo pipefail -c '
   if [[ $CHECKOUT != /home/ubuntu/* ]]; then /source/config/cloud-session/environment packages; fi
   git config --global --add safe.directory /source
   git config --global --add safe.directory /source/.git
-  mkdir -p "$(dirname "$CHECKOUT")" /mnt/kast
-  git clone --quiet --no-local --no-checkout /source "$CHECKOUT"
-  git -C "$CHECKOUT" archive HEAD .agents/setup .agents/resume config/cloud-session config/cloud-seed install.sh | tar -C /mnt/kast -xf -
-  git -C "$CHECKOUT" checkout --quiet --detach "$REVISION"
+  mkdir -p "$(dirname "$CHECKOUT")"
+  git clone --quiet --no-local /source "$CHECKOUT"
   if [[ $CHECKOUT == /home/ubuntu/* ]]; then chown -R ubuntu:ubuntu "$CHECKOUT"; fi'
-docker exec "$container" bash -euo pipefail -c '
-  cd "$CHECKOUT"
-  export DEV_CHECKOUT=$PWD
+docker exec --workdir "$checkout" "$container" bash -euo pipefail -c '
   if (( EUID == 0 )); then
-    /mnt/kast/config/cloud-session/setup
+    config/cloud-session/setup
   else
-    /mnt/kast/config/cloud-session/access verify
-    /mnt/kast/.agents/setup
+    config/cloud-session/access verify
+    .agents/setup
   fi'
 docker network disconnect bridge "$container"
-if [[ ${DEV_SEED:-required} == required ]]; then
-  restored=$(docker exec "$container" jq -er .sourceRevision "$manifest")
-  echo "cloud-session:verify checkout=$revision seed=$restored"
-  if [[ -n $seed && $restored != "$seed" ]]; then
-    echo "SEED_REVISION_MISMATCH: expected $seed, restored $restored" >&2
-    exit 1
-  fi
-fi
-docker exec --workdir "$checkout" "$container" bash -euo pipefail -c '/mnt/kast/config/cloud-session/verify build'
-docker exec --workdir "$checkout" "$container" bash -leo pipefail -c '/mnt/kast/config/cloud-session/verify query'
+docker exec --workdir "$checkout" "$container" bash -euo pipefail -c 'config/cloud-session/verify build'
+docker exec --workdir "$checkout" "$container" bash -leo pipefail -c 'config/cloud-session/verify query'
 '''
 
 ["dev-image:build"]

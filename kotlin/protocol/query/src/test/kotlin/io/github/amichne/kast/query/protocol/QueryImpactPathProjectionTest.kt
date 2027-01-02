@@ -21,7 +21,6 @@ import io.github.amichne.kast.protocol.contract.ImpactRepresentationUnknownDocum
 import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationRequestedDomainDocument
-import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.query.contract.QueryImpactExecutionStop
 import io.github.amichne.kast.query.contract.QueryImpactPath
 import io.github.amichne.kast.query.contract.QueryImpactPlacements
@@ -50,7 +49,6 @@ import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueTransfer
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

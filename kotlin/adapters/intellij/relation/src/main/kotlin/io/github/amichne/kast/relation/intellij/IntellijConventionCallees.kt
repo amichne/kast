@@ -88,7 +88,7 @@ internal fun IntellijK2RelationProjection.producer(
         is org.jetbrains.kotlin.psi.KtClass ->
             when (val constructor = constructorEndpoint(call, target, request)) {
                 null -> RelationProducer.Unseedable(RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE)
-                else -> RelationProducer.Seedable(invocation, constructor)
+                is RelationEndpoint -> RelationProducer.Seedable(invocation, constructor)
             }
         is com.intellij.psi.PsiClass,
         is org.jetbrains.kotlin.psi.KtTypeAlias ->

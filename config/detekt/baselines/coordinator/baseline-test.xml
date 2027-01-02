@@ -7,8 +7,6 @@
     <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:InstallationLifecycleCapabilityTest.kt:InstallationLifecycleCapabilityTest$when (command) { is IdeLifecycleCommand.StopHost -> IdeLifecycleResult.HostStopRequested("host", "update", identity) is IdeLifecycleCommand.SettleHost -> IdeLifecycleResult.HostSettled("host", "update", identity) else -> error("unexpected management command: $command") }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:WorkspacePreparationDeadlineTest.kt:WorkspacePreparationDeadlineTest$when (request) { WorkspaceLifecycleRequest.Inspect -> { delay(200) fixture.inspected() } is WorkspaceLifecycleRequest.Open -> if (issued == 1) IdeLifecycleResult.Blocked(IdeLifecycleFailure.HOST_UNAVAILABLE) else IdeLifecycleResult.Opened(fixture.target) else -> error("unexpected request") }</ID>
-    <ID>ImplicitDefaultLocale:IdeLifecycleExchangeDeadlineTest.kt:IdeLifecycleExchangeDeadlineTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:WorkspaceWaitConfigurationTest.kt:WorkspaceWaitConfigurationTest$"%02x".format(it)</ID>
     <ID>InjectDispatcher:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$IO</ID>
     <ID>InjectDispatcher:InstalledSemanticStartupTest.kt:InstalledSemanticStartupTest$IO</ID>
     <ID>LongParameterList:HostedSocketExchangeFixture.kt:HostedSocketExchangeFixture$private fun peerFixture: PeerFixture</ID>
@@ -53,7 +51,6 @@
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:InstalledSemanticStartupTest$connect( root, readiness, currentExecutable(), submit = { fail("A client must not submit a competing service during startup") }, budgetMillis = TimeUnit.SECONDS.toMillis(LATCH_SECONDS), ) { pauses.incrementAndGet() release.countDown() delay(POLL_MILLIS) }</ID>
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:Ready( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, serviceIdentity, UUID.randomUUID().toString(), COORDINATOR_VERSION, peer, )</ID>
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:SemanticCoordinatorPeer( process.pid, process.startedAt, executable.toString(), checkNotNull(CoordinatorExecutableRevision.capture(executable)), "stale", "sha256:" + "1".repeat(64), )</ID>
-    <ID>NamedArguments:InstalledSemanticStartupTest.kt:StaleCoordinatorSocketTest$connect( command.installation, command.readiness, command.executable, submit = { CoordinatorServiceStartLock.submitSemantic(command) { fail("Unexpected submission") } }, budgetMillis = TimeUnit.SECONDS.toMillis(LATCH_SECONDS), ) { fail("Unexpected wait") }</ID>
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:Starting( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, identity(root), generation.toString(), COORDINATOR_VERSION, process, )</ID>
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:admit(kast, root, environment, sink)</ID>
     <ID>NamedArguments:InstalledSemanticStartupTest.kt:connect( root, command.readiness, command.executable, submit = { fail("Rejected ownership admitted a submission") }, budgetMillis = TimeUnit.SECONDS.toMillis(LATCH_SECONDS), ) { fail("Rejected ownership must not wait") }</ID>
@@ -119,8 +116,6 @@
     <ID>UnsafeCallOnNullableType:PublicToolRecipeTest.kt:PublicToolRecipeTest$trace.executionBudget!!</ID>
     <ID>UnsafeCallOnNullableType:PublicToolRecipeTest.kt:PublicToolRecipeTest$trace.executionBudget!!.maxResults!!</ID>
     <ID>UnsafeCallOnNullableType:PublicToolSchemaTest.kt:PublicToolSchemaTest$source.scope.packageName!!</ID>
-    <ID>UnusedPrivateFunction:DaemonManagementTest.kt:DaemonManagementTest$private fun encode</ID>
-    <ID>UnusedPrivateFunction:InstalledCoordinatorEndpointTest.kt:InstalledCoordinatorEndpointTest$private fun managedOptions: InstalledCoordinatorOptions</ID>
     <ID>UnusedPrivateProperty:HostedCompatibilityExchangeTest.kt:HostedCompatibilityExchangeTest$private val json = Json { encodeDefaults = true }</ID>
     <ID>UnusedPrivateProperty:WorkspacePreparationExchangeTest.kt:WorkspacePreparationExchangeTest$private val json = Json { encodeDefaults = true }</ID>
     <ID>WildcardImport:CoordinatorStatusCapacityTest.kt:import kotlinx.serialization.json.*</ID>

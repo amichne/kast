@@ -46,9 +46,6 @@ internal object IntellijKotlinAstSourceBinding {
 
     private data class Witness(val owner: Class<*>, val sha256: String)
 
-    fun inspect(observe: () -> Boolean, observation: IntellijReadObservation): KotlinAstSourceBinding =
-        inspect(observe, observation, KotlinAstParserVariant.BASE)
-
     fun inspect(
         observe: () -> Boolean,
         observation: IntellijReadObservation,

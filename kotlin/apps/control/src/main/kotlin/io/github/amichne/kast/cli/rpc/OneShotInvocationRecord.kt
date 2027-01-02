@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.rpc
 
 import io.github.amichne.kast.cli.direct.InstalledClientBinding
-import io.github.amichne.kast.cli.direct.InstalledClientContext
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
@@ -12,7 +11,6 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.UUID
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** One active call owns one bounded process-identity witness. */
@@ -28,10 +26,6 @@ internal class OneShotInvocationRecord private constructor(private val path: Pat
     }
 
     companion object {
-        fun begin(
-            context: InstalledClientContext,
-            kind: InvocationRecordKind = InvocationRecordKind.RPC,
-        ): OneShotInvocationRecord? = begin(context.binding, kind)
 
         /** Retirement needs only the process and installation identities; no payload digest is required. */
         fun begin(

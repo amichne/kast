@@ -15,10 +15,6 @@ import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservation
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmission
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmissionFailure
-import io.github.amichne.kast.workspace.contract.VfsPassiveReadCapability
-import io.github.amichne.kast.workspace.intellij.read.epoch.execution.AdmittedProjectReadExecution
-import io.github.amichne.kast.workspace.intellij.read.epoch.execution.AdmittedProjectReadExecutionAdmission
-import io.github.amichne.kast.workspace.intellij.read.epoch.execution.AdmittedProjectReadExecutionAdmissionFailure
 
 /** Exact existing-Project policy proof with no retained read authority or listener installation. */
 sealed interface ExistingProjectValidation {
@@ -70,11 +66,6 @@ sealed interface ExistingProjectValidation {
     }
 }
 
-/** Non-forgeable package proof that project admission retained the exact live Project. */
-internal sealed interface AdmittedProjectReadExecutionProof
-
-private data object RetainedAdmittedProjectProof : AdmittedProjectReadExecutionProof
-
 /** Exact-root compatible live read authority; its [Project] has no generic accessor or escape. */
 class AdmittedIdeProject
 private constructor(
@@ -83,22 +74,6 @@ private constructor(
     val canonicalRoot: CanonicalWorkspaceRoot,
     val compatibility: AdmittedIdeHostCompatibility,
 ) {
-
-    /**
-     * Proof transition: `AdmittedIdeProject -> DetachedModelCapture`.
-     *
-     * Establishes the complete exact-root cached Gradle model through a suspending write-priority read, so the hosted
-     * endpoint path never blocks a thread while waiting for read access. Expected model failures remain
-     * [DetachedModelCaptureFailure]; raw Project extraction stays inside [LiveDetachedModelCapture].
-     */
-    suspend fun captureDetachedModelAsync(limits: ReadLimits = ReadLimits.Default): DetachedModelCapture =
-        DetachedIdeWorkspaceModel.admit(
-            canonicalRoot,
-            compatibility,
-            LiveDetachedModelCapture.observeAsync(liveProject.project, canonicalRoot, limits),
-            limits,
-        )
-
     /** Query admission requires exact imported names; unavailable facts never trigger a sync. */
     internal suspend fun captureNamedGradleSourceScope(
         observation: IntellijReadObservation = IntellijReadObservation.None,
@@ -126,32 +101,6 @@ private constructor(
     /** Checks the same source identity inside the actual write action, without invoking ordinary read execution. */
     internal fun admitPreWriteState(expectedEpoch: ProjectReadEpoch<*>): VfsPassiveReadAdmission =
         admitVfsPassiveReadObservation(canonicalRoot, expectedEpoch, readEpochSource.observeBeforeWrite())
-
-    /**
-     * `(AdmittedIdeProject, VfsPassiveReadCapability) -> execution admission`; one observation issues authority only
-     * for unchanged same-source freshness, with Project remaining private.
-     */
-    internal fun cancellableReadExecution(freshness: VfsPassiveReadCapability): AdmittedProjectReadExecutionAdmission {
-        if (freshness.canonicalRoot != canonicalRoot) {
-            return AdmittedProjectReadExecutionAdmission.Rejected(
-                AdmittedProjectReadExecutionAdmissionFailure.WrongProject
-            )
-        }
-        return when (val admitted = admitVfsPassiveRead(freshness.admittedEpoch)) {
-            is VfsPassiveReadAdmission.Admitted ->
-                AdmittedProjectReadExecutionAdmission.Admitted(
-                    AdmittedProjectReadExecution.bind(
-                        liveProject.project,
-                        RetainedAdmittedProjectProof,
-                    ),
-                    admitted.capability,
-                )
-            is VfsPassiveReadAdmission.Rejected ->
-                AdmittedProjectReadExecutionAdmission.Rejected(
-                    AdmittedProjectReadExecutionAdmissionFailure.FreshnessRejected(admitted.failure)
-                )
-        }
-    }
 
     companion object {
         /**

@@ -262,7 +262,17 @@ internal class PreparedWorkspaceDemand(
                     preparations.invalidate(entry.id, workspace)
                 Refinement.Rejected(failure(entry, WorkspacePreparationOutcome.Blocked(observed).demandCause()))
             }
-            else ->
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed ->
                 Refinement.Rejected(
                     failure(entry, WorkspaceDemandCause.Preparation(WorkspacePreparationFailure.RESPONSE_REJECTED))
                 )
@@ -330,9 +340,7 @@ private fun HostAttempt.afterImport(operation: HostOperation.ModelReader, needs:
 
 private fun HostAttempt.afterMove(operation: HostOperation.ModelReader): HostRetry =
     when (operation) {
-        is HostOperation.Read,
-        is HostOperation.Classes,
-        is HostOperation.Supertype ->
+        is HostOperation.Read ->
             when (this) {
                 is HostAttempt.First -> HostRetry.Again(HostAttempt.AfterMove(operation))
                 is HostAttempt.AfterMove,

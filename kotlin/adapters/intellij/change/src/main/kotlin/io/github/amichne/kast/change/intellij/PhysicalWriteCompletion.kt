@@ -4,7 +4,6 @@ import com.intellij.openapi.diagnostic.Logger
 import io.github.amichne.kast.change.apply.SourceWriteFailure
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Finite evidence that physical observation crossed the platform's file-write completion boundary. */

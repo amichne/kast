@@ -14,7 +14,7 @@ const (
 var gradleComponents = []wire.BaselineComponentKind{
 	wire.BaselineComponentKindGradleDistribution, wire.BaselineComponentKindGradleModules,
 	wire.BaselineComponentKindGradleGeneratedJars, wire.BaselineComponentKindGradleJdks,
-	wire.BaselineComponentKindGradleTransforms,
+	wire.BaselineComponentKindGradleTransforms, wire.BaselineComponentKindGradleBuildCache,
 }
 
 func mediaType(kind wire.BaselineComponentKind) string {
@@ -38,6 +38,8 @@ func selection(kind wire.BaselineComponentKind, gradleVersion string) (archive.S
 		component = archive.Jdks
 	case wire.BaselineComponentKindGradleTransforms:
 		component = archive.Transforms
+	case wire.BaselineComponentKindGradleBuildCache:
+		component = archive.BuildCache
 	case wire.BaselineComponentKindWorkspaceIndex:
 	}
 	return archive.Select(component, gradleVersion)

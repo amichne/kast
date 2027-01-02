@@ -29,7 +29,7 @@ class HostedReadIdentityCodecTest {
                     transports += observation
                 }
             }
-        val trace = HostedTransportTrace(observer, { now })
+        val trace = HostedTransportTrace(observer) { now }
         trace.enter(HostedTransportStage.EXECUTION)
         val first = HostedReadTraceIdentity.fromBoundary(UUID.fromString("00000000-0000-0000-0000-000000000001"))
         val retry = HostedReadTraceIdentity.fromBoundary(UUID.fromString("00000000-0000-0000-0000-000000000002"))

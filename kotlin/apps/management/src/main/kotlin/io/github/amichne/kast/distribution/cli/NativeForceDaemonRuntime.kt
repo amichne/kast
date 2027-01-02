@@ -158,19 +158,11 @@ internal object NativeForceDaemonRuntime : ForceDaemonRuntime {
     override fun retire(process: ResetSharedSocketCapture.Captured, allowance: Duration): LifecycleProcessObservation =
         retireCapturedObserved(process, allowance) { System.err.println(it.asJson()) }
 
-    fun retireObserved(
-        process: ResetScopedProcess,
-        allowance: Duration,
-        observe: (ResetProcessObservation) -> Unit,
-    ): LifecycleProcessObservation = NativeResetProcessRetirement.retireObserved(process, allowance, observe)
-
     fun retireCapturedObserved(
         process: ResetSharedSocketCapture.Captured,
         allowance: Duration,
         observe: (ResetProcessObservation) -> Unit,
     ): LifecycleProcessObservation = NativeResetProcessRetirement.retireCapturedObserved(process, allowance, observe)
-
-    private const val SERVICE_ABSENT = 113
 }
 
 private sealed interface NativeResetSnapshot {

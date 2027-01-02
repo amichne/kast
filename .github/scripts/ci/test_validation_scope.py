@@ -2,7 +2,6 @@
 """Exact diffs select checks monotonically; uncertainty cannot omit verification."""
 
 import io
-import json
 import os
 import re
 import subprocess
@@ -20,6 +19,7 @@ import yaml
 import macos_reset_checks
 import workflow_contract
 import verification_plan
+from required_checks import Gate, Verdict, inspect
 from validation_scope import (
     ALL_CHECKS,
     Check,
@@ -114,6 +114,56 @@ class ValidationScopeTest(unittest.TestCase):
                     main()
                 self.assertEqual(expected, output.read_text())
 
+    def test_a_draft_selects_nothing_and_cannot_pass_the_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "outputs"
+            with (
+                patch("validation_scope.select") as select_checks,
+                patch.object(sys, "argv", ["validation_scope.py", "--event", "pull_request", "--draft", "true",
+                                          "--github-output", str(output)]),
+                redirect_stdout(io.StringIO()),
+            ):
+                main()
+            select_checks.assert_not_called()
+            outputs = dict(line.split("=") for line in output.read_text().splitlines())
+        self.assertEqual({check.value: "skip" for check in Check} | {"scope": "DRAFT"}, outputs)
+        skipped = {job: {"result": "skipped"} for job in ("source", "kotlin", "portable", "documentation")}
+        needs = {"scope": {"result": "success", "outputs": outputs}, **skipped}
+        for gate in Gate:
+            with self.subTest(gate=gate):
+                self.assertIs(Verdict.INVALID_SELECTION, inspect(needs, gate))
+
+    def test_only_a_pull_request_can_be_a_draft(self):
+        for event in ("push", "workflow_dispatch", "merge_group"):
+            with self.subTest(event=event):
+                self.assertIs(Stage.LANDING, Stage.of(event, draft=True))
+        self.assertIs(Stage.DRAFT, Stage.of("pull_request", draft=True))
+
+    def test_every_pull_request_workflow_waits_for_a_draft_to_be_ready(self):
+        root = Path(__file__).resolve().parents[3]
+        for path in sorted((root / ".github/workflows").glob("*.yml")):
+            workflow = yaml.safe_load(path.read_text())
+            events = workflow[True]
+            if "pull_request" not in events:
+                continue
+            with self.subTest(workflow=path.name):
+                self.assertIn("ready_for_review", (events["pull_request"] or {}).get("types", ()))
+                # The scope job of CI runs for a draft and selects nothing; any other first job must not start.
+                first = {key: job for key, job in workflow["jobs"].items() if "needs" not in job and key != "scope"}
+                for key, job in first.items():
+                    self.assertRegex(job.get("if", ""), r"!github\.event\.pull_request\.draft|'workflow_dispatch'", key)
+
+    def test_a_draft_never_reports_a_check_name_that_admits_a_merge(self):
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
+        # YAML 1.1 reads the key `on` as true.
+        self.assertIn("ready_for_review", workflow[True]["pull_request"]["types"])
+        draft = "${{ github.event.pull_request.draft && '"
+        for job in ("source-feedback", "required"):
+            with self.subTest(job=job):
+                self.assertTrue(workflow["jobs"][job]["name"].startswith(draft))
+                self.assertIn("&& !github.event.pull_request.draft &&", workflow["jobs"][job]["if"])
+
     def test_source_checks_run_composition_tests_before_landing(self):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
@@ -132,12 +182,13 @@ class ValidationScopeTest(unittest.TestCase):
         # A skipped job counts as a success, so the name itself must differ on a pull request.
         self.assertEqual(
             [
-                "${{ github.event_name == 'pull_request' && "
+                "${{ github.event.pull_request.draft && 'Draft, without checks' || "
+                "github.event_name == 'pull_request' && "
                 "'Pull request checks' || 'CI required checks' }}"
             ],
             required,
         )
-        self.assertIn("Source feedback", names)
+        self.assertEqual(1, sum("|| 'Source feedback' }}" in name for name in names))
 
     def test_superseded_runs_release_their_mac_jobs(self):
         root = Path(__file__).resolve().parents[3]
@@ -188,7 +239,7 @@ class ValidationScopeTest(unittest.TestCase):
             ".agents/tooling",
             "build-logic",
             "packaging/helper",
-            "docs/internal/tooling",
+            "config/knowledge",
             "gradle/plugins",
             "config",
             "distribution/release",
@@ -229,10 +280,9 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
-            ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
-            "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
-            "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-            "docs/static-query-execution.md",
+            ".github/scripts/ci/AGENTS.md", "README.md", "docs/AGENTS.md", "guidance/development.md",
+            "guidance/documentation.md", "guidance/guide-maintenance.md", "guidance/host-reads.md",
+            "guidance/queries.md", "guidance/release.md",
         )
         for path in paths:
             with self.subTest(path=path):
@@ -244,17 +294,14 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_neighbors_cannot_inherit_reviewed_ownership(self):
         for path in (
-            ".github/scripts/ci/new.py", "docs/internal/tooling/new.py",
-            "experiments/natural-tasks/cluster_plan.py", "experiments/natural-tasks/README.md",
+            ".github/scripts/ci/new.py", "config/knowledge/new.py",
+            "experiments/evidence/evidence.py", "experiments/evidence/claims.json",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
 
-    def test_documentation_consumers_cover_navigation_and_results(self):
-        for path in (
-            "docs/public/docs.json", "docs/public/sidebar-toggle.js", "docs/public/results.js", "docs/results.json",
-        ):
-            self.assertEqual(DOCS, classify_paths((path,)))
+    def test_documentation_consumers_cover_navigation(self):
+        self.assertEqual(DOCS, classify_paths(("docs/public/docs.json",)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):
         for path in (SOURCE, "kotlin/apps/management/src/main/kotlin/Command.kt"):
@@ -301,8 +348,8 @@ class ValidationScopeTest(unittest.TestCase):
             "install.sh",
             "packaging/tests/test-install-local.py",
             "packaging/portable.Dockerfile",
-            "docs/internal/tooling/check_glossary.py",
-            "docs/glossary.json",
+            "config/knowledge/surfaces.py",
+            "knowledge.lock",
         ):
             with self.subTest(path=path):
                 self.assertEqual(ALL_CHECKS, classify_paths((path,)))
@@ -441,7 +488,7 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_readme_and_documentation_tooling_bypass_module_planning_for_prs_and_pushes(self):
         self.write("README.md", "# Reader journey\n")
-        self.write("docs/development.md", "# Contributor guide\n")
+        self.write("guidance/development.md", "# Contributor guide\n")
         head = self.commit("documentation consumers")
         for event in ("pull_request", "push"):
             with self.subTest(event=event):
@@ -454,7 +501,7 @@ class ExactDiffTest(unittest.TestCase):
     def test_docs_only_push_uses_the_whole_range(self):
         self.write(PAGE, "# Revised API\n")
         self.commit("first page edit")
-        self.write("docs/public/use.mdx", "# Other\n")
+        self.write("docs/public/commands.mdx", "# Other\n")
         head = self.commit("second page edit")
         self.assertEqual(DOCS, select("push", self.base, head, self.root).checks)
 
@@ -492,8 +539,8 @@ class ExactDiffTest(unittest.TestCase):
 
     def test_type_changes_and_symlink_page_additions_keep_every_check(self):
         (self.root / PAGE).unlink()
-        (self.root / PAGE).symlink_to("use.mdx")
-        self.write("docs/public/use.mdx", "# Use\n")
+        (self.root / PAGE).symlink_to("commands.mdx")
+        self.write("docs/public/commands.mdx", "# Use\n")
         head = self.commit("change page to symlink")
         self.assertEqual(ALL_CHECKS, select("push", self.base, head, self.root).checks)
 
@@ -521,14 +568,11 @@ class SourceInventoryTest(unittest.TestCase):
                 self.assertEqual(version, entry["version"])
                 for platform in ("linux-arm64", "linux-x64", "macos-arm64"):
                     self.assertRegex(entry[f"platforms.{platform}"]["checksum"], r"^sha256:[0-9a-f]{64}$")
-        study = root / "experiments/site-migration"
-        declared = tomllib.loads((study / "jdks/mise.toml").read_text())["tools"]["java"]
+        study = root / "experiments/answer-truth"
+        declared = {tomllib.loads((study / "jdks/mise.toml").read_text())["tools"]["java"]}
         locked = {entry["version"]: entry for entry in tomllib.loads((study / "jdks/mise.lock").read_text())["tools"]["java"]}
-        self.assertEqual(set(declared), set(locked))
-        self.assertEqual(
-            set(json.loads((study / "tasks.json").read_text())["toolchains"]),
-            {version.removeprefix("temurin-").split(".")[0] for version in declared},
-        )
+        self.assertEqual(declared, set(locked))
+        self.assertEqual({"21"}, {version.removeprefix("temurin-").split(".")[0] for version in declared})
         for version, entry in locked.items():
             with self.subTest(jdk=version):
                 self.assertRegex(entry["platforms.linux-x64"]["checksum"], r"^sha256:[0-9a-f]{64}$")
@@ -663,7 +707,6 @@ class SourceInventoryTest(unittest.TestCase):
                 ("homebrew.yml", "install"),
                 ("homebrew.yml", "stable-upgrade"),
                 ("installed-acceptance.yml", "acceptance"),
-                ("mac-baseline.yml", "answer"),
                 ("tool-suites.yml", "macos"),
             },
             guarded,
@@ -1032,7 +1075,7 @@ class SourceInventoryTest(unittest.TestCase):
             "python3 .github/scripts/release/publish_developer.py stable "
             '--source-tag "$SOURCE_TAG" --record-sha256 "$RECORD_SHA256" '
             '--public-version "$PUBLIC_VERSION" '
-            '--release-notes "docs/releases/$PUBLIC_VERSION.md"',
+            '--release-notes "distribution/release/notes/$PUBLIC_VERSION.txt"',
             task_run("release:stable"),
         )
 

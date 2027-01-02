@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared by seed preparation and both Control entry points.
+# Shared by both Control entry points.
 query() {
   local timing=$1 answer start=$SECONDS
   shift

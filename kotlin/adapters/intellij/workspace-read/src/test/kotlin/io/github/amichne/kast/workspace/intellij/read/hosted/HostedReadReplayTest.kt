@@ -103,7 +103,7 @@ class HostedReadReplayTest {
             }
         assertEquals(moved, result)
         assertEquals(
-            HostedSemanticRead.Rejected(HostedQueryFailure.CONTENT_MOVED),
+            HostedSemanticRead.Rejected(HostedQueryFailure.MODEL_MOVED),
             retryMovedHostedRead(
                 HostedReadReplayPolicy.RETRY_MOVED_READ,
                 IntellijReadObservation.None,
@@ -111,7 +111,7 @@ class HostedReadReplayTest {
                     error("must not pause")
                 },
             ) {
-                HostedSemanticRead.Rejected(HostedQueryFailure.CONTENT_MOVED)
+                HostedSemanticRead.Rejected(HostedQueryFailure.MODEL_MOVED)
             },
         )
     }

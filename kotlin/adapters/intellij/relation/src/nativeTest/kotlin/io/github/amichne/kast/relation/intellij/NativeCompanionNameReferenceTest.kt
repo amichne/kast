@@ -87,7 +87,8 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
         when (val compilation = runBlocking { fixture.read(RelationMeaning.References) }) {
             is RelationCompilation.Qualified ->
                 assertEquals(setOf(RelationLimitation.UNRESOLVED_TARGET), compilation.coverage.limitations)
-            else -> fail("Expected a qualified read, received $compilation")
+            is RelationCompilation.Complete,
+            is RelationCompilation.Rejected -> fail("Expected a qualified read, received $compilation")
         }
     }
 
@@ -100,6 +101,77 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
                 caller.indexOf("Verdict") to "ALIASED_IMPORT",
                 caller.indexOf("Ruling)") to "TYPE",
                 caller.indexOf("Ruling.error") to "COMPANION",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
+    /** A link names the class before a companion member as code does. The link text needs no `Companion`. */
+    fun testAClassNameInALinkToACompanionMemberIsAUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            /** A [proof.Verdict.code], a [proof.Verdict.error] and a [proof.Verdict.Companion.error]. */
+            fun documented() = 0
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict.code") to "CODE",
+                caller.indexOf("Verdict.error") to "COMPANION",
+                caller.indexOf("Verdict.Companion") to "CODE",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
+    fun testAnImportAliasInALinkToACompanionMemberIsAUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict as Ruling
+            /** A [Ruling.code] and a [Ruling.error]. */
+            fun documented() = 0
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict") to "ALIASED_IMPORT",
+                caller.indexOf("Ruling.code") to "CODE",
+                caller.indexOf("Ruling.error") to "COMPANION",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
+    /** An import can give the companion itself another name. That name is a use of the companion only. */
+    fun testAnImportAliasOfTheCompanionIsNoUseOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict.Companion as Factory
+            /** A [Factory.error]. */
+            fun documented() = Factory.error(1)
+            """
+                .trimIndent()
+        assertEquals(listOf(caller.indexOf("Verdict") to "ALIASED_IMPORT"), callerUses(caller) { it.named("Verdict") })
+    }
+
+    /** An alias holds for a name without a qualifier. A qualified name still names the class. */
+    fun testAnImportAliasOfTheCompanionLeavesAQualifiedNameOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict.Companion as Verdict
+            /** A [proof.Verdict.error] and a [Verdict.error]. */
+            fun documented() = listOf(proof.Verdict.error(1), Verdict.error(1))
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict.Companion") to "ALIASED_IMPORT",
+                caller.indexOf("Verdict.error]") to "COMPANION",
+                caller.indexOf("Verdict.error(1)") to "COMPANION",
             ),
             callerUses(caller) { it.named("Verdict") },
         )

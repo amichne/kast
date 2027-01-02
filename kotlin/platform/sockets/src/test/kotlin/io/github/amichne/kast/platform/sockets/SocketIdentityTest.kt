@@ -57,44 +57,6 @@ class SocketIdentityTest {
         assertEquals("replacement", Files.readString(socket))
     }
 
-    @Test
-    fun `a verified alias grants retirement of that link alone`() = withSocket { target ->
-        val link = Files.createSymbolicLink(target.resolveSibling("u"), target.fileName)
-        try {
-            assertEquals(Refinement.Rejected(SocketIdentityFailure.UNPROVEN), OwnedUnixSocket.capture(link))
-            val pid = ProcessHandle.current().pid()
-            assertEquals(
-                Refinement.Rejected(SocketIdentityFailure.UNPROVEN),
-                OwnedUnixSocket.capturePublishedAlias(link, pid, 0),
-            )
-            val result = OwnedUnixSocket.capturePublishedAlias(link, pid, 5000)
-            val owned = assertInstanceOf<Refinement.Refined<OwnedUnixSocket>>(result).value
-            assertTrue(owned.matchesCurrent())
-            owned.retire()
-            assertFalse(Files.exists(link, NOFOLLOW_LINKS))
-            assertTrue(Files.exists(target))
-        } finally {
-            Files.deleteIfExists(link)
-        }
-    }
-
-    @Test
-    fun `a changed alias target leaves both the replacement and the original link alone`() = withSocket { target ->
-        val link = Files.createSymbolicLink(target.resolveSibling("u"), target.fileName)
-        try {
-            val observation = OwnedUnixSocket.capturePublishedAlias(link, ProcessHandle.current().pid(), 5000)
-            val owned = assertInstanceOf<Refinement.Refined<OwnedUnixSocket>>(observation).value
-            Files.delete(target)
-            Files.writeString(target, "another entry")
-            assertFalse(owned.matchesCurrent())
-            owned.retire()
-            assertTrue(Files.isSymbolicLink(link))
-            assertEquals("another entry", Files.readString(target))
-        } finally {
-            Files.deleteIfExists(link)
-        }
-    }
-
     private fun withSocket(check: (Path) -> Unit) {
         val root = Files.createTempDirectory(Path.of("/tmp").toRealPath(), "ksi-")
         val socket = root.resolve("s")

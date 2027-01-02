@@ -9,7 +9,6 @@ import io.github.amichne.kast.query.contract.QueryBranchObservation
 import io.github.amichne.kast.query.contract.QueryWorkUsage
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadTraceObservation
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Hash identities join the original read without logging paths, names, source, tokens or compiler objects. */

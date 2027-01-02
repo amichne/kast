@@ -29,8 +29,12 @@ import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPropertyGetterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySetterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSamConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaErrorType
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtExpression
@@ -272,7 +276,10 @@ internal fun KaSession.resolveProducerDeclaration(
         when (val symbol = resolved.signature.symbol) {
             is KaNamedFunctionSymbol -> symbol.psi
             is KaConstructorSymbol -> symbol.psi
-            else -> null
+            is KaAnonymousFunctionSymbol,
+            is KaPropertyGetterSymbol,
+            is KaPropertySetterSymbol,
+            is KaSamConstructorSymbol -> null
         }
     return if (declaration is PsiNamedElement) Refinement.Refined(declaration)
     else Refinement.Rejected(ValueProducerSeedRejection.UNSUPPORTED_INVOCATION)

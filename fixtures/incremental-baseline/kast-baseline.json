@@ -1,1 +1,0 @@
-{"schemaVersion": 1, "generate": [":app:generate"], "readiness": {"name": "Target", "file": "app/src/main/kotlin/demo/Target.kt"}}

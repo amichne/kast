@@ -155,7 +155,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
                         }
                 ) {
                     null -> return ShutdownProcessAdmission.Rejected
-                    else -> selected
+                    is NativeToolPayload -> selected
                 }
             if (payload == NativeToolPayload.CONTROL && !ownsClientEntry(snapshot.arguments))
                 return ShutdownProcessAdmission.Rejected

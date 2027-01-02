@@ -64,7 +64,7 @@ class IdeLifecycleExchangeDeadlineTest {
             expire()
             AutoCloseable { timerClosed++ }
         }
-        val client = LifecycleSocketExchange(realRoot, timer, { now })
+        val client = LifecycleSocketExchange(realRoot, timer) { now }
         val result = client.exchange(selectedHome, IdeLifecycleCommand.Inspect) as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.EXCHANGE_DEADLINE_EXCEEDED, result.reason)
         assertEquals(5000, result.exchange?.elapsedMillis)

@@ -243,8 +243,8 @@ internal class NativeScopedTraceFixture(
         }
         val references =
             ReacquiringQueryReferences(
-                strict,
-                { token, current, policy ->
+                strict = strict,
+                reacquisition = { token, current, policy ->
                     val locator = records.locate(token).traceRefined()
                     when (val result = service(policy).revalidate(locator, current)) {
                         is ExactRevalidationResult.Reacquired -> CanonicalSelectorDecoding.Decoded(result.selector)

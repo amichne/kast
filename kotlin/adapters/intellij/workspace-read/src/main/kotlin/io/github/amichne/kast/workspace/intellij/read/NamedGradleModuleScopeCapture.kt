@@ -9,7 +9,6 @@ import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.roots.SourceFolder
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import org.jetbrains.kotlin.idea.gradle.configuration.KotlinSourceSetData
 import org.jetbrains.plugins.gradle.model.ExternalSourceSet
 
@@ -65,34 +64,24 @@ internal class NamedGradleModuleScopeCapture(
             if (captured.entries.isNotEmpty() || captured.vacantRoots.isNotEmpty())
                 sourceModels.merge(admitted.owner.directory, node.sourceModel(), ::maxOf)
         }
-        val projects = index.selectedProjects()
-        val unread = projects.unreadDirectories(sourceModels, imported)
         return NamedGradleSourceScope.admit(
             root = index.root,
-            observation = read.observed(unread),
+            observation = read.observed(UnreadSourcePlaces(index.selectedProjects(), sourceModels, imported)),
             ideRoots = read.flatMap(CapturedSelectedGradleModuleRoots::ideRoots),
             diagnostics = observation,
         )
     }
 
-    private fun List<CachedGradleProject>.unreadDirectories(
-        read: Map<GradleProjectDirectory, GradleProjectSourceModel>,
-        imported: List<ImportedProjectRoots>,
-    ): List<WorkspaceSourceRootBoundary> =
-        declaredGradleSourceDirectories(this) +
-            unreadGradleSourceDirectories(this, read) +
-            removedTargetDirectories(this, read, imported)
-
-    /** The roots of all selected modules, and the directories of [unread]. */
+    /** The roots of all selected modules, and the places of source that none of them reads. */
     private fun List<CapturedSelectedGradleModuleRoots>.observed(
-        unread: List<WorkspaceSourceRootBoundary>
+        unread: UnreadSourcePlaces
     ): NamedGradleModelObservation =
         NamedGradleModelObservation.Captured(
             roots = flatMap(CapturedSelectedGradleModuleRoots::entries),
             excludedRoots = flatMapTo(linkedSetOf(), CapturedSelectedGradleModuleRoots::excludedRoots),
             unownedGeneratedRoots = flatMap(CapturedSelectedGradleModuleRoots::unownedGeneratedRoots),
             vacantRoots = flatMap(CapturedSelectedGradleModuleRoots::vacantRoots),
-            unreadRoots = unread,
+            unreadPlaces = unread,
         )
 
     /** Only the multiplatform import keeps its own source-set data below the module. */

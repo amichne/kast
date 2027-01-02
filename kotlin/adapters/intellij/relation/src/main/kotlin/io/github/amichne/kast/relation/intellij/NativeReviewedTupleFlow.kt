@@ -82,10 +82,9 @@ internal fun nativeReviewedTupleResult(
     allowance: IntellijRelationAllowance,
 ): Refinement<ReviewedValueTransfer, ValueFlowUnsupportedCause> {
     val invocation =
-        when (val role = request.source.role) {
-            is ValueRole.Receiver -> role.call
-            is ValueRole.Argument -> role.call
-            else -> return Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
+        when (val operand = request.source.role.operandCall()) {
+            is ValueOperandCall.Entered -> operand.invocation
+            ValueOperandCall.Absent -> return Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
         }
     val host =
         when (val found = projection.subject(scope, request.source.enclosing)) {

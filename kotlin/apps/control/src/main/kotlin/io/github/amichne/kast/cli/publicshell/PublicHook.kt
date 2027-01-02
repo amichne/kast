@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
 import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.distribution.cli.SessionPreparationTrust
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationFailure
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
@@ -16,7 +17,6 @@ import java.io.InputStream
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal sealed interface HookWait {
@@ -102,7 +102,6 @@ private val hookJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }
-private const val MAX_HOOK_EVENT_BYTES = 65536
 
 /**
  * A session hook grants no trust. It starts background preparation only for a root an earlier query trusted, directly
@@ -112,7 +111,7 @@ internal fun preparePublicHook(
     argv: List<String>,
     input: InputStream,
     diagnostic: (String) -> Unit = {},
-    eager: (CanonicalRoot) -> HookEagerPreparation = { root -> startEagerPreparation(root) },
+    session: SessionPreparation = installedSessionPreparation(),
     prepare: (CanonicalRoot, HookWait) -> Refinement<HookPreparation, HookPreparationFailure> = { root, wait ->
         prepareInstalledHook(root, wait, diagnostic)
     },
@@ -131,7 +130,7 @@ internal fun preparePublicHook(
                     if (parsed.failure == HookFailure.INPUT_UNAVAILABLE) PublicShellExit.IO else PublicShellExit.INPUT,
                 )
         }
-    return if (waitCommand) waitForProject(arguments, diagnostic, prepare) else startSession(arguments, eager)
+    return if (waitCommand) waitForProject(arguments, diagnostic, prepare) else startSession(arguments, session)
 }
 
 private fun waitForProject(
@@ -146,13 +145,13 @@ private fun waitForProject(
 
 private fun startSession(
     arguments: HookArguments,
-    eager: (CanonicalRoot) -> HookEagerPreparation,
+    session: SessionPreparation,
 ): PublicPreparedOutput =
     when (val root = FilesystemCanonicalRootDiscovery.discover(arguments.workspace)) {
         is CanonicalRootDiscovery.Rejected ->
-            if (root.failure == CanonicalRootFailure.ROOT_MARKER_NOT_FOUND) hookAboveProjects(arguments, eager)
+            if (root.failure == CanonicalRootFailure.ROOT_MARKER_NOT_FOUND) hookAboveProjects(arguments, session)
             else hookRootRejected(root.failure)
-        is CanonicalRootDiscovery.Discovered -> hookContext(arguments.host, sessionContext(eager(root.root)))
+        is CanonicalRootDiscovery.Discovered -> hookContext(arguments.host, sessionContext(session.start(root.root)))
     }
 
 private fun sessionContext(preparation: HookEagerPreparation): String =
@@ -194,35 +193,61 @@ private const val HOOK_HELP =
         "Without --workspace, the command uses the current directory."
 
 /**
- * A session can start above its checkouts. One project below is prepared as if the session had started in it. Several
- * are only named, because each Host needs its own memory.
+ * A session can start above its checkouts. One project below is prepared as if the session had started in it. Of
+ * several, only a single one that an earlier query used is prepared, because each Host needs its own memory.
  */
 private fun hookAboveProjects(
     arguments: HookArguments,
-    eager: (CanonicalRoot) -> HookEagerPreparation,
+    session: SessionPreparation,
 ): PublicPreparedOutput =
     when (val below = canonicalRootsBelow(arguments.workspace)) {
         is CanonicalRootsBelow.One ->
             hookContext(
                 arguments.host,
-                "Run Kast commands from the Gradle project ${below.root.path}. ${sessionContext(eager(below.root))}",
+                "Run Kast commands from the Gradle project ${below.root.path}. " +
+                    sessionContext(session.start(below.root)),
             )
         is CanonicalRootsBelow.Several ->
             hookContext(
                 arguments.host,
                 "Run each Kast command from inside its Gradle project: ${namedProjects(below)}. " +
-                    sessionContext(HookEagerPreparation.PASSIVE),
+                    severalContext(usedProjects(below, session), session),
             )
         CanonicalRootsBelow.None,
         CanonicalRootsBelow.Unreadable -> hookOutsideProjects(arguments.host)
     }
 
+private sealed interface UsedProjects {
+    data object None : UsedProjects
+
+    data class One(val root: CanonicalRoot) : UsedProjects
+
+    data object Several : UsedProjects
+}
+
+/** A worktree does not count, because its trust comes from a checkout that can be in the same folder. */
+private fun usedProjects(below: CanonicalRootsBelow.Several, session: SessionPreparation): UsedProjects {
+    val used = below.roots.filter { session.trust(it) == SessionPreparationTrust.TRUSTED_WORKSPACE }
+    return when (used.size) {
+        0 -> UsedProjects.None
+        1 -> UsedProjects.One(used[0])
+        else -> UsedProjects.Several
+    }
+}
+
+private fun severalContext(used: UsedProjects, session: SessionPreparation): String =
+    when (used) {
+        is UsedProjects.One ->
+            "Earlier queries used only ${used.root.path}. ${sessionContext(session.start(used.root))}"
+        UsedProjects.None,
+        UsedProjects.Several -> sessionContext(HookEagerPreparation.PASSIVE)
+    }
+
 private const val MAX_NAMED_PROJECTS = 5
 
 private fun namedProjects(below: CanonicalRootsBelow.Several): String {
-    val roots = listOf(below.first, below.second) + below.rest
-    val named = roots.take(MAX_NAMED_PROJECTS).joinToString { it.path.toString() }
-    val more = roots.size - MAX_NAMED_PROJECTS
+    val named = below.roots.take(MAX_NAMED_PROJECTS).joinToString { it.path.toString() }
+    val more = below.roots.size - MAX_NAMED_PROJECTS
     return if (more > 0) "$named and $more more" else named
 }
 
@@ -308,7 +333,11 @@ private fun HookPreparationFailure.isPreparationTimeout(): Boolean =
                 is DaemonOperationFailure.Workspace ->
                     (native.cause as? io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause.Lifecycle)
                         ?.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED
-                else -> false
+                is DaemonOperationFailure.Host,
+                is DaemonOperationFailure.Input,
+                is DaemonOperationFailure.ManagedWorkspace,
+                is DaemonOperationFailure.Protocol,
+                is DaemonOperationFailure.Root -> false
             }
         is HookPreparationFailure.Lifecycle ->
             result.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED

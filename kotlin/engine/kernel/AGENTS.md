@@ -52,6 +52,7 @@ Defines shared refinement, identity, budget arithmetic and observability contrac
 ## Navigation Hints
 
 - For a shared proof or failure, start with `Refinement` and the owning domain.
+- After a change to `ReadLimits`, follow [the limit rules](../../../guidance/host-reads.md#limits).
 - Keep domain-specific meaning in the domain contract.
 - Carry the budget variant through consumers. Keep finite output pages separate from unlimited semantic allowances. Do not encode unlimited grants with numeric sentinels.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

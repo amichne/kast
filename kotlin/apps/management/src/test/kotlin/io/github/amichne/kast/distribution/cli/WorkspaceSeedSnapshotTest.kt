@@ -16,8 +16,6 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.SPARSE
 import java.nio.file.StandardOpenOption.WRITE
 import kotlin.time.Duration
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -458,10 +456,10 @@ class WorkspaceSeedSnapshotRefreshTest {
     }
 
     @Test
-    fun `a decision that keeps the snapshot never reads the donor model`() {
+    fun `a decision that keeps the snapshot never reads the donor model or its checkout`() {
         val project = IndexProject("/checkout", "model")
         val first = LibraryRoots("first")
-        val unread = { error("the donor model was read") }
+        val unread = { error("the donor was read") }
         val kept =
             listOf(
                 WorkspaceSeedSnapshotRecord("a", "1", libraries = first),
@@ -470,7 +468,10 @@ class WorkspaceSeedSnapshotRefreshTest {
             )
         for (saved in kept) assertEquals(
             SnapshotCapture.KEEP,
-            snapshotCapture(saved, SnapshotDonor("a", "1", libraries = unread)),
+            snapshotCapture(
+                saved,
+                SnapshotDonor(donor = "a", hostLifetime = "1", buildInputs = unread, libraries = unread),
+            ),
         )
     }
 

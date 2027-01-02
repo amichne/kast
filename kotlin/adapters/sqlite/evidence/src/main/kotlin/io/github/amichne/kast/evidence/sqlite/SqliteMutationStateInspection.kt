@@ -220,7 +220,7 @@ private fun inspectSettlement(record: MutationRecoveryRecord, receipts: Map<Stri
     val lookup =
         when (val receipt = receipts[record.binding.value]) {
             null -> LiveChangeReceiptLookup.Missing
-            else -> LiveChangeReceiptLookup.Found(receipt)
+            is HistoricalLiveChangeReceipt -> LiveChangeReceiptLookup.Found(receipt)
         }
     when (inspectMutationSettlement(record, lookup)) {
         MutationRecoverySettlement.Settled -> Unit

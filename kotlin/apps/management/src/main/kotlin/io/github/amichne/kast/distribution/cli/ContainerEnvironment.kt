@@ -1,5 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.NativePathLocale
+
 /** Installation selectors and JVM injection never cross into a private workspace. */
 internal fun containerEnvironment(container: AdmittedContainer, inherited: Map<String, String>): Map<String, String> {
     val state = container.state
@@ -25,10 +27,12 @@ internal fun containerEnvironment(container: AdmittedContainer, inherited: Map<S
                     "CODEX_HOME",
                     "LD_LIBRARY_PATH",
                     "LD_PRELOAD",
+                    "LC_ALL",
                 )
     }
     return retained +
         inherited.filterKeys { it in INHERITED_SETTINGS } +
+        NativePathLocale.environment +
         mapOf(
             "HOME" to home.toString(),
             "JAVA_HOME" to java.toString(),

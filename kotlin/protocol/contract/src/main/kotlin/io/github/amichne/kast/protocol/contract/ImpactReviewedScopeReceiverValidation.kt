@@ -75,7 +75,14 @@ private fun ImpactValueSiteReferenceDocument.matchesScopeActual(binding: ImpactR
                     return false
                 actual.invocation
             }
-            else -> return false
+            ImpactValueRoleDocument.ExpressionResult,
+            is ImpactValueRoleDocument.LoopResult,
+            is ImpactValueRoleDocument.StringConversionResult,
+            ImpactValueRoleDocument.LocalBinding,
+            ImpactValueRoleDocument.LocalRead,
+            is ImpactValueRoleDocument.Formal,
+            ImpactValueRoleDocument.Return,
+            ImpactValueRoleDocument.PropertyAssignment -> return false
         }
     return call.range == binding.supplierRange &&
         call.callable == binding.selected.declaration &&

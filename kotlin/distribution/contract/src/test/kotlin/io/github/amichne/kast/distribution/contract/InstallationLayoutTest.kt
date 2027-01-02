@@ -44,7 +44,6 @@ class InstallationLayoutTest {
     fun `the state paths are byte-identical to the current layout`() {
         assertPaths(
             "state.directory" to ("$installation/state" to layout.state.directory),
-            "state.epoch" to ("$installation/state/epoch.json" to layout.state.epoch),
             "state.coordinator" to ("$installation/state/coordinator" to layout.state.coordinator),
             "state.coordinatorReadiness" to
                 ("$installation/state/coordinator/service-readiness.json" to layout.state.coordinatorReadiness),
@@ -79,7 +78,6 @@ class InstallationLayoutTest {
             "payload.oneShotObservationCapability" to
                 ("$share/one-shot-observation-v1" to payload.oneShotObservationCapability),
             "payload.shutdownCapability" to ("$share/lifecycle-fence-v1" to payload.shutdownCapability),
-            "payload.shareResource" to ("$share/frontend.json" to payload.shareResource("frontend.json")),
         )
     }
 

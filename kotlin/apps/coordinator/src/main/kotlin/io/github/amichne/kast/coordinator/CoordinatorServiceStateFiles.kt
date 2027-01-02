@@ -8,7 +8,6 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermissions
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal fun writeServiceState(path: Path, document: CoordinatorServiceStateDocument) {

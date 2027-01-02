@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationObservationDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
+import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRetainedPresentationWindow
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
@@ -86,7 +87,7 @@ private fun selectEntry(
         QueryEntryDetailTarget.ROW ->
             when (val row = payload.items.values.singleOrNull()) {
                 null -> Refinement.Rejected(QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE)
-                else -> Refinement.Refined(QueryEntryDetailSerialization.row(row))
+                is QueryResultItemDocument -> Refinement.Refined(QueryEntryDetailSerialization.row(row))
             }
         QueryEntryDetailTarget.EVIDENCE -> QueryEntryDetailSerialization.evidence(payload, 0)
     }

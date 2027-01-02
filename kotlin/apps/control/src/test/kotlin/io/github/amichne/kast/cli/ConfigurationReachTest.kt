@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
 import io.github.amichne.kast.cli.direct.InstalledClientContext
+import io.github.amichne.kast.cli.direct.admit
 import io.github.amichne.kast.cli.installation.ManagedHeadlessRoot
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.InstallationManifest
@@ -12,7 +13,6 @@ import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.security.MessageDigest
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

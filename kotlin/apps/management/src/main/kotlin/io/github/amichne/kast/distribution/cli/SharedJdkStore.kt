@@ -12,7 +12,6 @@ import java.util.HexFormat
 import java.util.UUID
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /**
  * Each Kast build unpacks its runtime, JBR included, under a path named by its archive digest. Gradle starts a new
@@ -21,6 +20,27 @@ import kotlinx.serialization.encodeToString
  */
 internal class SharedJdkStore(store: ContainerStore) {
     private val root: Path = store.root.resolve("shared/jdks")
+
+    /**
+     * The shared Java home that this store already holds for this runtime's JBR, or null when it holds none. It
+     * publishes nothing, so a command that only reads can ask.
+     */
+    fun published(runtime: AdmittedContainerRuntime): Path? {
+        val platform = runtime.manifest.platform
+        val prefix = "${platform.host}/jbr/"
+        val entries = runtime.manifest.files.filter { it.path.startsWith(prefix) }.sortedBy { it.path }
+        if (entries.isEmpty()) return null
+        val key = contentKey(prefix, entries)
+        if (!complete(root.resolve(key), key)) return null
+        return root.resolve(key).resolve(platform.javaHome.removePrefix(prefix.dropLast(1)).removePrefix("/"))
+    }
+
+    /**
+     * The Java home for a Gradle build that Kast starts. Gradle starts one daemon for each Java home, and the Host
+     * gives its Gradle import the shared copy. Before the first Host, the store has only the runtime's own Java.
+     */
+    fun gradleJavaHome(runtime: AdmittedContainerRuntime): Path =
+        published(runtime) ?: runtime.root.resolve(runtime.manifest.platform.javaHome)
 
     /** The shared Java home for this runtime's JBR, or null when it could not be published. */
     fun javaHome(runtime: AdmittedContainerRuntime): Path? {

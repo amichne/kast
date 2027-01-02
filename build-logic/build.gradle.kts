@@ -9,6 +9,12 @@ abstract class JsonContractParserTestArguments : CommandLineArgumentProvider {
         listOf("-Dkast.jsonContractParserClasspath=${parserClasspath.asPath}")
 }
 
+abstract class VersionCatalogTestArguments : CommandLineArgumentProvider {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val catalog: RegularFileProperty
+
+    override fun asArguments(): Iterable<String> = listOf("-Dkast.versionCatalog=${catalog.get().asFile.path}")
+}
+
 plugins {
     `kotlin-dsl`
     kotlin("plugin.serialization") version embeddedKotlinVersion
@@ -115,6 +121,12 @@ tasks.test {
     jvmArgumentProviders.add(
         objects.newInstance<JsonContractParserTestArguments>().apply {
             parserClasspath.from(kotlinSyntax.runtimeClasspath)
+        }
+    )
+    // A fixture that applies a convention of the product needs the catalog that the convention reads.
+    jvmArgumentProviders.add(
+        objects.newInstance<VersionCatalogTestArguments>().apply {
+            catalog.set(layout.projectDirectory.file("../gradle/libs.versions.toml"))
         }
     )
     useJUnitPlatform()

@@ -160,7 +160,7 @@ internal sealed interface KotlinUseTarget {
             val name = subject.name?.takeIf(Name::isValidIdentifier)?.let(Name::identifier) ?: return None
             return when (val form = KotlinUseForm.of(subject)) {
                 null -> None
-                else -> Named(subject, name, form)
+                is KotlinUseForm -> Named(subject, name, form)
             }
         }
     }

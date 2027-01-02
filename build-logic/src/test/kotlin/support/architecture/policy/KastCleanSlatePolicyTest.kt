@@ -236,7 +236,12 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.BLOCKING_WAIT to emptySet(),
                 ForbiddenEffect.WORKSPACE_TRANSITION to emptySet(),
                 ForbiddenEffect.GRAPH_BUILD to emptySet(),
-                ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.DISTRIBUTION_CLI, ModuleId.COORDINATOR, ModuleId.CLI),
+                ForbiddenEffect.PROCESS_CONTROL to setOf(
+                    ModuleId.PLATFORM_PROCESS,
+                    ModuleId.DISTRIBUTION_CLI,
+                    ModuleId.COORDINATOR,
+                    ModuleId.CLI,
+                ),
                 ForbiddenEffect.ANALYSIS_BACKEND to emptySet(),
                 ForbiddenEffect.MUTATION_AUTHORITY to emptySet(),
                 ForbiddenEffect.ISOLATED_RUNTIME to emptySet(),

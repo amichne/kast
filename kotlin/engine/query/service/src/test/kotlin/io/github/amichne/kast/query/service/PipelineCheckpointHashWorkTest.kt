@@ -273,8 +273,7 @@ class PipelineCheckpointHashWorkTest {
         }
     }
 
-    private class CountedMap<K, V>(private val backing: Map<K, V>, private val visit: () -> Unit) :
-        AbstractMap<K, V>() {
+    private class CountedMap<K, V>(private val backing: Map<K, V>, visit: () -> Unit) : AbstractMap<K, V>() {
         override val size: Int
             get() = backing.size
 

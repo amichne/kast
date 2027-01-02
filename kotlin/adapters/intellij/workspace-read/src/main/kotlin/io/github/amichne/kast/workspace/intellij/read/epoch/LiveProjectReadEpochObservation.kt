@@ -260,5 +260,3 @@ private inline fun <Value> observe(
 
 private fun EpochPlatformObservation.Failed.rejection() =
     Refinement.Rejected(ProjectReadEpochObservationFailure.ObservationFailed(stage))
-
-private const val MAX_CACHED_GRADLE_MODELS = 16

@@ -165,8 +165,6 @@ val renderThirdPartyNotices =
     }
 val hostedPlugin =
     tasks.register<Zip>("hostedPlugin") {
-        val componentVersionSuffix = "-${project.version}.jar"
-        val externalJarPrefixes = setOf("sqlite-jdbc-", "kotlinx-serialization-", "builder-model-")
         group = "distribution"
         description = "Packages the project-owned managed Host index endpoint."
         archiveFileName.set("kast-ide-hosted-v${project.version}-idea-$ideReleaseLine.zip")
@@ -190,10 +188,6 @@ val hostedPlugin =
                     .files
             )
             from(hostedLibraries.files)
-            eachFile {
-                if (externalJarPrefixes.none(name::startsWith) && name.endsWith(componentVersionSuffix))
-                    name = name.removeSuffix(componentVersionSuffix) + ".jar"
-            }
             duplicatesStrategy = DuplicatesStrategy.FAIL
         }
     }

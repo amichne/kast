@@ -14,8 +14,7 @@ import org.junit.jupiter.api.assertInstanceOf
 
 class HostModelRefreshTest {
     private val root = canonicalRootFixture(Path.of("/workspace"))
-    private val operation =
-        HostOperation.Classes(assertInstanceOf<Refinement.Refined<HostClassName>>(HostClassName.parse("Subject")).value)
+    private val operation = diagnosticReadFixture()
     private val needs = assertInstanceOf<Refinement.Refined<ModelInputRevision>>(ModelInputRevision.parse(NEEDS)).value
 
     @Test

@@ -12,7 +12,6 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 @kotlinx.serialization.Serializable
 enum class HostFailure {
     CONFIGURATION_REJECTED,
-    INVALID_NAME,
     INVALID_REQUEST,
     HOST_UNAVAILABLE,
     DESCRIPTOR_REJECTED,
@@ -27,30 +26,11 @@ enum class HostFailure {
     APPROVAL_REJECTED,
 }
 
-private const val MAXIMUM_CLASS_NAME_BYTES = 512
-private const val MAXIMUM_QUALIFIED_NAME_BYTES = 4096
-
-private fun validIdentifier(raw: String): Boolean =
-    (raw.first().isLetter() || raw.first() == '_') && raw.all { it.isLetterOrDigit() || it == '_' }
-
-class HostClassName private constructor(val value: String) {
-    companion object {
-        fun parse(raw: String): Refinement<HostClassName, HostFailure> =
-            if (raw.toByteArray(Charsets.UTF_8).size in 1..MAXIMUM_CLASS_NAME_BYTES && validIdentifier(raw)) {
-                Refinement.Refined(HostClassName(raw))
-            } else Refinement.Rejected(HostFailure.INVALID_NAME)
-    }
-}
-
 sealed interface HostOperation {
     data object Status : HostOperation
 
     /** An operation that reads the imported Gradle model and changes nothing, so that it can be sent again. */
     sealed interface ModelReader : HostOperation
-
-    data class Classes(val name: HostClassName) : ModelReader
-
-    data class Supertype(val name: HostQualifiedClassName) : ModelReader
 
     sealed interface Change : HostOperation {
         val request: PreparedOperationRequest
@@ -64,7 +44,12 @@ sealed interface HostOperation {
                         if (request.operation == CanonicalOperation.CHANGE_PLAN) {
                             Refinement.Refined(Plan(request))
                         } else Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
-                    else -> Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
+                    is HostedRequestEffect.ChangeApply,
+                    HostedRequestEffect.ChangeCleanup,
+                    is HostedRequestEffect.ChangeRecover,
+                    HostedRequestEffect.ChangeRestore,
+                    is HostedRequestEffect.Operation,
+                    is HostedRequestEffect.QueryRun -> Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
                 }
         }
     }
@@ -189,30 +174,17 @@ enum class HostReadOperation(val canonical: CanonicalOperation) {
     }
 }
 
-class HostQualifiedClassName private constructor(val value: String) {
-    companion object {
-        fun parse(raw: String): Refinement<HostQualifiedClassName, HostFailure> =
-            if (
-                raw.toByteArray(Charsets.UTF_8).size in 1..MAXIMUM_QUALIFIED_NAME_BYTES &&
-                    raw.split('.').all { HostClassName.parse(it) is Refinement.Refined }
-            ) {
-                Refinement.Refined(HostQualifiedClassName(raw))
-            } else Refinement.Rejected(HostFailure.INVALID_NAME)
-    }
-}
-
 /** The only runtime capability this path receives; it cannot demand an isolated worker. */
 fun interface HostClient {
     fun query(root: CanonicalRoot, operation: HostOperation): HostExchange
 }
 
 sealed interface HostExchange {
-    class Received constructor(val document: CanonicalJsonDocument) : HostExchange
+    class Received(val document: CanonicalJsonDocument) : HostExchange
 
-    class Semantic constructor(val outcome: ProjectedOperationOutcome) : HostExchange
+    class Semantic(val outcome: ProjectedOperationOutcome) : HostExchange
 
-    class HostRejected
-    constructor(
+    class HostRejected(
         val document: CanonicalJsonDocument,
         val recovery: HostedPresemanticRecovery = HostedPresemanticRecovery.None,
     ) : HostExchange

@@ -25,9 +25,8 @@ def expected_obligations():
     owners = {row["owner"] for row in graph["consumers"]}
     return {f"{owner}:{task}" for owner in owners for task in ("check", "scopedCheck", "test")} | {
         ":sourceValidationGate", ":check", ":build-logic:check", ":verifyJsonContracts", ":verifyClosedFlow", ":verifyFileLengthBaseline", ":verifyKastArchitecture", ":verifyVerificationGraph",
-        ":verifyConfigurationIngress", ":naturalTaskTest", ":answerTruthTest", ":siteMigrationTest", ":hostWorkTest", ":firstAnswerTest", ":macBaselineTest",
+        ":verifyConfigurationIngress", ":answerTruthTest", ":evidenceTest", ":hostWorkTest", ":firstAnswerTest",
         ":managedInstallationTest", ":developerPublicationTest",
-        ":verifyDocumentationGlossary", ":documentationToolingTest", ":verifyDocumentationMarkdown",
         ":verifyKotlinSemanticCoverage", ":verifyKotlinSemanticInputs", ":verifyKotlinSemanticInventory",
         ":cli:udsTest", ":coordinator:verifyPublicQueryGeneration",
         ":relation:intellij:semanticCoverageFixtureTest", ":runtime:hosted:semanticCoverageFixtureTest",

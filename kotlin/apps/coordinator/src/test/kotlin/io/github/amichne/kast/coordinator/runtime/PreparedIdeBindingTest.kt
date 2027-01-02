@@ -119,8 +119,6 @@ private data class PreparedEndpointDocument(
     val operations: List<String> =
         listOf(
             "DESCRIBE",
-            "CLASS_LOOKUP",
-            "DIRECT_SUPERTYPE",
             "QUERY_RUN",
             "SOURCE_READ",
             "DIAGNOSTIC_CHECK",

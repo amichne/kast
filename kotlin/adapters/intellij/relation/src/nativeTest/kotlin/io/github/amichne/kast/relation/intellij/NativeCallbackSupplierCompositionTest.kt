@@ -128,7 +128,8 @@ class NativeCallbackSupplierCompositionTest : NativeReferenceFixtureTest() {
             when (val flow = observed.flow) {
                 is CallbackInvocationFlowRead.Observed -> flow.flow.obligations
                 is CallbackInvocationFlowRead.Immutable -> flow.flow.obligations
-                else -> error("Expected typed callback flow: $flow")
+                is CallbackInvocationFlowRead.ContractRejected,
+                is CallbackInvocationFlowRead.Unavailable -> error("Expected typed callback flow: $flow")
             }
         assertEquals(
             "Expected complete supplier owners for ${observed.lexicalOwner.signature}: ${proofObservation.gauges}",
@@ -197,7 +198,8 @@ class NativeCallbackSupplierCompositionTest : NativeReferenceFixtureTest() {
             when (val flow = observed.flow) {
                 is CallbackInvocationFlowRead.Observed -> flow.flow.obligations
                 is CallbackInvocationFlowRead.Immutable -> flow.flow.obligations
-                else -> error("Expected typed callback flow: $flow")
+                is CallbackInvocationFlowRead.ContractRejected,
+                is CallbackInvocationFlowRead.Unavailable -> error("Expected typed callback flow: $flow")
             }
         assertTrue(
             "Expected the opaque owner effect gap, received ${obligations}",

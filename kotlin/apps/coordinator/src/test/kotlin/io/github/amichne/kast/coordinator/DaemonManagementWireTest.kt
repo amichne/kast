@@ -3,7 +3,6 @@ package io.github.amichne.kast.coordinator
 import io.github.amichne.kast.coordinator.runtime.CoordinatorSessions
 import io.github.amichne.kast.coordinator.runtime.DaemonManagement
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -74,7 +73,9 @@ class DaemonManagementWireTest {
         listOf(missing, unknown).forEach { request ->
             assertEquals(
                 rejection(DaemonManagementFailure.INVALID_REQUEST),
-                DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.exchange(request)),
+                DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(
+                    management.respond(request).text
+                ),
             )
         }
         assertEquals(0, observations)

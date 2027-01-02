@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import gzip
 import hashlib
@@ -17,6 +18,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -48,11 +50,22 @@ INPUTS = {
     "BASELINE_IMAGE": "",
     "BASELINE_DIRECTORY": ".",
     "BASELINE_PACKAGES": "",
+    "BASELINE_PUBLIC": "true",
 }
 
 
 def digest(content: bytes) -> str:
     return "sha256:" + hashlib.sha256(content).hexdigest()
+
+
+def members(*files: tuple[str, bytes]) -> bytes:
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as archive:
+        for name, content in files:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(content)
+            archive.addfile(entry, io.BytesIO(content))
+    return raw.getvalue()
 
 
 def tag(letter: str) -> str:
@@ -187,6 +200,19 @@ class SelectionTest(unittest.TestCase):
             with self.subTest(event=event, ref=ref):
                 chosen = publication.select({**INPUTS, "GITHUB_EVENT_NAME": event, "GITHUB_REF": ref}, FACTS)
                 self.assertIs(chosen.publish, expected)
+
+    def test_a_public_repository_publishes_only_with_its_consent(self) -> None:
+        silent = {**INPUTS, "BASELINE_PUBLIC": "false"}
+        for event in ("push", "pull_request"):
+            with self.subTest(event=event), self.assertRaises(Rejection) as caught:
+                publication.select({**silent, "GITHUB_EVENT_NAME": event}, FACTS)
+            self.assertEqual(caught.exception.failure, Failure.PUBLIC_NOT_ALLOWED)
+        for readers in ("private", "internal"):
+            self.assertTrue(publication.select(silent, {**FACTS, "visibility": readers}).publish)
+        # The workflow gives the value of the caller, and no consent when the caller is silent.
+        self.assertIs(WORKFLOW[True]["workflow_call"]["inputs"]["public"]["default"], False)
+        step = next(step for step in WORKFLOW["jobs"]["select"]["steps"] if step.get("id") == "select")
+        self.assertEqual(step["env"]["BASELINE_PUBLIC"], "${{ inputs.public }}")
 
     def test_the_defaults_name_the_package_of_the_repository(self) -> None:
         chosen = publication.select({**INPUTS, "BASELINE_HOMES": '["/root", "/home/ubuntu"]'}, FACTS)
@@ -409,47 +435,131 @@ class LayoutTest(unittest.TestCase):
         (changed / "blobs/sha256" / digest(b"layer")[7:]).write_bytes(b"other")
         self.refused(Failure.DIGEST_MISMATCH, [changed], "out")
 
-    def test_a_secret_in_a_name_a_file_or_an_index_entry_is_found(self) -> None:
+    def test_a_secret_is_found_in_each_place_that_a_build_can_write(self) -> None:
         secret = "kast-planted-1234"
 
-        def tar(name: str, content: bytes) -> bytes:
+        def tar(name: str, content: bytes, link: str = "", kind: bytes = tarfile.REGTYPE) -> bytes:
             raw = io.BytesIO()
             with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as archive:
                 entry = tarfile.TarInfo(name)
-                entry.size = len(content)
+                entry.size, entry.linkname, entry.type = len(content), link, kind
                 archive.addfile(entry, io.BytesIO(content))
             return gzip.compress(raw.getvalue())
 
-        def archived(content: bytes) -> bytes:
+        def archived(content: bytes, name: str = "index/records") -> bytes:
             raw = io.BytesIO()
             with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as archive:
-                archive.writestr("index/records", content)
+                archive.writestr(name, content)
             return raw.getvalue()
 
         # The secret crosses the boundary between two reads.
-        split = b"x" * ((1 << 20) - 5) + secret.encode() + b"x" * 10
-        clean = self.layout("clean", NEW, "/root/store", tar("caches/a.jar", b"library"))
-        self.assertGreaterEqual(publication.scan(clean, secret), 3)
+        split = b"x" * ((1 << 20) - 512 - 5) + secret.encode() + b"x" * 600
+        entry = f"caches/build-cache-1/{'0a' * 16}"
+        broken = b"PK\x03\x04 is no archive"
+        clean = self.layout("clean", NEW, "/root/store", tar("caches/a.jar", archived(archived(b"library"))))
+        self.assertGreaterEqual(publication.scan(clean, secret).files, 8)
+        odd = self.layout("odd", NEW, "/root/store", tar("caches/a.jar", broken))
+        self.assertEqual(publication.scan(odd, secret).unread, 1)
         for number, layer in enumerate(
-            (tar("gradle.properties", split), tar(f"caches/{secret}", b""), archived(split), secret.encode())
+            (
+                tar("gradle.properties", split),
+                tar(f"caches/{secret}", b""),
+                tar(f"caches/{secret}", b"", kind=tarfile.DIRTYPE),
+                tar("caches/link", b"", link=f"../{secret}", kind=tarfile.SYMTYPE),
+                tar(entry, tar("tree-main/Generated.kt", split)),
+                tar(entry, tar("tree-main/a.jar", archived(archived(split)))),
+                tar("caches/transforms/a.jar", archived(split)),
+                tar("caches/transforms/a.jar", archived(b"", name=f"{secret}.class")),
+                tar("caches/transforms/a.jar", broken + secret.encode()),
+                tar("caches/note.gz", gzip.compress(split)),
+                *(tar("config.json", base64.b64encode(user + secret.encode() + b"!")) for user in (b"", b"a", b"ab:")),
+                archived(split),
+                secret.encode(),
+            )
         ):
             with self.subTest(number=number), self.assertRaises(Rejection) as caught:
                 publication.scan(self.layout(f"leak{number}", NEW, "/root/store", layer), secret)
             self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+        annotated = self.layout("annotated", NEW, "/root/store")
+        index = json.loads((annotated / "index.json").read_text())
+        index["manifests"][0]["annotations"]["note"] = secret
+        (annotated / "index.json").write_text(json.dumps(index))
+        with self.assertRaises(Rejection) as caught:
+            publication.scan(annotated, secret)
+        self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+
+    def test_a_damaged_part_does_not_hide_the_parts_after_it(self) -> None:
+        secret = "kast-planted-1234"
+
+        def layer(name: str, content: bytes) -> bytes:
+            return gzip.compress(members((name, content)))
+
+        def jar(first: int, change: Callable[[bytearray], None], name: str = "b.class") -> bytes:
+            """Two entries. The change damages the first one."""
+            raw = io.BytesIO()
+            with zipfile.ZipFile(raw, "w") as archive:
+                archive.writestr("a.class", b"library", compress_type=first)
+                archive.writestr(name, secret, compress_type=zipfile.ZIP_DEFLATED)
+            content = bytearray(raw.getvalue())
+            change(content)
+            return bytes(content)
+
+        def encrypt(content: bytearray) -> None:
+            content[6] |= 1
+            content[content.index(b"PK\x01\x02") + 8] |= 1
+
+        def spoil(content: bytearray) -> None:
+            content[content.index(b"library")] ^= 1
+
+        def method(content: bytearray) -> None:
+            content[8] = content[content.index(b"PK\x01\x02") + 10] = 9
+
+        def lose(content: bytearray) -> None:
+            del content[content.index(b"library")]
+
+        packed = gzip.compress(b"x" * 600 + secret.encode() * 40)
+        cases = {
+            "encrypted": jar(zipfile.ZIP_STORED, encrypt),
+            "checksum": jar(zipfile.ZIP_STORED, spoil),
+            "method": jar(zipfile.ZIP_STORED, method),
+            "lost byte": jar(zipfile.ZIP_STORED, lose),
+            "bzip2": jar(zipfile.ZIP_BZIP2, lambda content: None),
+            "download": jar(zipfile.ZIP_STORED, lambda content: None, name="wrapper/dists/b.class"),
+            "text after gzip": packed + b"junk",
+            "cut gzip": packed[:-4],
+        }
+        for name, content in cases.items():
+            with self.subTest(name=name), self.assertRaises(Rejection) as caught:
+                publication.scan(self.layout(name, NEW, "/root/store", layer("caches/a.jar", content)), secret)
+            self.assertEqual(caught.exception.failure, Failure.SECRET_FOUND)
+        unnamed = jar(zipfile.ZIP_STORED, encrypt).replace(secret.encode(), b"").replace(b"a.class", b"\xff.class")
+        unnamed = bytearray(unnamed)
+        unnamed[7] |= 8
+        unnamed[unnamed.index(b"PK\x01\x02") + 9] |= 8
+        result = publication.scan(self.layout("name", NEW, "/root/store", layer("a.jar", bytes(unnamed))), "other-5678")
+        self.assertEqual(result.unread, 1)
+
+    def test_a_damaged_layer_is_not_a_clean_one(self) -> None:
+        whole = members(("a", b"first"), ("b", b"second"))
+        header = bytearray(whole)
+        header[1024 + 148] ^= 1
+        for name, layer in {
+            "compression": gzip.compress(whole)[:-12],
+            "second member": gzip.compress(whole[:1024]),
+            "second header": gzip.compress(bytes(header)),
+            "without compression": bytes(header),
+        }.items():
+            with self.subTest(name=name), self.assertRaises(Rejection) as caught:
+                publication.scan(self.layout(name, NEW, "/root/store", layer), "kast-planted-1234")
+            self.assertEqual(caught.exception.failure, Failure.LAYOUT_INVALID)
 
     def test_a_zip_file_near_the_end_of_a_layer_does_not_hide_the_layer(self) -> None:
         secret = "kast-planted-1234"
         inner = io.BytesIO()
         with zipfile.ZipFile(inner, "w") as archive:
             archive.writestr("a.class", b"library")
-        raw = io.BytesIO()
-        with tarfile.open(fileobj=raw, mode="w") as archive:
-            for name, content in (("gradle.properties", secret.encode()), ("caches/a.jar", inner.getvalue())):
-                entry = tarfile.TarInfo(name)
-                entry.size = len(content)
-                archive.addfile(entry, io.BytesIO(content))
         # A compressor stores bytes that it cannot compress, so the end record of the ZIP file stays visible.
-        layer = gzip.compress(raw.getvalue(), 0)
+        layer = gzip.compress(members(("gradle.properties", secret.encode()), ("caches/a.jar", inner.getvalue())), 0)
         path = self.layout("stored", NEW, "/root/store", layer)
         self.assertTrue(zipfile.is_zipfile(path / "blobs/sha256" / digest(layer)[7:]))
         with self.assertRaises(Rejection) as caught:
@@ -852,6 +962,17 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual((ROOT / "fixtures/workspace-baseline" / name).read_text(), (ROOT / name).read_text())
 
 
+class OwnBaselineTest(unittest.TestCase):
+    def test_a_change_of_the_build_logic_makes_a_new_baseline(self) -> None:
+        """The plugins of these builds are in the class loader of each task, which Gradle hashes into its cache key."""
+        builds = [*re.findall(r'includeBuild\("([^"]+)"\)', (ROOT / "settings.gradle.kts").read_text()), "buildSrc"]
+        own = yaml.safe_load((ROOT / ".github/workflows/kast-baseline.yml").read_text())
+        # YAML 1.1 reads the key `on` as the boolean.
+        paths = own[True]["push"]["paths"]
+        self.assertIn("build-logic", builds)
+        self.assertEqual([build for build in builds if f"{build}/**" not in paths], [])
+
+
 class QuestionTest(unittest.TestCase):
     """GitHub sometimes answers 404 for what it has."""
 
@@ -934,6 +1055,56 @@ class MacTest(unittest.TestCase):
                 check=True,
             )
         self.assertEqual(result.stdout.split(), ["alive", "ended", "alive"])
+
+    def test_the_filter_never_takes_the_network_from_the_runner_service(self) -> None:
+        """GitHub loses a job when its machine keeps no address or cannot reach a new address of the service."""
+        with tempfile.TemporaryDirectory() as directory:
+            tools, state = Path(directory, "tools"), Path(directory, "state")
+            tools.mkdir()
+            state.mkdir()
+            connections, commands = state / "connections", state / "commands"
+            connections.write_text("p7\nn10.0.0.2:5000->192.0.2.1:443\nn127.0.0.1:1->127.0.0.1:2\n")
+            for name, body in {
+                "sudo": 'exec "$@"',
+                # Each program of GitHub on a hosted Mac has one connection.
+                "lsof": f'''cat "{connections}"
+                    case "$*" in *"-c Runner "*) echo "n10.0.0.2:1->192.0.2.2:443" ;; esac
+                    case "$*" in *"-c hosted-compute "*) echo "n10.0.0.2:2->192.0.2.3:443" ;; esac
+                    case "$*" in *"-c provjobd "*) echo "n10.0.0.2:3->192.0.2.4:443" ;; esac''',
+                "pfctl": f'echo "$*" >> "{commands}"; case "$*" in *"-f -") cat > "{state}/rules" ;; esac',
+                "sleep": "exec /bin/sleep 0.05",
+            }.items():
+                (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+                (tools / name).chmod(0o755)
+            script = """
+                set -euo pipefail; source=/x; source "$1"
+                trap restore_machine EXIT
+                disconnect
+                echo "n10.0.0.2:5001->192.0.2.9:443" >> "$2"
+                for attempt in $(seq 100); do ! grep -q 192.0.2.9 "$3" || break; /bin/sleep 0.05; done
+                echo "$follower"
+            """
+            result = subprocess.run(
+                ["bash", "-c", script, "test", ROOT / "config/workspace-baseline/mac.sh", connections, commands],
+                env={"PATH": f"{tools}:{os.environ['PATH']}", "BASELINE_HOME": "/Users/Shared/kast"},
+                capture_output=True,
+                text=True,
+                check=True,
+                # The follower must not hold the output of the step open, or the job never ends.
+                timeout=30,
+            )
+            rules, seen = (state / "rules").read_text().splitlines(), commands.read_text().splitlines()
+        self.assertIn("table <runner> persist { 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 }", rules)
+        self.assertLess(
+            rules.index("pass out quick proto udp from any to any port { 53, 67 }"),
+            rules.index("block return out quick proto udp from any to ! <runner>"),
+        )
+        # An attempt that is refused at once ends before anything can see its address.
+        self.assertIn("block drop out quick proto tcp from any to ! <runner>", rules)
+        self.assertIn("-q -t runner -T add 192.0.2.1 192.0.2.2 192.0.2.3 192.0.2.4 192.0.2.9", seen)
+        self.assertEqual(seen[-1], "-q -d")
+        with self.assertRaises(ProcessLookupError):
+            os.kill(int(result.stdout), 0)
 
 
 class WorkflowTest(unittest.TestCase):

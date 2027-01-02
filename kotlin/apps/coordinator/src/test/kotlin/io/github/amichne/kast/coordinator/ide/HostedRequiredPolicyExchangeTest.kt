@@ -26,17 +26,17 @@ class HostedRequiredPolicyExchangeTest {
         fixture.exchange(
             script =
                 HostedSocketExchangeScript(
-                    expected = listOf("DESCRIBE", "CLASS_LOOKUP", "DESCRIBE"),
+                    expected = listOf("DESCRIBE", "DIAGNOSTIC_CHECK", "DESCRIBE"),
                     describeMetadata = listOf(actual, successor),
                 )
         ) { client, root, _ ->
-            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, classes()))
+            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, diagnosticReadFixture()))
             val admitted =
                 assertInstanceOf(HostedServiceObservation.Compatible::class.java, client.latestObservation(root))
             assertEquals("263.7307.200", admitted.compatibility.ideBuild.value)
             assertEquals(
                 HostExchange.Rejected(HostFailure.COMPATIBILITY_REJECTED),
-                client.query(root, classes()),
+                client.query(root, diagnosticReadFixture()),
             )
         }
     }
@@ -47,7 +47,7 @@ class HostedRequiredPolicyExchangeTest {
         fixture.exchange(
             script =
                 HostedSocketExchangeScript(
-                    expected = List(3) { listOf("DESCRIBE", "CLASS_LOOKUP") }.flatten(),
+                    expected = List(3) { listOf("DESCRIBE", "DIAGNOSTIC_CHECK") }.flatten(),
                     describeMetadata = List(3) { compatibility },
                 ),
             clientFactory = { deployment ->
@@ -64,7 +64,7 @@ class HostedRequiredPolicyExchangeTest {
             },
         ) { client, root, _ ->
             repeat(3) {
-                assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, classes()))
+                assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, diagnosticReadFixture()))
             }
             assertEquals(1, loads)
         }
@@ -79,14 +79,14 @@ class HostedRequiredPolicyExchangeTest {
         fixture.exchange(
             script =
                 HostedSocketExchangeScript(
-                    expected = listOf("DESCRIBE", "CLASS_LOOKUP", "DESCRIBE"),
+                    expected = listOf("DESCRIBE", "DIAGNOSTIC_CHECK", "DESCRIBE"),
                     describeMetadata = listOf(compatibility, changed),
                 )
         ) { client, root, _ ->
-            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, classes()))
+            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, diagnosticReadFixture()))
             assertEquals(
                 HostExchange.Rejected(HostFailure.COMPATIBILITY_REJECTED),
-                client.query(root, classes()),
+                client.query(root, diagnosticReadFixture()),
             )
             val observed =
                 assertInstanceOf(HostedServiceObservation.Incompatible::class.java, client.latestObservation(root))
@@ -108,7 +108,7 @@ class HostedRequiredPolicyExchangeTest {
         fixture.exchange(
             script =
                 HostedSocketExchangeScript(
-                    expected = listOf("DESCRIBE", "DESCRIBE", "CLASS_LOOKUP", "DESCRIBE", "CLASS_LOOKUP"),
+                    expected = listOf("DESCRIBE", "DESCRIBE", "DIAGNOSTIC_CHECK", "DESCRIBE", "DIAGNOSTIC_CHECK"),
                     describeMetadata = List(3) { compatibility },
                 ),
             clientFactory = { deployment ->
@@ -130,13 +130,11 @@ class HostedRequiredPolicyExchangeTest {
         ) { client, root, _ ->
             assertEquals(
                 HostExchange.Rejected(HostFailure.SCHEMA_UNAVAILABLE),
-                client.query(root, classes()),
+                client.query(root, diagnosticReadFixture()),
             )
-            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, classes()))
-            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, classes()))
+            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, diagnosticReadFixture()))
+            assertInstanceOf(HostExchange.HostRejected::class.java, client.query(root, diagnosticReadFixture()))
             assertEquals(2, loads)
         }
     }
-
-    private fun classes() = HostOperation.Classes((HostClassName.parse("Main") as Refinement.Refined).value)
 }

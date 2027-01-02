@@ -61,7 +61,14 @@ internal class QueriedCallReplacementLookup(
             is OperationOutcome.Complete ->
                 when (val item = outcome.evidence.payload.items.values.singleOrNull()) {
                     is QueryResultItemDocument.ExactSymbol -> restore(item.ref.token)
-                    else -> searchRejected
+                    null,
+                    is QueryResultItemDocument.DeferredDetail,
+                    is QueryResultItemDocument.ImpactWitness,
+                    is QueryResultItemDocument.ValuePath,
+                    is QueryResultItemDocument.Occurrence,
+                    is QueryResultItemDocument.ReferenceOccurrence,
+                    is QueryResultItemDocument.TraversalRecord,
+                    is QueryResultItemDocument.BindingRow -> searchRejected
                 }
             is OperationOutcome.Qualified -> searchRejected
             is OperationOutcome.Rejected -> Refinement.Rejected(outcome.reason.rejection())

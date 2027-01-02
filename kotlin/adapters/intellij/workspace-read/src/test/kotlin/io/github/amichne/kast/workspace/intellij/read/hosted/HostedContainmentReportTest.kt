@@ -159,14 +159,14 @@ class HostedContainmentReportTest {
                     progress,
                     {
                         if (validations++ == 0) Refinement.Refined(Unit)
-                        else Refinement.Rejected(HostedQueryFailure.CONTENT_MOVED)
+                        else Refinement.Rejected(HostedQueryFailure.MODEL_MOVED)
                     },
                 ) { allowance ->
                     report = ExecutionBudgetReport.from(allowance.executionBudget)
                     42
                 }
             } as HostedExecution.Completed
-        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.CONTENT_MOVED), result.value)
+        assertEquals(HostedSemanticRead.Rejected(HostedQueryFailure.MODEL_MOVED), result.value)
         assertEquals(ExecutionBudgetPresence.Present(report), result.executionBudget)
         assertEquals(HostedQueryStage.CONTENT_REVALIDATION, result.stage)
         executor.retire()

@@ -1,7 +1,7 @@
 ["release:stable"]
 extends = "fixed"
 description = "Promote the retained preview archives to a public version"
-run = "python3 .github/scripts/release/publish_developer.py stable --source-tag \"$SOURCE_TAG\" --record-sha256 \"$RECORD_SHA256\" --public-version \"$PUBLIC_VERSION\" --release-notes \"docs/releases/$PUBLIC_VERSION.md\""
+run = "python3 .github/scripts/release/publish_developer.py stable --source-tag \"$SOURCE_TAG\" --record-sha256 \"$RECORD_SHA256\" --public-version \"$PUBLIC_VERSION\" --release-notes \"distribution/release/notes/$PUBLIC_VERSION.txt\""
 
 ["release:marketplace"]
 extends = "fixed"
@@ -71,7 +71,7 @@ extends = "fixed"
 description = "Record a documentation-only result in the GitHub step summary"
 run = "echo 'DOCS_VALIDATED — exact source validated; developer product pointer unchanged.' >> \"$GITHUB_STEP_SUMMARY\""
 
-# Workspace baseline tasks for .github/workflows/workspace-baseline.yml. config/workspace-baseline/README.md describes it.
+# Workspace baseline tasks for .github/workflows/workspace-baseline.yml. config/workspace-baseline/AGENTS.md describes it.
 #
 # The workflow runs in the repository of a caller. It checks out this repository at the revision of the workflow, and the
 # caller's repository beneath it. A task takes each setting from the environment, and `select` admits the settings.
@@ -85,6 +85,11 @@ run = "python3 -I config/workspace-baseline/publication.py select"
 extends = "fixed"
 description = "[container] [network] Prepare BASELINE_SOURCE on a clean machine, write its layout to BASELINE_OUTPUT, and scan it for a planted secret"
 run = 'config/workspace-baseline/consumer produce "${BASELINE_OUTPUT:?MISSING_ENV: BASELINE_OUTPUT}"'
+
+["baseline:submodules"]
+extends = "fixed"
+description = "Write a small Gradle repository with a submodule in a submodule to the new directory BASELINE_SOURCE"
+run = 'config/workspace-baseline/submodules "${BASELINE_SOURCE:?MISSING_ENV: BASELINE_SOURCE}"'
 
 ["baseline:push"]
 extends = "fixed"

@@ -17,8 +17,8 @@ internal class NativeCallbackArgumentInput(
     private val source: ValueSite,
     private val scope: CompiledRelationScope,
     private val projection: IntellijK2RelationProjection,
-    private val admitWork: () -> CallbackWorkAdmission,
-    private val expiry: () -> CallbackExpiryAdmission,
+    admitWork: () -> CallbackWorkAdmission,
+    expiry: () -> CallbackExpiryAdmission,
 ) {
     private val context = IntellijCallbackFlowContext(scope, projection, admitWork, projection.observation, expiry)
     private val summaries = CallbackParameterSummaries(scope.request.budget, projection.observation)

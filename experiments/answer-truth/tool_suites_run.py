@@ -1,6 +1,6 @@
 """Runs the planned comparison of the tool suites, one session at a time. A run costs money.
 
-`tool-suites.md` holds the plan. One Kast can be installed at a time, so the sessions are in three blocks: half of arm `kast-before`,
+One Kast can be installed at a time, so the sessions are in three blocks: half of arm `kast-before`,
 all pairs of `source` and `kast`, and the other half of `kast-before`. The seed decides the rest of the order.
 
 Each session has its own result file in the output directory. A second run of a block skips the sessions that have an answer.
@@ -16,7 +16,7 @@ Usage:
   python tool_suites_run.py run BLOCK --seed N --out DIRECTORY --limit-usd AMOUNT
 
 `session` writes a task for an existing agent. The caller supplies isolation and runs the agent in the pinned project.
-`grade` checks its reply. Neither command launches a provider or records an episode of the paid comparison.
+`grade` checks its reply. The question holds the whole skill, because the caller starts the agent. Neither command launches a provider or records an episode of the paid comparison.
 
 BLOCK is `before-1`, `pairs` or `before-2`. The settings are the ones of `tool_suites_agent.py` and `tool_suites_provider.py`.
 `check` checks isolation, local settings and the installed Kast without starting a model.
@@ -34,19 +34,20 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, parse, read_results
+from tool_suites import DEVELOPED_ON, Case, Spent, Suite, UnknownCost, Verdict, Workspace, digest, grade, load, paired_cases, parse, read_results
 from tool_suites_agent import (
-    BEFORE_SKILL_COMMIT, BEFORE_VERSION, REPOSITORY, SKILL, Arm, Kast, Place, arm_text, check_version, checkout, prove_isolation, question, skill_of,
+    BEFORE_SKILL_COMMIT, BEFORE_VERSION, PLUGIN, REPOSITORY, Arm, Kast, Place, arm_text, check_version, checkout, plugin_of, prove_isolation, question,
     start_kast, task,
 )
-from tool_suites_provider import SetupError, Subject, described, program_version, setting
+from tool_suites_provider import Delivery, SetupError, Subject, delivery, described, program_version, setting
 from tool_suites_sandbox import NoIsolation, System
 
 CONFIGS = Path(__file__).resolve().parent / "tool-suites"
-SUITES = (Suite.TYPE_FACTS, Suite.UNTESTED, Suite.LIBRARY_USES)
 BLOCKS = ("before-1", "pairs", "before-2")
 # What the limit counts for a session that ended without a known cost. It is more than twice the mean of the most expensive arm so far.
 UNKNOWN_USD = 2.0
+# Kast exits 10 for a valid request without a complete proof. The warming query needs only an answer of the Host.
+HOST_ANSWERED = frozenset({0, 10})
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ class Planned:
 
 def plan(cases: Sequence[Case], seed: int) -> dict[str, tuple[Planned, ...]]:
     """The sessions of each block, in their order."""
-    chosen = [case for case in cases if case.suite in SUITES]
+    chosen = list(paired_cases(cases))
     # No change concerns the other library cases, so the older Kast does not answer them.
     changed = [case for case in chosen if case.suite is not Suite.LIBRARY_USES or case.id in DEVELOPED_ON]
     order = random.Random(seed)
@@ -81,8 +82,8 @@ def _said(arguments: Sequence[str], work: Path) -> str:
 
 def shared(seed: int, subject: Subject) -> dict[str, str]:
     """What must stay equal in all sessions of a run."""
-    # The sessions read the skill of this checkout, and the harness grades with its code.
-    changed = _said(["git", "status", "--porcelain", "--", str(SKILL), str(CONFIGS.parent)], REPOSITORY)
+    # The sessions get the plugin of this checkout, and the harness grades with its code.
+    changed = _said(["git", "status", "--porcelain", "--", str(PLUGIN), str(CONFIGS.parent)], REPOSITORY)
     if changed:
         raise SetupError(f"UNCOMMITTED: commit these files, so that the run can name what it used:\n{changed}")
     return {
@@ -142,7 +143,7 @@ def warm(sessions: Sequence[Planned], kast: Kast) -> dict[str, float]:
         started = time.monotonic()
         asked = subprocess.run([str(kast.command), "query", "--all", "--kind", "function", "--in", directory, "--return-type", "kotlin.Boolean",
                                 "--accepted-completeness=partial", "--json"], cwd=checkout(workspace), capture_output=True, text=True, check=False)
-        if asked.returncode != 0:
+        if asked.returncode not in HOST_ANSWERED:
             raise SetupError(f"KAST_NOT_READY: {workspace.value}: {asked.stdout[-300:]}")
         seconds[workspace.value] = round(time.monotonic() - started, 1)
     return seconds
@@ -152,12 +153,12 @@ def check(arms: Sequence[Arm], subject: Subject, kast: Kast) -> None:
     """Prove each arm on each project before a session costs money."""
     records = Path(setting("TOOL_SUITES_RECORDS")).resolve()
     # The first case of each project stands for it, because the policy depends on the project and the arm only.
-    for case in {case.workspace: case for case in reversed(load()) if case.suite in SUITES}.values():
+    for case in {case.workspace: case for case in reversed(paired_cases(load()))}.values():
         for arm in arms:
             version = check_version(arm, kast)
             if arm is not Arm.SOURCE:
                 start_kast(kast, checkout(case.workspace))
-            prove_isolation(task(case, arm), arm, subject, kast, records)
+            prove_isolation(task(case, arm, delivery(subject.provider)), arm, subject, kast, records)
             print(f"READY: {case.workspace.value} {arm.value}, Kast {version}", flush=True)
 
 
@@ -209,10 +210,10 @@ def session(case: Case, arm: Arm, out: Path) -> None:
         check_version(arm, kast)
         start_kast(kast, checkout(case.workspace))
     with tempfile.TemporaryDirectory(prefix="case-skill-") as unpacked:
-        skill = None if arm is Arm.SOURCE else skill_of(arm, Path(unpacked))
+        plugin = None if arm is Arm.SOURCE else plugin_of(arm, Path(unpacked))
         out.mkdir(mode=0o700)
-        place = Place.make(out, case.inputs, skill)
-    (out / "question.txt").write_text(question(case.prompt, place, arm_text(arm, case.suite, place.skill)), encoding="utf-8")
+        place = Place.make(out, case.inputs, plugin)
+    (out / "question.txt").write_text(question(case.prompt, place, arm_text(arm, case.suite, place.skill, Delivery.PROMPT)), encoding="utf-8")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

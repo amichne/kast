@@ -9,7 +9,6 @@ import java.nio.file.FileSystemException
 import java.nio.file.FileSystemLoopException
 import java.nio.file.NoSuchFileException
 import java.util.zip.ZipException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals

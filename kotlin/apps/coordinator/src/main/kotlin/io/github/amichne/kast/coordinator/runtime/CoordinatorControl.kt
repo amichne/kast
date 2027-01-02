@@ -88,7 +88,9 @@ private constructor(
         val connections =
             when (val observed = sessions.inspectSessions()) {
                 is DaemonSessionInspection.Prepared -> observed.connections.size
-                else -> null
+                DaemonSessionInspection.Closed,
+                DaemonSessionInspection.Pending,
+                DaemonSessionInspection.Rejected -> null
             }
         return ManagementRuntimeProjection(loadedVersion, preparations.activeRoots(), connections, hostedServices())
     }

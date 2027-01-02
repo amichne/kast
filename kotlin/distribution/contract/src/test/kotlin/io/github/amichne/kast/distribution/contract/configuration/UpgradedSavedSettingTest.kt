@@ -34,6 +34,26 @@ class UpgradedSavedSettingTest {
     }
 
     @Test
+    fun `a removed read limit has no effect in both saved files and is unknown elsewhere`() {
+        for (key in removedReadLimits) {
+            val assignment = listOf(key to "1")
+            for (sources in
+                listOf(
+                    ConfigurationSources(savedInstallation = assignment),
+                    ConfigurationSources(savedWorkspace = assignment),
+                )) {
+                val resolved = ResolvedKastConfiguration.resolve(sources)
+                assertTrue(resolved is Refinement.Refined, "$key: $resolved")
+                val configuration = (resolved as Refinement.Refined).value
+                assertTrue(configuration.inspection().none { it.key == key }, key)
+                assertTrue(key !in configuration.launchEnvironment().variables, key)
+            }
+            assertUnknown(key, ConfigurationSources(environment = mapOf(key to "1")))
+            assertUnknown(key, ConfigurationSources(commandLine = assignment))
+        }
+    }
+
+    @Test
     fun `a name that 0_55_2 never saved is unknown at every source`() {
         for (key in listOf("KAST_OUTPUT_TOON", "KAST_ENABLE_APP_SERVER", "KAST_NOT_A_SETTING")) {
             val assignment = key to "/private/old"
@@ -53,6 +73,20 @@ class UpgradedSavedSettingTest {
         assertFalse(failure.toString().contains("/private/"))
     }
 
+    private val removedReadLimits =
+        listOf(
+            "KAST_READ_HOST_FILE_CHARACTERS",
+            "KAST_READ_HOST_CLASS_CANDIDATES",
+            "KAST_READ_PROVIDER_OUTPUT_BYTES",
+            "KAST_READ_PROVIDER_INVOCATION_MILLIS",
+            "KAST_READ_PROVIDER_GRAPH_INVOCATION_MILLIS",
+            "KAST_READ_PROCESS_INPUT_BYTES",
+            "KAST_READ_PROCESS_OUTPUT_BYTES",
+            "KAST_READ_PROCESS_TIMEOUT_MILLIS",
+            "KAST_READ_MODEL_CACHED_GRADLE_MODELS",
+            "KAST_READ_MODEL_PATH_CHARACTERS",
+        )
+
     private val removedSavedSettings =
         listOf(
             "KAST_APP_SERVER_PUBLIC_ENDPOINT",
@@ -60,5 +94,11 @@ class UpgradedSavedSettingTest {
             "KAST_CODEX_DESKTOP_EXECUTABLE",
             "CODEX_EXECUTABLE",
             "CODEX_HOME",
+            "KAST_VERSION",
+            "KAST_HOST_VERSION",
+            "KAST_REPOSITORY",
+            "KAST_RELEASE_BASE_URL",
+            "KAST_INSTALL_IDEA_SEARCH_ROOT",
+            "KAST_ASCII",
         )
 }

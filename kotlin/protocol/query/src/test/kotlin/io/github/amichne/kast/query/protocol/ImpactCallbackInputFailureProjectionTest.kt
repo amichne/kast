@@ -15,7 +15,6 @@ import io.github.amichne.kast.relation.contract.ValueCallbackInputFailure
 import io.github.amichne.kast.relation.contract.ValueFlowObligation
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

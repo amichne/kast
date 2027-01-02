@@ -104,7 +104,7 @@ class NativeGeneratedMemberSelectionTest : NativeSmartModeFixtureTest() {
                 )
                 Rows.Generated
             }
-            else -> error("Selection returned $outcome")
+            is OperationOutcome.Qualified -> error("Selection returned $outcome")
         }
 
     private fun prepare(): NativeScopedTraceFixture {

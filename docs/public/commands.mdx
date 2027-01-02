@@ -1,0 +1,86 @@
+---
+title: "Which command answers this?"
+sidebarTitle: "Commands"
+description: "One command for each question. Your agent picks them for you, and you can run them too."
+icon: "terminal"
+type: Page
+x-slopsentral-claims: |
+  claim commands-agent-set "These nine commands print one completeness line each."
+    in docs/public/commands.mdx#ask-about-code
+    pins symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicAgentCommandSchema.kt::PublicAgentCommand
+  claim commands-rule-exit "The check exits 12 when it finds a call that the rule forbids."
+    in docs/public/commands.mdx#keep-a-rule
+    pins symbol kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt::PublicShellExit
+  claim commands-contract "Public contract 24 stays the same for each Kast 1.x release."
+    in docs/public/commands.mdx#what-stays-the-same
+    pins symbol kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt::PUBLIC_TOOL_CONTRACT_VERSION
+---
+
+You can say the question in plain words, and your agent runs the command. Run it yourself from the project root when you want to look.
+
+## Ask about code
+
+| Question | Command |
+| --- | --- |
+| Where is this name, and who uses it? | `kast find submitOrder` |
+| Which lines use this one function? | `kast uses --name refund --file PATH --line 42` |
+| Who calls it? | `kast callers --name charge --file PATH` |
+| What does it call? | `kast callees --name charge --file PATH` |
+| What is behind this interface? | `kast implementations --name PaymentGateway --file PATH` |
+| Who reaches it, three calls back? | `kast walk --ref "$ref" --relation callers --depth 3` |
+| What did my diff leave alone? | `kast affected --base main` |
+| Where does this value go? | `kast impact --ref "$ref" --seed 1` |
+| Does the Kotlin code compile? | `kast check src/main/kotlin` |
+
+These nine commands print one completeness line each. [Learn what it lets you do](/answers).
+
+`kast find NAME --fields ref` prints a `ref`, which names one exact declaration. Add `--relation-in DIR` to look for uses in one directory, `--json` for a script and `--help` for every option.
+
+## Ask about a whole set
+
+`kast query` starts from many declarations at once.
+
+```shell
+# Functions that return a type, also when no one wrote the type down
+kast query --all --kind function --in orders --return-type shop.orders.Order --fields name,location
+
+# Functions that no test calls directly
+kast query --all --kind function --in orders/src/main --not-called-in orders/src/test --fields name,location
+```
+
+If a list has a gap, Kast refuses to subtract it from another one. A missed test call would make a tested function look untested.
+
+## Change code
+
+`kast edit` changes Kotlin files and checks the result before it says that the edit is done. `kast edit plan-call-replacement` shows what a replacement does to each call and writes nothing. If an edit stops halfway, `kast edit restore` puts the file back.
+
+## Keep a rule
+
+A committed file can forbid calls of one function. Run it in CI:
+
+```shell
+kast rule check rules/no-direct-refund.json
+```
+
+The check exits 12 when it finds a call that the rule forbids. To start in a project that already has such calls, accept them with `kast rule baseline`.
+
+`kast describe rule.check --section input` prints the format of the file.
+
+## Manage Kast
+
+| Task | Command |
+| --- | --- |
+| Update Kast and its agent plugins | `kast upgrade` |
+| Go back to the stable builds | `kast upgrade --channel stable` |
+| See what is running | `kast status` |
+| Stop the background process | `kast stop` |
+| Give it more memory | `kast config set KAST_HOST_MAX_HEAP_MIB 8192 --workspace .` |
+| Bring the index to another machine | `kast index export`, then `kast index import` |
+| Export the skill for another agent | `kast install skill` |
+| Remove Kast | `kast agent remove`, then `kast uninstall` |
+
+## What stays the same
+
+Public contract 24 stays the same for each Kast 1.x release. Commands, options, exit statuses and JSON fields keep their names and meanings, and a new release can add more. Use `--json` in scripts, because the text layout can change.
+
+`kast describe` lists the commands, schemas and examples of your installed build.

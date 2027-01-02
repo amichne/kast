@@ -111,5 +111,12 @@ private fun ValueSite.scopeActualInvocation(binding: ReviewedCallbackValueBindin
         is ValueRole.Argument ->
             if (binding.selected.operation != ReviewedLibraryOperation.WITH || actual.position.value != 0) null
             else actual.call
-        else -> null
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment -> null
     }

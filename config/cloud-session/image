@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # This allowlist is both the build context and its fingerprint. Never send HOME or a working tree.
 set -euo pipefail
-source config/cloud-seed/settings.sh
+# The image and the setup check of a Claude session start from the same Ubuntu.
+base=mirror.gcr.io/library/ubuntu:24.04@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486
 repository=ghcr.io/amichne/kast-dev
 revision=$(git rev-parse HEAD)
 inputs=(mise.toml mise.lock .python-version .github/tools/mintlify/{install.sh,package.json,package-lock.json}
         config/cloud-session/{Dockerfile,environment,kast-cloud-tools,access})
-fingerprint=$({ echo "$CLOUD_SEED_BASE"; git ls-tree -r "$revision" -- "${inputs[@]}"; } | sha256sum | cut -d' ' -f1)
+fingerprint=$({ echo "$base"; git ls-tree -r "$revision" -- "${inputs[@]}"; } | sha256sum | cut -d' ' -f1)
 # ghcr.io sometimes does not know content that it has. Each of these operations is safe to repeat.
 imagetools() {
   local delay
@@ -20,13 +21,14 @@ digest_of() {
   imagetools inspect "$1" --raw | sha256sum | cut -d' ' -f1
 }
 case ${1:-} in
+  base) echo "$base" ;;
   key) echo "$fingerprint" ;;
   build)
     options=()
     if [[ -n ${DEV_IMAGE_CA:-} ]]; then options+=(--secret "id=ca,src=$DEV_IMAGE_CA"); fi
     git archive "$revision" -- "${inputs[@]}" | docker build "${options[@]}" \
       --platform linux/amd64 --provenance=false --sbom=false \
-      --build-arg "REVISION=$revision" --build-arg "INPUTS=$fingerprint" --build-arg "BASE=$CLOUD_SEED_BASE" \
+      --build-arg "REVISION=$revision" --build-arg "INPUTS=$fingerprint" --build-arg "BASE=$base" \
       --file config/cloud-session/Dockerfile --tag "$repository:$revision" -
     echo "image buildSeconds=$SECONDS inputs=$fingerprint revision=$revision"
     ;;
@@ -53,5 +55,5 @@ case ${1:-} in
     digest=sha256:$(digest_of "$repository:latest")
     [[ $DEV_IMAGE == "$repository@$digest" ]]
     ;;
-  *) echo 'Usage: image key | build | push | promote' >&2; exit 2 ;;
+  *) echo 'Usage: image base | key | build | push | promote' >&2; exit 2 ;;
 esac

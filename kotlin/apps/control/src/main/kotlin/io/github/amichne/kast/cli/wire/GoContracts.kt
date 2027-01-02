@@ -15,6 +15,8 @@ import io.github.amichne.kast.distribution.contract.baseline.BaselinePolicy
 import io.github.amichne.kast.distribution.contract.baseline.BaselinePreparation
 import io.github.amichne.kast.distribution.contract.baseline.BaselineProduced
 import io.github.amichne.kast.distribution.contract.baseline.BaselineProduction
+import io.github.amichne.kast.distribution.contract.baseline.BaselineRetirement
+import io.github.amichne.kast.distribution.contract.baseline.BaselineVacancy
 import io.github.amichne.kast.distribution.contract.baseline.BaselineWorkspace
 import io.github.amichne.kast.distribution.contract.baseline.OciIndex
 import io.github.amichne.kast.distribution.contract.baseline.OciLayout
@@ -87,6 +89,8 @@ object GoContracts {
                 BaselineAssessment.serializer(),
                 BaselineImport.serializer(),
                 BaselineIndexing.serializer(),
+                BaselineVacancy.serializer(),
+                BaselineRetirement.serializer(),
             )
             .map {
                 GoContract.JvmWrites(it.descriptor, views = emptyList())

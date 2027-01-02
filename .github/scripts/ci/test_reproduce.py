@@ -27,7 +27,6 @@ class ReproduceTest(unittest.TestCase):
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
             "KAST_RELEASE_JDK_25": str(self.parent / "jdk with spaces"),
-            "KAST_ACCEPTANCE_IDEA_HOME": "/unused/local/idea",
         }
         self.git("init", "--initial-branch=main")
         self.git("config", "user.name", "Reproduction Test")
@@ -49,7 +48,6 @@ class ReproduceTest(unittest.TestCase):
             'printf "builder-source=%s\\n" "$(git rev-parse HEAD)"\n'
             'printf "builder-cwd=%s\\n" "$PWD"\n'
             'printf "builder-java=%s\\n" "$JAVA_HOME"\n'
-            'printf "builder-idea=%s\\n" "${KAST_ACCEPTANCE_IDEA_HOME-unset}"\n'
             'printf "builder-error-stream\\n" >&2\n'
             'exit "$(cat builder-exit)"\n'
         )
@@ -115,7 +113,6 @@ class ReproduceTest(unittest.TestCase):
             f"builder-source={self.candidate}",
             f"builder-cwd={checkout}",
             f"builder-java={self.environment['KAST_RELEASE_JDK_25']}",
-            "builder-idea=unset",
             "builder-error-stream",
         ):
             self.assertIn(line, result.stdout)

@@ -12,7 +12,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /** Endpoint observation alone proves neither process exit nor flushed storage. */
 enum class WorkspaceSeedEndpoint {
@@ -74,42 +73,6 @@ internal fun seedGeneration(
                 else WorkspaceSeedResult.NoEligibleDonor
         }
     recordWorkspaceSeed(staging, result)
-}
-
-/** Why a stopped Host's index storage did or did not reach the snapshot. */
-internal sealed interface StoppedHostCapture {
-    /** A private workspace never contributes to the snapshot. */
-    data object NotShared : StoppedHostCapture
-
-    /** The last Host saved no settled index under this runtime, so the storage can seed nothing. */
-    data object NotSettled : StoppedHostCapture
-
-    /** The IDE lock or the endpoint does not prove that the Host stopped. Capture can run later. */
-    data object HostNotProvenStopped : StoppedHostCapture
-
-    /** The snapshot decided with this storage. [outcome] says what it kept. */
-    data class Offered(val outcome: WorkspaceSeedSnapshotOutcome) : StoppedHostCapture
-}
-
-/**
- * Before a stopped Host restarts, its index storage refreshes the snapshot for later workspaces. The caller holds the
- * container's preparation lock, so no Host can start while the storage is cloned.
- */
-internal fun captureStoppedHostSnapshot(
-    store: ContainerStore,
-    container: AdmittedContainer,
-    probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path) -> WorkspaceSeedClone,
-): StoppedHostCapture {
-    if (container.owned.dependencySharing != WorkspaceDependencySharing.SHARED) return StoppedHostCapture.NotShared
-    if (containerFiles { admitSeedStorage(container, container.runtime) } is Refinement.Rejected)
-        return StoppedHostCapture.NotSettled
-    if (!ideStopped(container)) return StoppedHostCapture.HostNotProvenStopped
-    if (
-        probe.inspect(container.runtime.home, container.state, container.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
-    )
-        return StoppedHostCapture.HostNotProvenStopped
-    return StoppedHostCapture.Offered(WorkspaceSeedSnapshots(store).capture(container, clone))
 }
 
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {

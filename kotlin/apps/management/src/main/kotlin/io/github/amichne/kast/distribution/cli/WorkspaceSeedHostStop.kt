@@ -10,7 +10,6 @@ import io.github.amichne.kast.protocol.contract.HostProgressRecord
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /** A progress record nominates a Host. The lifecycle client must verify the exact live process before any request. */
 class WorkspaceSeedTarget

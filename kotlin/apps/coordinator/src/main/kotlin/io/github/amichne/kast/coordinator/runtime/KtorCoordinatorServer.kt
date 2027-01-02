@@ -16,7 +16,6 @@ import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
-import io.ktor.websocket.close
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path

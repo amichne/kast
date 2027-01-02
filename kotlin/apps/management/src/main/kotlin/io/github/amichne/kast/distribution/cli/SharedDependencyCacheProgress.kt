@@ -9,7 +9,6 @@ import java.nio.file.Path
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal data class SharedDependencyCacheProgress(

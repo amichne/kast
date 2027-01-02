@@ -3,7 +3,6 @@ package io.github.amichne.kast.distribution.cli
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal enum class ResetInventoryRejection {

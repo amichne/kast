@@ -15,7 +15,6 @@ enum class ModuleRoleConvention(
 ) {
     KERNEL(ModuleRole.KERNEL, "kast.role.kernel"),
     CONTRACT(ModuleRole.CONTRACT, "kast.role.contract"),
-    SPI(ModuleRole.SPI, "kast.role.spi"),
     SERVICE(ModuleRole.SERVICE, "kast.role.service"),
     IDE_READ_ONLY(ModuleRole.IDE_READ_ONLY, "kast.role.ide-read-only"),
     IDE_HOST(ModuleRole.IDE_HOST, "kast.role.ide-host"),
@@ -32,7 +31,6 @@ enum class ModuleRoleConvention(
     COMPOSITION(ModuleRole.COMPOSITION, "kast.role.composition"),
     COORDINATOR(ModuleRole.COORDINATOR, "kast.role.coordinator"),
     CLI(ModuleRole.CLI, "kast.role.cli"),
-    INDEXER_HOST(ModuleRole.INDEXER_HOST, "kast.role.indexer-host"),
 }
 
 internal data class ModuleRoleBoundary(
@@ -207,14 +205,6 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION,
             ),
         )
-        ModuleRole.SPI -> boundary(
-            role,
-            ModuleCost.HOST_NEUTRAL,
-            ModuleRoleConvention.SPI,
-            inwardRoles,
-            safeReadCosts,
-            inwardRoles,
-        )
         ModuleRole.SERVICE -> boundary(
             role,
             ModuleCost.HOST_NEUTRAL,
@@ -317,12 +307,12 @@ private object ModuleRoleBoundaries {
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
         )
         ModuleRole.SOCKET_ADAPTER -> boundary(
-            role,
-            ModuleCost.PHYSICAL_EFFECT,
-            ModuleRoleConvention.SOCKET_ADAPTER,
-            setOf(ModuleRole.KERNEL),
-            setOf(ModuleCost.HOST_NEUTRAL),
-            allowedScopedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL, ForbiddenEffect.FILESYSTEM_WRITE),
+            role = role,
+            cost = ModuleCost.PHYSICAL_EFFECT,
+            convention = ModuleRoleConvention.SOCKET_ADAPTER,
+            allowedDependencyRoles = setOf(ModuleRole.KERNEL),
+            allowedDependencyCosts = setOf(ModuleCost.HOST_NEUTRAL),
+            allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE),
         )
         ModuleRole.FILESYSTEM_WRITE_ADAPTER -> boundary(
             role,
@@ -400,19 +390,6 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION,
             ),
         )
-        ModuleRole.INDEXER_HOST -> boundary(
-            role,
-            ModuleCost.RUNTIME_ORCHESTRATION,
-            ModuleRoleConvention.INDEXER_HOST,
-            setOf(ModuleRole.COMPOSITION, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
-            setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
-            allowedEffects = setOf(
-                ForbiddenEffect.INTELLIJ_PLATFORM,
-                ForbiddenEffect.FILESYSTEM_WRITE,
-                ForbiddenEffect.UDS_BIND,
-                ForbiddenEffect.ENDPOINT_DESCRIPTOR_WRITE,
-            ),
-        )
     }
 
     private fun boundary(
@@ -435,6 +412,6 @@ private object ModuleRoleBoundaries {
         allowedScopedEffects,
     )
 
-    private val inwardRoles = setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SPI)
+    private val inwardRoles = setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT)
     private val safeReadCosts = setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.BOUNDED_READ)
 }

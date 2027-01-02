@@ -33,7 +33,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -106,7 +105,10 @@ class IdeLifecycleApplication(private val scope: CoroutineScope) : Disposable {
                         application = advertisement,
                     )
             ) {
-                is Refinement.Rejected -> observe(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PLATFORM_UNAVAILABLE))
+                is Refinement.Rejected -> {
+                    observe(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PLATFORM_UNAVAILABLE))
+                    if (ManagedHeadlessHost.current() != null) endUnreachableHost(directory, endpoint.failure)
+                }
                 is Refinement.Refined ->
                     endpoint.value.use { owner ->
                         val connections = Semaphore(8)

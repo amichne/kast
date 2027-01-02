@@ -4,11 +4,6 @@
   <CurrentIssues>
     <ID>ElseCaseInsteadOfExhaustiveWhen:BuildCatalog.kt:ProductProvenanceSerializer$when (element) { is JsonObject -> if ("kind" in element) LocalProductProducer.serializer() else ProductProducer.serializer() else -> throw SerializationException("Product provenance must be an object") }</ID>
     <ID>HasPlatformType:RetiringHost.kt:RecoveryEndpoint$val owner = directory.resolve("owner.lock")</ID>
-    <ID>ImplicitDefaultLocale:AdmittedCliSkill.kt:"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:ForceDaemonRuntime.kt:ResetServiceLabel.Companion$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:ManagementInstallation.kt:"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:PassiveRuntimeSocket.kt:"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:WorkspaceSeedAffinity.kt:"%02x".format(it)</ID>
     <ID>LongParameterList:ContainerGeneration.kt:internal fun prepareContainerGeneration: Refinement&lt;AdmittedContainer, ContainerFailure></ID>
     <ID>LongParameterList:ControlStageTrace.kt:ControlStageTrace$fun record</ID>
     <ID>LongParameterList:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$private fun bind: Refinement&lt;ManagedWorkspaceQuery, ContainerFailure></ID>
@@ -30,11 +25,9 @@
     <ID>MultilineLambdaItParameter:PassiveRuntimeObservation.kt:{ try { !Path.of(it).isAbsolute } catch (_: IllegalArgumentException) { true } }</ID>
     <ID>MultilineLambdaItParameter:UserStateInventoryBuilder.kt:UserStateInventoryBuilder${ it == java.nio.file.attribute.PosixFilePermission.GROUP_WRITE || it == java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE }</ID>
     <ID>MultilineLambdaItParameter:WorkspaceSeedModel.kt:{ written.add(placement.name) files.write(name, it) }</ID>
-    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots${ it.schemaVersion == WorkspaceSeedSnapshotRecord.SCHEMA_VERSION &amp;&amp; ContainerId.parse(it.donor) is Refinement.Refined }</ID>
     <ID>NamedArguments:ContainerGeneration.kt:ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe, seedClone)</ID>
     <ID>NamedArguments:ContainerManagement.kt:run( listOf(InstallationLayout.of(installation).payload.serviceExecutable.toString(), "disable"), container.home, containerEnvironment(container, environment), diagnostics, )</ID>
     <ID>NamedArguments:ContainerModel.kt:AdmittedWorkspace$ContainerRecord( id.text, name.text, workspace.toString(), gradleHome.toString(), dependencySharing = dependencySharing, )</ID>
-    <ID>NamedArguments:ContainerRuntime.kt:ManagedHeadlessAssemblyRecord( 1, destination.resolve(manifest.platform.host).toString(), manifest.distributionSha256, manifest.bootstrapSha256, manifest.platformBuild, manifest.platformBuild + "-IJ", )</ID>
     <ID>NamedArguments:ContainerStateAdmission.kt:AdmittedWorkspace(id, name, workspace, directory, gradle, record.dependencySharing)</ID>
     <ID>NamedArguments:ContainerStore.kt:AdmittedContainerCreation(id, name, workspace, destination, gradle, dependencySharing)</ID>
     <ID>NamedArguments:ContainerStore.kt:ContainerStore$AdmittedWorkspace( creation.id, creation.name, creation.workspace, creation.directory, creation.gradleHome, creation.dependencySharing, )</ID>
@@ -112,7 +105,6 @@
     <ID>NamedArguments:WorkspaceSeedClone.kt:cloneWorkspaceSystem(source, destination, FileCloneMechanism.of(platform.value), scope, ::bindFileClone)</ID>
     <ID>NamedArguments:WorkspaceSeedCopy.kt:copyDetachedIndex(donor, source, system, compact)</ID>
     <ID>NamedArguments:WorkspaceSeedModel.kt:writeMoved(files, name, placement(name), system, written)</ID>
-    <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$SnapshotDonor( donor.id.text, exit.value.hostLifetime, repository, buildInputDigest(donor.workspace), ) { IndexProjectLayout(donor.workspace) .libraryRoots(donor.state.resolve("system"), donor.gradleHome) }</ID>
     <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$copySnapshot(donor, system, cloned.cause, usableSpace(system))</ID>
     <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$transferSeed(system, target, scope, clone.scoped(scope)) { record.received(staged.container, target, it, slot.affinity) }</ID>
     <ID>NamedArguments:WorkspaceSeedSnapshotSlots.kt:WorkspaceSeedSnapshotSlots$RankedSnapshotSlot(slot, affinity, lastUse(slot), record)</ID>
@@ -121,6 +113,5 @@
     <ID>NamedArguments:WorkspaceSeeding.kt:cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE, WorkspaceSeedAffinity.SAME_WORKSPACE) { source, destination -> clone(source, destination, WorkspaceSeedScope.WORKSPACE) }</ID>
     <ID>NamedArguments:WorkspaceSeeding.kt:transferSeed(donor.state.resolve("system"), ContainerProfileRoot.of(staging).system, scope, clone) { WorkspaceSeedResult.Seeded(donor.id.text, it, affinity) }</ID>
     <ID>NamedArguments:WorkspaceSharingInspection.kt:admitWorkspaceCreationSettings(installation, recorded.value, configuration, environment)</ID>
-    <ID>UnusedPrivateProperty:NativeForceDaemonRuntime.kt:NativeForceDaemonRuntime$private const val SERVICE_ABSENT = 113</ID>
   </CurrentIssues>
 </SmellBaseline>

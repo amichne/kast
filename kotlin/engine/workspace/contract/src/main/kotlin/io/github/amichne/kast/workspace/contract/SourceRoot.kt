@@ -7,8 +7,6 @@ import java.nio.file.Path
 /** Provenance established directly by the imported Gradle source-root model. */
 sealed interface SourceRootProvenance {
     data object Authored : SourceRootProvenance
-
-    data object Generated : SourceRootProvenance
 }
 
 /** Raw detached values extracted from one Gradle source-set model entry. */
@@ -62,7 +60,7 @@ internal constructor(
         fun admit(evidence: GradleSourceRootEvidence): Refinement<SourceRoot, Set<SourceRootAdmissionFailure>> {
             val failures = linkedSetOf<SourceRootAdmissionFailure>()
             val moduleName = evidence.ideaModuleName.trim()
-            val projectPath = evidence.gradleProjectPath.trim()
+            val projectPath = GradleProjectPath.parse(evidence.gradleProjectPath.trim())
             val sourceSetName = WorkspaceSourceSetName.parse(evidence.sourceSetName)
             val linkedBuildRoot =
                 admitRelativePath(
@@ -78,7 +76,7 @@ internal constructor(
             if (moduleName.isEmpty()) {
                 failures += SourceRootAdmissionFailure.InvalidIdeaModuleName
             }
-            if (!GRADLE_PROJECT_PATH.matches(projectPath)) {
+            if (projectPath is Refinement.Rejected) {
                 failures += SourceRootAdmissionFailure.InvalidGradleProjectPath
             }
             if (sourceSetName is Refinement.Rejected) {
@@ -92,7 +90,8 @@ internal constructor(
                 is Refinement.Refined -> Unit
                 is Refinement.Rejected -> failures += sourceRoot.failure
             }
-            if (failures.isNotEmpty()) return Refinement.Rejected(failures)
+            if (failures.isNotEmpty() || projectPath !is Refinement.Refined || sourceSetName !is Refinement.Refined)
+                return Refinement.Rejected(failures)
 
             val admittedBuildRoot = (linkedBuildRoot as Refinement.Refined).value
             val admittedSourceRoot = (sourceRoot as Refinement.Refined).value
@@ -104,13 +103,9 @@ internal constructor(
                             project =
                                 GradleProjectIdentity(
                                     buildRoot = WorkspaceRelativeGradleBuildRoot(admittedBuildRoot),
-                                    projectPath = GradleProjectPath(projectPath),
+                                    projectPath = projectPath.value,
                                 ),
-                            sourceSet =
-                                when (sourceSetName) {
-                                    is Refinement.Refined -> sourceSetName.value
-                                    is Refinement.Rejected -> return Refinement.Rejected(failures)
-                                },
+                            sourceSet = sourceSetName.value,
                         ),
                     location = WorkspaceRelativeSourceRoot(admittedSourceRoot),
                     provenance = evidence.provenance,
@@ -145,7 +140,5 @@ internal constructor(
                 Refinement.Rejected(failure)
             }
         }
-
-        private val GRADLE_PROJECT_PATH = Regex(pattern = ":(?:[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)*)?")
     }
 }

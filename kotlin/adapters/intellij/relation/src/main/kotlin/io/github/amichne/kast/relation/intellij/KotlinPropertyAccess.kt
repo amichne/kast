@@ -6,10 +6,16 @@ import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaClassInitializerSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassKind
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaDestructuringDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaScriptSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -81,5 +87,11 @@ private fun KaSession.overridable(property: KaKotlinPropertySymbol): Boolean =
         is KaClassSymbol ->
             property.modality != KaSymbolModality.FINAL &&
                 (owner.modality != KaSymbolModality.FINAL || owner.classKind == KaClassKind.ENUM_CLASS)
-        else -> false
+        null,
+        is KaCallableSymbol,
+        is KaTypeAliasSymbol,
+        is KaTypeParameterSymbol,
+        is KaClassInitializerSymbol,
+        is KaDestructuringDeclarationSymbol,
+        is KaScriptSymbol -> false
     }

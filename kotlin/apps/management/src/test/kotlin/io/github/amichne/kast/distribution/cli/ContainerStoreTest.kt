@@ -6,7 +6,6 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -283,6 +282,7 @@ class ContainerStoreTest {
                     "KAST_WORKSPACE_PREPARATION_WAIT" to "73000",
                     "JAVA_TOOL_OPTIONS" to "-Duser.home=/foreign",
                     "GRADLE_OPTS" to "unsafe",
+                    "LC_ALL" to "C",
                     "PATH" to "/usr/bin",
                 ),
             )
@@ -292,6 +292,7 @@ class ContainerStoreTest {
         assertEquals(container.configuration.toString(), env["KAST_CONFIGURATION_FILE"])
         assertFalse(env.containsKey("JAVA_TOOL_OPTIONS"))
         assertFalse(env.containsKey("GRADLE_OPTS"))
+        assertEquals("C.UTF-8", env["LC_ALL"] ?: env["LC_CTYPE"])
         assertFalse(env.containsKey("KAST_INSTALL_IDEA_HOME"))
         assertTrue(Files.isDirectory(gradle))
     }
@@ -339,16 +340,8 @@ class ContainerStoreTest {
     }
 
     @Test
-    fun `digest mismatch and traversal reject before publication`() {
+    fun `a payload path outside the runtime root rejects`() {
         val platform = (ContainerPlatform.current() as Refinement.Refined).value
-        val archive = temporary.resolve("wrong.zip")
-        Files.writeString(archive, "not an archive")
-        val runtimes = temporary.resolve("runtimes")
-        assertEquals(
-            Refinement.Rejected(ContainerFailure.DIGEST_MISMATCH),
-            importContainerRuntime(archive, "0".repeat(64), runtimes, "1.2.3", platform),
-        )
-        assertFalse(Files.exists(runtimes))
         val manifest =
             containerRuntimeManifestFixture(
                 platform,
@@ -358,7 +351,6 @@ class ContainerStoreTest {
             Refinement.Rejected(ContainerFailure.INVALID_ARCHIVE),
             admitRuntimeManifest(manifest, "1.2.3", platform),
         )
-        assertFalse(Files.exists(temporary.resolve("escape")))
     }
 
     @Test

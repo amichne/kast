@@ -21,7 +21,7 @@ internal class ContainerStore(
     private val seedClone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone = ::cloneWorkspaceSystem,
     private val dependencyCacheSeed: Path? = null,
 ) {
-    val containers: Path = root.resolve("containers")
+    val containers: Path = workspacesOf(root)
     val runtimes: Path = root.resolve("runtimes")
     val sharedGradleHome: Path = root.resolve("shared/gradle")
 
@@ -52,21 +52,6 @@ internal class ContainerStore(
                 }
             }
         }
-
-    fun create(
-        request: ContainerCommand.Create,
-        directory: Path,
-        runtime: AdmittedContainerRuntime,
-    ): Refinement<AdmittedContainer, ContainerFailure> =
-        when (val admitted = admitCreation(request, directory)) {
-            is Refinement.Rejected -> admitted
-            is Refinement.Refined -> create(admitted.value, runtime)
-        }
-
-    fun create(
-        creation: AdmittedContainerCreation,
-        runtime: AdmittedContainerRuntime,
-    ): Refinement<AdmittedContainer, ContainerFailure> = withStagedCreation(creation, runtime, ::publishCreation)
 
     fun <T> withStagedCreation(
         creation: AdmittedContainerCreation,
@@ -210,14 +195,15 @@ internal class ContainerStore(
             ContainerGenerationRecord(current.runtime.key, current.runtime.archiveSha256, 2, identity),
         )
         invalidateRetiredHost(previous)
-        // Retired profiles and their unresolved change evidence are retained, never erased here.
         Files.move(
             record,
             previous.directory.resolve("generation.json"),
             StandardCopyOption.ATOMIC_MOVE,
             StandardCopyOption.REPLACE_EXISTING,
         )
-        return admitGeneration(previous.owned)
+        return admitGeneration(previous.owned).also {
+            if (it is Refinement.Refined) reclaimRetiredGenerations(it.value)
+        }
     }
 
     private fun stageGeneration(
@@ -241,6 +227,14 @@ internal class ContainerStore(
     /** The caller holds the container's preparation lock. */
     fun captureStoppedHostSnapshot(container: AdmittedContainer) =
         captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))
+
+    /**
+     * The caller holds the container's exclusive lease and has recorded its retirement. The snapshot is optional, and
+     * the capture reports what it kept, so a caller can ignore the result.
+     */
+    @IgnorableReturnValue
+    fun captureRetiredHostSnapshot(container: AdmittedContainer) =
+        captureRetiredHostSnapshot(this, container, seedClone.scoped(WorkspaceSeedScope.INDEX))
 
     /** Never infer a retired identity from a progress file. A repeated stop retains the original generation proof. */
     fun recordRetirement(
@@ -352,6 +346,9 @@ private fun ContainerStore.parseCreation(
 }
 
 internal const val MAXIMUM_CONTAINER_ENTRIES = 1024
+
+/** The directory of a store that holds one directory for each workspace. */
+internal fun workspacesOf(storeRoot: Path): Path = storeRoot.resolve("containers")
 
 /**
  * A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection. A shared workspace may

@@ -78,6 +78,7 @@ Owns query plans, semantic execution, strict completion, and retained output und
 
 ## Navigation Hints
 
+- Read the [execution rules](../../../guidance/queries.md#execution) before you change a stage, retention or completion.
 - Trace a public `RUN` through `CanonicalQueryProtocol` into `QueryService` and its domain operations.
 - Every public run uses the complete-only policy under the `COMPILER_RESOLVED_STATIC_V1` proof model, or under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when it applies a declared effect set. Unproved completion remains a typed rejection.
 - `QueryCallbackCompletion` selects source completeness for terminal `TRACE` from source symbols with only filters or deduplication before it. Callback effects remain explicit evidence.

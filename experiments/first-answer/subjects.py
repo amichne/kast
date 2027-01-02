@@ -14,9 +14,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "host-work"))  # The strict JSON readers have one copy.
+sys.path.insert(0, str(HERE.parent / "evidence"))  # The exact statistics have one copy.
 
-from answer import Key, LibraryFunction, NoLibraryCalls, Site, Target, decode_key, library_function
-from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text
+from answer import Key, LibraryFunction, NoLibraryCalls, Site, Target, decode_key, library_function  # noqa: E402
+from decoding import ContractError, as_list, as_object, closed_object, decode, positive, text  # noqa: E402
 
 SUBJECTS = HERE / "subjects"
 SUBJECT_KIND = "kast.first-answer.subject.v1"

@@ -7,6 +7,7 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CompleteCallbackFlowGraph
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.StaticCallbackGraphFailure
 import io.github.amichne.kast.relation.contract.ValueExecutionOwner
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import org.jetbrains.kotlin.psi.KtClassOrObject
@@ -35,7 +36,8 @@ internal fun nativeValueCaptureOwner(
     val evidence =
         when (val result = projection.project(declaration)) {
             is IntellijRelationDeclarationProjection.Projected -> result.evidence
-            else -> return Refinement.Rejected(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE)
+            IntellijRelationDeclarationProjection.Unsupported ->
+                return Refinement.Rejected(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE)
         }
     val read =
         readCallbackInvocationFlow(
@@ -148,17 +150,27 @@ private fun captureGraph(
     return when (graph) {
         is Refinement.Rejected -> {
             recordFailure(io.github.amichne.kast.relation.contract.ValueCallbackInputFailure.Graph(graph.failure))
-            Refinement.Rejected(
-                when (val cause = graph.failure) {
-                    is io.github.amichne.kast.relation.contract.StaticCallbackGraphFailure.Unavailable ->
-                        cause.cause.captureCause()
-                    else -> ValueFlowUnsupportedCause.NESTED_EXECUTION
-                }
-            )
+            Refinement.Rejected(graph.failure.captureCause())
         }
         is Refinement.Refined -> Refinement.Refined(body to graph.value)
     }
 }
+
+private fun StaticCallbackGraphFailure.captureCause(): ValueFlowUnsupportedCause =
+    when (this) {
+        is StaticCallbackGraphFailure.Unavailable -> cause.captureCause()
+        is StaticCallbackGraphFailure.InvalidFlow,
+        is StaticCallbackGraphFailure.ImmutableUnresolved,
+        is StaticCallbackGraphFailure.Unresolved,
+        is StaticCallbackGraphFailure.UnprovenPolicy,
+        StaticCallbackGraphFailure.CyclicRoute,
+        StaticCallbackGraphFailure.IncompleteScan,
+        StaticCallbackGraphFailure.UnsupportedDefaultSupply,
+        StaticCallbackGraphFailure.MissingNamedOwner,
+        StaticCallbackGraphFailure.SupplierIdentityMismatch,
+        StaticCallbackGraphFailure.OutsideWorkspace,
+        StaticCallbackGraphFailure.NonCallableTarget -> ValueFlowUnsupportedCause.NESTED_EXECUTION
+    }
 
 private fun io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause.captureCause():
     ValueFlowUnsupportedCause =

@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # `ready_for_review` starts the full run, because the run of a draft selects no checks.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       rollout:
@@ -57,7 +59,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv node
 
@@ -76,6 +78,9 @@ jobs:
       - name: Reject stale generated files
         run: mise run ci:generated
 
+      - name: Reject a stale claim, a wrong link, a number without a record, and an expired spike
+        run: mise run ci:knowledge
+
       - name: Require the agent tools to stay in the host model
         run: mise run ci:host-model
 
@@ -85,9 +90,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DRAFT: ${{ github.event.pull_request.draft || 'false' }}
         run: >-
           mise run ci:scope --event "$GITHUB_EVENT_NAME" --base "$BASE_SHA"
-          --head "$CHECKOUT_SHA" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          --head "$CHECKOUT_SHA" --draft "$DRAFT" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
 
   documentation:
     needs: scope
@@ -107,7 +113,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -126,7 +132,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
 
@@ -205,7 +211,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
 
@@ -254,7 +260,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
 
@@ -312,7 +318,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
       - name: Check workspace and scratch free space
@@ -366,7 +372,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - id: select
@@ -390,7 +396,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -478,7 +484,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -562,7 +568,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -607,7 +613,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -617,9 +623,9 @@ jobs:
         run: mise run ci:required --source-proof
 
   source-feedback:
-    name: Source feedback
+    name: ${{ github.event.pull_request.draft && 'Source feedback (not run for a draft)' || 'Source feedback' }}
     needs: [scope, source, documentation, portable]
-    if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
+    if: always() && !github.event.pull_request.draft && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -628,7 +634,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -638,10 +644,13 @@ jobs:
         run: mise run ci:required --source-feedback
 
   # Pull requests give source feedback. Only landing events can qualify the product.
+  # GitHub counts a skipped check as passed. Thus a draft must not report the name that the ruleset requires,
+  # or a pull request could land between "ready for review" and the start of its full run.
+  # GitHub shows the name of a skipped job without evaluating it, so a draft lists the expression itself.
   required:
-    name: ${{ github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
+    name: ${{ github.event.pull_request.draft && 'Draft, without checks' || github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
     needs: [scope, source, documentation, portable, kotlin, complete-product]
-    if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
+    if: always() && !github.event.pull_request.draft && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -650,7 +659,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
 
@@ -696,7 +705,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: uv java
 
@@ -761,7 +770,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - name: Require every corpus result and portable checks

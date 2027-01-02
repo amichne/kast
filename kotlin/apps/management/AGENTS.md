@@ -92,8 +92,8 @@ The managed root contains one ordinary `installation` directory. Its stable `bin
 `kast upgrade` obeys the recorded update policy.
 Explicit selectors use `--channel stable|preview`, `--version`, or `--commit`. These selectors are mutually exclusive.
 Exact versions and commits create pins. An unqualified upgrade of a pin rejects with `PINNED_BUILD`.
-`BuildSelection` owns version admission. `BuildCatalog` admits the catalog and the installed build record.
-`ManagementBuilds` lists the builds that `kast versions` prints. The Go Control selects and installs a build.
+`BuildSelection.kt` owns version admission. `BuildCatalog.kt` admits the catalog and the installed build record.
+`ManagementBuilds.kt` lists the builds that `kast versions` prints. The Go Control selects and installs a build.
 
 `ManagedWorkspaceQuery` owns installed-only admission for the CLI. Semantic requests never contact release servers.
 The first explicit semantic request trusts one exact `CanonicalRoot`. Discovery and hooks do not create trust or workspace state.
@@ -111,7 +111,9 @@ Export records the SHA-256 of each Gradle home archive whose file still matches 
 Import gives a staged record the recipient's modification time only for a file with the same length and digest. It never changes Gradle home files.
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 `WorkspaceBaseline.kt` owns the manifest of a baseline and the one table that decides which components fit. It decides an index with `decideIndexImport`, as import does.
-`--internal-baseline` answers the Go Control only. Its `import` keeps an existing snapshot and stops at the size that the manifest declares.
+`--internal-baseline` answers the Go Control only. Its `import keep` keeps an existing snapshot, and its `import replace` takes the shared slot of the Gradle home that the request names. `discard` names one too, because a checkout with another Gradle home can end a change. Both stop at the size that the manifest declares.
+`BaselineVacancy.kt` decides whose processes prevent a replacement. Before a replacement, stop only an idle Host or Gradle daemon of the same checkout, and name every other one. To end an interrupted one, stop an idle Gradle daemon of each project also, because it must not hold files between two states.
+Before an import takes the shared slot, move a snapshot that a workspace of the store saved there to a slot of its own.
 Create no workspace while a restore journal exists. Compare the restore receipt again under `container.lock` when a staged workspace is published.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.
 The snapshot is the one seed store for later workspaces. A vanished shared workspace offers its settled index to the snapshot once, then is reclaimed. Only an unproven Host stop or a busy lock keeps it for a later request.
@@ -120,19 +122,21 @@ Preserve an imported project model until its own workspace imports other Gradle 
 Check Gradle cache availability when selecting a prepared project's files for a new workspace. Missing dependencies leave the portable index usable. The Host decides whether the model is current.
 Where cloning is unsupported, a recipient copies the requested storage. A local capture copies an index only within its disk budget.
 It copies into an empty or incomplete slot, or after the donor's model changes its Gradle cache JARs.
+A replacement also reclaims the workspace of its own checkout, because only a new workspace takes an index. Its receipt records the cause, so a later command can complete it.
 Vanished-root reclamation requires an absent root, the exact retired Host generation, no query lease, and settled `.kast` evidence.
+`reclaimRetiredGenerations` runs after each runtime change and keeps one index storage for each workspace. A retired generation stays only while its IDE lock or change evidence is unsettled, and without its index.
 Interrupted deletion retains its exterior `.removing-ID.json` receipt. Unknown ownership or process state blocks reclamation.
 
 Keep installed bytes, loaded Host identity, update policy, and unresolved replacement state separate in status.
-`PassiveApplicationHost` reads the existing application advertisement and admits its exact process incarnation.
+`PassiveApplicationHost.kt` reads the existing application advertisement and admits its exact process incarnation.
 It starts no Java process and sends no lifecycle request.
 A loaded Host does not establish workspace readiness or compatibility through version equality.
-`PassiveSemanticCoordinator` reads the readiness record and asks its exact generation for status. It starts no coordinator.
+`PassiveSemanticCoordinator.kt` reads the readiness record and asks its exact generation for status. It starts no coordinator.
 `COORDINATOR_NOT_RUNNING` needs an exited recorded process, or neither a record nor a socket. Report every other gap as unknown.
 `NOT_OBSERVED_BY_COORDINATOR` describes evidence that the coordinator does not collect. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
-Read the [release checklist](../../../docs/release-checklist.md) for the release gates.
+Read the [release guide](../../../guidance/release.md) for the release gates.
 
 Run focused `:distribution:cli:test` selectors first, then affected contract, architecture, JSON, and knowledge guards. Native compilation and acceptance are separate evidence boundaries.
 

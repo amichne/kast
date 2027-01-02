@@ -13,7 +13,7 @@ object ControlDistributionAdmissionMain {
         val inventory = ControlPayloadInventory.admit(root)
         check(inventory is ControlInventoryAdmission.Admitted) { "release inventory rejected: $inventory" }
         check(
-            CoordinatorInstallationState.observe(root) == Refinement.Rejected(InstallationStateFailure.EPOCH_ABSENT)
+            CoordinatorInstallationState.admitSemantic(root, CoordinatorServiceGeneration.fresh()) is Refinement.Refined
         ) {
             "release runtime identity admission rejected"
         }

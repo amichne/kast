@@ -3,16 +3,6 @@
   "allowances": [
     {
       "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorInstallationState.kt",
-        "scope": "type:CoordinatorInstallationState/fun:admit(4:Path)",
-        "kind": "JSON_BUILDER",
-        "sha256": "265328fadc65b16ad0ca48df03167b02088869457cdf865aea06551d478f78a3"
-      },
-      "count": 1,
-      "justification": "Existing construction at guard adoption; migrate fixed shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/CoordinatorSocketProbe.kt",
         "scope": "type:JdkCoordinatorSocketProbe/fun:exchangeStatus(4:Path,4:UUID1:?)/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
@@ -20,16 +10,6 @@
       },
       "count": 1,
       "justification": "Existing construction at guard adoption; migrate fixed shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/VersionedServiceLifecycleTest.kt",
-        "scope": "type:VersionedServiceLifecycleTest/fun:malformed epoch and foreign state never become fresh ownership(4:Path)",
-        "kind": "JSON_LITERAL",
-        "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
-      },
-      "count": 3,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
     },
     {
       "fingerprint": {
@@ -87,26 +67,6 @@
         "scope": "type:WriteJavaProcessOutputTaskTest/fun:java projection output is captured byte for byte()",
         "kind": "JSON_LITERAL",
         "sha256": "77a497fc82f318c4c7c7de3ef50f4706ea7aff2c778bf8a3dad5c4a0afd8f752"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "build-logic/src/test/kotlin/WriteProcessOutputTaskTest.kt",
-        "scope": "type:WriteProcessOutputTaskTest/fun:declared process output is captured byte for byte()",
-        "kind": "JSON_LITERAL",
-        "sha256": "77a497fc82f318c4c7c7de3ef50f4706ea7aff2c778bf8a3dad5c4a0afd8f752"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "build-logic/src/test/kotlin/WriteProcessOutputTaskTest.kt",
-        "scope": "type:WriteProcessOutputTaskTest/fun:declared process output is captured byte for byte()/val:task/declaration:<anonymous>",
-        "kind": "JSON_LITERAL",
-        "sha256": "84744cd013dfc25ff04eafb2e148cdcc2cbd6070f142f17452d86081dfa5cc8e"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -633,36 +593,6 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostCliTest.kt",
-        "scope": "type:HostCliTest/fun:schema admits empty index evidence and rejects wrong names roots and duplicate fields()/val:valid",
-        "kind": "JSON_LITERAL",
-        "sha256": "48cf9a80f0d0d16244f6a029dbed78cc7fe150d5acabbe237cc051b661516501"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostCliTest.kt",
-        "scope": "type:HostCliTest/fun:supertype replies correlate exact compiler identity and detached publication()/fun:declaration(6:String)",
-        "kind": "JSON_LITERAL",
-        "sha256": "a209398fead8baad2dbbadbb40fd0319491fb3ff47f558f8987eb92925d54b80"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostCliTest.kt",
-        "scope": "type:HostCliTest/fun:supertype replies correlate exact compiler identity and detached publication()/val:valid",
-        "kind": "JSON_LITERAL",
-        "sha256": "6eef554f06ae52cf531b7347c621d543210b41005e2e5c2bc4b27b882c624799"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostSemanticReadTest.kt",
         "scope": "type:HostSemanticReadTest/fun:pre-authority hosted rejection preserves its reason for all read operations()/val:operation",
         "kind": "JSON_LITERAL",
@@ -1034,46 +964,6 @@
     {
       "fingerprint": {
         "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
-        "kind": "JSON_LITERAL",
-        "sha256": "21aaad24ba81930546ad4c3875d6d8c14a9421815b402addb854a4c3606ecb26"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
-        "kind": "JSON_LITERAL",
-        "sha256": "2bc0191efceeeac92285c6c4409145a8ab0852fc1bcd0549ed8088a76f4f9111"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
-        "kind": "JSON_LITERAL",
-        "sha256": "6b5acde013a464c0f0e154858991294aa589e26780ab6494575f4db649b0f3be"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:direct supertype accepts a qualified identity and rejects mixed selectors()",
-        "kind": "JSON_LITERAL",
-        "sha256": "708fc503a659e9c69e127afc8a0d25bdff0262e5a013e7767eebfc4dd70de443"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:request evidence distinguishes completed transport from rejected frames without semantic dispatch()/declaration:<anonymous>/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -1096,27 +986,7 @@
         "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
-        "sha256": "fc2bfb23182598ac51118b55cd6dd693af9ff525dc066ea014fc53372aab1a98"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
-        "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointTest.kt",
-        "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
-        "kind": "JSON_LITERAL",
-        "sha256": "3b4f8fb79e5b6dced947d3afd321eb5dbf8cfab0f1f0ce236d087b0fdd1bf61a"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -1147,16 +1017,6 @@
         "scope": "type:HostedEndpointTest/fun:wire parser closes operation and field shapes before semantic admission()",
         "kind": "JSON_LITERAL",
         "sha256": "8feb8c6e19fb52875b9c68dda9eb930c59edf15aa162cd3eccf773e5ada91736"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/detached/DetachedModelFixtures.kt",
-        "scope": "val:EXPECTED_DETACHED_MODEL_REPORT",
-        "kind": "JSON_LITERAL",
-        "sha256": "fc04efcbe01b1c83b3356cc546a463f10b288cbcf5d3090ea7f0390bb3e6fd6b"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."

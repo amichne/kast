@@ -28,7 +28,15 @@ internal class HostedSourceFileAdmission(
     private val observation: IntellijReadObservation,
     otherLanguages: () -> List<Path>,
 ) : IntellijSemanticSourceFileAdmission {
-    private val unread = UnreadSources(sourceScope.unreadRoots, sourceScope.model.sourceRoots, otherLanguages)
+    private val unread by lazy {
+        val directories = sourceScope.unreadDirectories()
+        UnreadSources(
+            unreadRoots = directories.roots,
+            readRoots = sourceScope.model.sourceRoots,
+            absentSubmodules = directories.absentSubmodules,
+            otherLanguages = otherLanguages,
+        )
+    }
 
     override fun admits(
         path: Path,

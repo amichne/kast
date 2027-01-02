@@ -7,7 +7,6 @@ tags: [kast, agents, plugins]
 timestamp: "2026-12-14T17:40:00Z"
 source_revision: 42e24b97ec9182e4a5f78b40ea5428a2b5ae44d4
 code_sources:
-  - path: agent-tools/README.md
   - path: agent-tools/hooks.json
   - path: agent-tools/hooks/hooks.json
   - path: agent-tools/package.json
@@ -67,13 +66,18 @@ The default Codex manifest selects the canonical CLI skill and session hook.
 The generator derives the Claude Code manifest and marketplace from that manifest. Do not author a second identity.
 Claude Code finds `skills/` and `hooks/hooks.json` at their default paths.
 The generator writes one composition. It contains no MCP server registration.
+It copies this whole directory into the plugin, at most 128 paths and one MiB, so each file here ships to users.
+Codex reads every registered marketplace before it lists plugins. The generator therefore writes a second catalog for the old `compositions/mcp` path, with installation `NOT_AVAILABLE`. An empty catalog would hide `kast@kast` from `kast agent refresh`.
 Each agent owns its plugin configuration and cached resources.
 
 After a change here or in the local catalog, run `mise run ci:host-model`.
-CI fails when [xchg cannot model this tree](../.github/scripts/ci/README.md#keep-the-agent-tools-in-the-host-model), such as a skill with two invocation policies, or when it reports a new finding.
+CI fails when [xchg cannot model this tree](../.github/scripts/ci/AGENTS.md#keep-the-agent-tools-in-the-host-model), such as a skill with two invocation policies, or when it reports a new finding.
 It also fails when xchg does not read `agent-tools` as the only local plugin `kast`. After you add, move or rename a plugin, update `TREES` in `host_model.py`.
 
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording and hook command cases.
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema parity.
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
+Run `mise run suite packaging/tests/test-agent-onboarding.py` for skill wording and hook command cases.
+Run `mise run suite packaging/tests/test-public-query-generation.py` for schema parity.
+Run `mise run suite packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
+Run `mise run gradle -p build-logic :test --tests '*GenerateAgentToolsTaskTest'` for the composition.
+Run `mise run gradle :distribution:cli:test --tests '*SkillExportTest'` for skill export.
+Run `mise run gradle :cli:test --tests '*PublicSkillCommandDriftTest'` for the commands that the skill teaches.
 These tests do not prove model behavior or live host delivery.

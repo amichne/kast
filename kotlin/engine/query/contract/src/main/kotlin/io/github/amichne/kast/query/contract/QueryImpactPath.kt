@@ -2,7 +2,6 @@ package io.github.amichne.kast.query.contract
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.BoundaryArrival
-import io.github.amichne.kast.relation.contract.BoundaryModel
 import io.github.amichne.kast.relation.contract.ConsumerRepresentationEvidence
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.RepresentationEvidence
@@ -76,12 +75,6 @@ private constructor(
     val cause: QueryImpactExclusionCause,
 ) {
     companion object {
-        fun admit(
-            site: ValueSite,
-            domain: SymbolSearchScope.ExactFile,
-        ): Refinement<QueryImpactScopeExclusion, QueryImpactPathFailure> =
-            admit(site, RelationSearchBoundary.Explicit(domain))
-
         fun admit(
             site: ValueSite,
             domain: RelationSearchBoundary.Explicit,

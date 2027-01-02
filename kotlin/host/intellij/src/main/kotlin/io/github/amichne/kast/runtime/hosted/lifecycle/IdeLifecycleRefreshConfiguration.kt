@@ -24,6 +24,8 @@ internal fun configureLifecycleRefresh(
     ) {
         is WorkspaceRefreshResult.Configured -> IdeLifecycleResult.Configured(target, configured.rule)
         is WorkspaceRefreshResult.Rejected -> IdeLifecycleResult.Blocked(configured.reason.lifecycleFailure())
-        else -> IdeLifecycleResult.Blocked(IdeLifecycleFailure.INVALID_REQUEST)
+        is WorkspaceRefreshResult.Complete,
+        is WorkspaceRefreshResult.Failed,
+        is WorkspaceRefreshResult.Pending -> IdeLifecycleResult.Blocked(IdeLifecycleFailure.INVALID_REQUEST)
     }
 }

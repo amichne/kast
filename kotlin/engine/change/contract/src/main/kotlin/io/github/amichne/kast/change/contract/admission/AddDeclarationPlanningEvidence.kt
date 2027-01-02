@@ -67,8 +67,6 @@ private constructor(
     }
 }
 
-typealias CompleteAddDeclarationPlanningEvidence = CompleteChangePlanningEvidence
-
 /**
  * Canonical, restart-safe projection of every proof admitted by AddDeclaration planning.
  *

@@ -27,7 +27,14 @@ internal data class IndexStorage(
  * Index storage records absolute paths. Besides the workspace itself, the store root holds the shared JDKs and the
  * Gradle home holds the dependency libraries, so reuse needs both at the same paths.
  */
-internal data class IndexTarget(val storage: IndexStorage, val storeRoot: Path, val gradleHome: Path)
+internal data class IndexTarget(val storage: IndexStorage, val storeRoot: Path, val gradleHome: Path) {
+    /**
+     * A private Gradle home is in the directory of its workspace. A restore there would prevent the creation of the
+     * workspace, and a replacement would remove the Gradle files with the workspace.
+     */
+    val gradleHomeIsPrivate: Boolean
+        get() = gradleHome.startsWith(workspacesOf(storeRoot))
+}
 
 /** A fact that differs between an artifact and this machine. Each keeps both values. */
 @Serializable

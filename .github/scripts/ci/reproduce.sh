@@ -16,6 +16,4 @@ parent="$(mktemp -d "${TMPDIR:-/tmp}/kast-ci-reproduce.XXXXXX")"
 checkout="$parent/checkout"
 git -C "$root" worktree add --detach "$checkout" "$sha"
 printf 'CI checkout and evidence retained at %s\n' "$checkout"
-# Pin the IDEA distribution from the repository, as on hosted CI.
-unset KAST_ACCEPTANCE_IDEA_HOME
 bash "$checkout/.github/scripts/ci/verify.sh" --version "$version" 2>&1 | tee "$parent/ci.log"

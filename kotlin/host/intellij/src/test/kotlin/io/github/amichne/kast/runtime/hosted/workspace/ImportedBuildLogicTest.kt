@@ -201,6 +201,7 @@ class ImportedBuildLogicTest {
         val OTHER_FILES =
             listOf(
                 "gradle/__pycache__/versions.cpython-312.pyc",
+                "tools/.venv/lib/python3.12/site-packages/package/build.gradle.kts",
                 "README.md",
                 "logic/README.md",
                 "logic/conventions/src/test/kotlin/LibraryTest.kt",

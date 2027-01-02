@@ -52,7 +52,6 @@
     <ID>LongParameterList:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$private fun &lt;Value> confirm: Boolean</ID>
     <ID>LongParameterList:IntellijRetainedRelationRead.kt:internal fun readRelationInventory: ProviderTermination</ID>
     <ID>LongParameterList:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$private fun selected: SelectedSuppliedValues</ID>
-    <ID>LongParameterList:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture$fun capture: SemanticDependencyCapture</ID>
     <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$@Suppress("TooGenericExceptionCaught") internal suspend fun &lt;Result> nativeBoundary: Result</ID>
     <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$suspend fun resolve: ValueSiteResolution</ID>
     <ID>LongParameterList:IntellijValueFlowNative.kt:IntellijValueFlowNative</ID>
@@ -336,13 +335,7 @@
     <ID>UnnecessaryFilter:NativeStringConversion.kt:filter { it.valueParameters.isEmpty() &amp;&amp; it.receiverParameter == null }</ID>
     <ID>UnnecessarySafeCall:IntellijFactoryBodyCalls.kt:IntellijFactoryBodyCalls$function.containingFile?.virtualFile</ID>
     <ID>UnnecessarySafeCall:NativeReviewedScopeArgument.kt:resolved?.valueArgumentMapping</ID>
-    <ID>UnusedPrivateProperty:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$private val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation</ID>
-    <ID>UnusedPrivateProperty:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$private val resolution: NativeFactoryResolution</ID>
     <ID>UnusedPrivateProperty:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$private val request: RelationRequest</ID>
-    <ID>UnusedPrivateProperty:IntellijFactoryCaptureValues.kt:IntellijFactoryCaptureValues$private val scope: NativeFactoryValueContext</ID>
-    <ID>UnusedPrivateProperty:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$private val admitWork: () -> CallbackWorkAdmission</ID>
-    <ID>UnusedPrivateProperty:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$private val expiry: () -> CallbackExpiryAdmission</ID>
-    <ID>UnusedPrivateProperty:SemanticNativeModuleInputs.kt:SemanticNativeModuleInputs$private val memo: SemanticNativeFileMemo</ID>
     <ID>UnusedVariable:IntellijNamedRelationReadmission.kt:fact</ID>
     <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$arguments.pluginClasspaths.orEmpty()</ID>
     <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$arguments.pluginConfigurations.isNullOrEmpty()</ID>

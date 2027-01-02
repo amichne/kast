@@ -20,7 +20,6 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 private data class WorkspaceConfigReport(
@@ -70,7 +69,9 @@ internal fun publishWorkspaceConfig(
                     editWorkspaceOverlay(installation, workspace, action, environment)
                     workspaceConfigReport(installation, workspace, action, environment)
                 }
-            else -> workspaceConfigReport(selectedInstallation(root).version.path, workspace, action, environment)
+            is WorkspaceConfigAction.Explain,
+            WorkspaceConfigAction.Show ->
+                workspaceConfigReport(selectedInstallation(root).version.path, workspace, action, environment)
         }
     if (command.json) println(managementJson.encodeToString(report)) else report.describe().forEach(::println)
 }

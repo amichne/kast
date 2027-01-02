@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
 
 /** Tests record the schema 3 receipt the product installer writes; production Kast never writes it. */
 internal fun writeTestManagementReceipt(root: Path, executable: Path, product: InstalledProductReference) {

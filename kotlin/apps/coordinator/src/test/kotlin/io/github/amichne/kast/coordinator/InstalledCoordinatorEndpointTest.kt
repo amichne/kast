@@ -32,7 +32,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -281,27 +280,6 @@ class InstalledCoordinatorEndpointTest {
                 }
             }
         }
-
-    private fun managedOptions(
-        kast: Path,
-        root: Path,
-        sink: CoordinatorStartupActivitySink,
-    ): InstalledCoordinatorOptions {
-        val readiness = CoordinatorInstallationLayout.from(kast).coordinator.resolve("service-readiness.json")
-        val environment =
-            mapOf(
-                "PATH" to "/usr/bin:/bin",
-                "BROKER_SERVICE_IDENTITY" to "sha256:${"b".repeat(64)}",
-                "BROKER_READINESS_FILE" to readiness.toString(),
-            )
-        return (InstalledCoordinatorConfiguration.admit(
-                kast = kast,
-                user = root,
-                environment = environment,
-                activitySink = sink,
-            ) as Refinement.Refined)
-            .value
-    }
 
     private fun privateOptions(kast: Path, root: Path): InstalledCoordinatorOptions =
         (InstalledCoordinatorConfiguration.admit(kast, root, emptyMap()) as Refinement.Refined).value

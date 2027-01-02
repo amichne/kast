@@ -1,0 +1,43 @@
+{
+  "complete-lists-are-exact": {
+    "statement": "No list that Kast called complete was wrong.",
+    "supports": {
+      "uses-accuracy.wrong": "NO_UNIT",
+      "uses-accuracy.wrong-module": "NO_UNIT",
+      "lists-accuracy.wrong": "NO_UNIT"
+    }
+  },
+  "keys-agree": {
+    "statement": "A second key, read from the class files, agreed with the compiler on each function.",
+    "supports": {
+      "uses-accuracy.second-key": "NO_UNIT"
+    }
+  },
+  "agents-give-more-trusted-answers": {
+    "statement": "With Kast, the agent gave more answers that you can act on without a check.",
+    "supports": {
+      "agent-answers.trusted": "PLANNED_GAIN"
+    }
+  },
+  "no-cost-saving-shown": {
+    "statement": "The study does not show that Kast saves money.",
+    "supports": {
+      "agent-answers.cost": "RATIO_NOT_SETTLED"
+    }
+  },
+  "no-time-saving-shown": {
+    "statement": "The study does not show that Kast saves time.",
+    "supports": {
+      "agent-answers.time": "RATIO_NOT_SETTLED"
+    }
+  },
+  "restored-start-is-faster": {
+    "statement": "On Linux, a machine that restored a baseline gave its first complete answer sooner.",
+    "supports": {
+      "first-answer.kast": "PLANNED_FASTER",
+      "first-answer.kast-installed": "PLANNED_FASTER",
+      "first-answer.kotlinpoet": "PLANNED_FASTER",
+      "first-answer.kotlinpoet-installed": "PLANNED_FASTER"
+    }
+  }
+}

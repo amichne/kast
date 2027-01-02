@@ -1,19 +1,19 @@
 name: First answer
 
 # Measures the time from a fresh checkout to the first correct, complete Kast answer, on Kast and on KotlinPoet,
-# on Linux and on a Mac (experiments/first-answer/README.md). Each trial has its own runner. A trial counts only when
+# on Linux and on a Mac (experiments/first-answer/AGENTS.md). Each trial has its own runner. A trial counts only when
 # its answer equals a key that the Kotlin compiler made. A pull request that changes the harness runs one trial of each
 # row on Linux. A branch that only takes in main starts nothing. A request runs the number of trials in design.json.
 # The result depends on published builds and the network, so no branch requires it.
 # The tasks are in config/ci/tasks/first-answer.toml.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/first-answer.yml
       - config/ci/tasks/first-answer.toml
       - experiments/first-answer/**
-      - '!experiments/first-answer/README.md'
-      - '!experiments/first-answer/records/**'
+      - '!experiments/first-answer/AGENTS.md'
   workflow_dispatch:
     inputs:
       build:
@@ -56,7 +56,7 @@ concurrency:
 jobs:
   plan:
     name: Select the build and list the trials
-    if: github.repository == 'amichne/kast'
+    if: github.repository == 'amichne/kast' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -70,7 +70,7 @@ jobs:
         with:
           python-version-file: .python-version
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - id: plan
@@ -104,7 +104,7 @@ jobs:
           python-version-file: .python-version
       # A Kast checkout needs these programs before Gradle can read its build. KotlinPoet uses the JDK of the image.
       - name: Install the task runner and the programs that the subject requires
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: ${{ matrix.trial.subject == 'kast' }}
           install_args: java uv
@@ -152,7 +152,7 @@ jobs:
         with:
           python-version-file: .python-version
       - name: Install the task runner and the programs of the Kast build
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install_args: java uv
       - name: Compile again and compare the key
@@ -177,7 +177,7 @@ jobs:
         with:
           python-version-file: .python-version
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

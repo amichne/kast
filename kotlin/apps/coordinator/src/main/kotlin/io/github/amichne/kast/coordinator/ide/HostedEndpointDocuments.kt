@@ -12,7 +12,6 @@ private constructor(
     val owner: HostedEndpointOwnerPid,
     private val raw: ByteArray,
 ) {
-    fun endpoint(): Refinement<DeclaredHostedEndpoint, HostFailure> = HostDocuments.declaredEndpoint(raw)
 
     /** The lifecycle socket's live inspection binds the private advertisement to one Host incarnation. */
     fun lifecycleApplication(

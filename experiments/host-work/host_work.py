@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Measure the work that a Kast Host does for a fixed command, and compare it with the kept records.
+"""Measure the work that a Kast Host does for a fixed command, and compare it with the kept record.
 
     host_work.py rulers                      list the rulers
     host_work.py measure [RULER]             measure the Host of this checkout, or of the installed Kast with --installed
     host_work.py compare BEFORE AFTER        compare two record files
-    host_work.py history [RULER]             print the kept records of a ruler, oldest first
-    host_work.py keep RECORD                 keep a record of committed code in records/
+    host_work.py keep RECORD                 keep a record of committed code in place of the ruler's previous record
 
-README.md gives the procedure and the meaning of a reference step.
+records/ holds one record for each ruler, the newest. AGENTS.md gives the procedure and the meaning of a reference step.
 """
 
 from __future__ import annotations
@@ -138,7 +137,7 @@ def command_measure(scale: Scale, ruler: Ruler, checkout: Path, installed: bool,
     host.tool("kast")
     installation = host.read_installation()
     origin = host.run(["git", "remote", "get-url", "origin"], REPOSITORY, "MISSING_ORIGIN").strip()
-    kept = load_records(RECORDS / ruler.id)
+    kept = load_records(kept_path(ruler.id))
     with host.measurement_workspace(ruler, origin) as workspace, tempfile.TemporaryDirectory() as scratch:
         source = (
             host.installed_source(installation, workspace, origin) if installed else host.checkout_source(checkout, installation)
@@ -169,20 +168,8 @@ def command_measure(scale: Scale, ruler: Ruler, checkout: Path, installed: bool,
     return print_comparison(scale, kept[-1], record)
 
 
-def command_history(scale: Scale, ruler: Ruler) -> int:
-    kept = load_records(RECORDS / ruler.id)
-    if not kept:
-        print(f"{ruler.id} has no kept record")
-        return 0
-    print(f"{ruler.id}, reference steps of scale {scale.version}")
-    print(f"{'measured':<22}{'code':<42}{'first run':>25}{'repeated run':>25}  machine")
-    for record in kept:
-        runs = "".join(
-            f"{read_work(scale, record.run_of(phase).work, record.vocabulary).steps:>14,}{seconds(record.run_of(phase).wall_millis):>11}"
-            for phase in Phase
-        )
-        print(f"{record.measured_at:<22}{describe(record):<42}{runs}  {record.machine.processor}")
-    return 0
+def kept_path(ruler: str) -> Path:
+    return RECORDS / f"{ruler}.json"
 
 
 def command_keep(path: Path, rulers: dict[str, Ruler]) -> int:
@@ -191,7 +178,10 @@ def command_keep(path: Path, rulers: dict[str, Ruler]) -> int:
         raise MeasurementError("UNCOMMITTED_SOURCE: no commit has the measured code; commit it and measure again")
     if record.ruler not in rulers or rulers[record.ruler].digest != record.ruler_digest:
         raise MeasurementError(f"UNKNOWN_RULER: rulers.json has no ruler {record.ruler} with this content")
-    print(f"kept {shown(write(RECORDS / record.ruler, record))}")
+    path = kept_path(record.ruler)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(encode_record(record))
+    print(f"kept {shown(path)}")
     return 0
 
 
@@ -205,8 +195,6 @@ def parser(rulers: Sequence[str]) -> argparse.ArgumentParser:
     build.add_argument("--checkout", type=Path, default=REPOSITORY, help="build and measure the Host of this checkout")
     build.add_argument("--installed", action="store_true", help="measure the Host of the installed Kast")
     measure.add_argument("--again", action="store_true", help="measure code that already has a kept record")
-    history = commands.add_parser("history")
-    history.add_argument("ruler", nargs="?", choices=rulers, default=DEFAULT_RULER)
     pair = commands.add_parser("compare")
     pair.add_argument("before", type=Path)
     pair.add_argument("after", type=Path)
@@ -228,8 +216,6 @@ def main(arguments: Sequence[str]) -> int:
             return command_measure(
                 scale, rulers[options.ruler], options.checkout.resolve(), options.installed, options.again
             )
-        case "history":
-            return command_history(scale, rulers[options.ruler])
         case "compare":
             before, after = (decode_record(path.read_text(), path.name) for path in (options.before, options.after))
             return print_comparison(scale, before, after)

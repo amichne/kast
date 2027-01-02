@@ -3,9 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>AbstractClassCanBeConcreteClass:RetiredProfileLockFixture.kt:RetiredProfileLockFixture$RetiredProfileLockFixture</ID>
-    <ID>ImplicitDefaultLocale:ForceInstallationResetTest.kt:ForceInstallationResetTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:PassiveApplicationHostTest.kt:PassiveApplicationHostTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:PassiveRuntimeSocketTest.kt:PassiveRuntimeSocketTest$"%02x".format(it)</ID>
     <ID>LongParameterList:ContainerRuntimeFixture.kt:internal fun containerRuntimeFixture: AdmittedContainerRuntime</ID>
     <ID>LongParameterList:WorkspaceSeedModelTest.kt:WorkspaceSeedModelTest$private fun sibling: AdmittedContainer</ID>
     <ID>MultilineLambdaItParameter:ContainerGenerationTest.kt:ContainerGenerationTest${ Files.delete(HostExitRecord.path(it.state)) recordExit(it, HostExitIndexState.DUMB) }</ID>
@@ -55,7 +52,6 @@
     <ID>NamedArguments:ContainerRecordAdmissionTest.kt:ContainerRecordAdmissionTest$RetiredContainerRecord( container.id.text, "retired", workspace.toString(), container.runtime.key, container.gradleHome.toString(), )</ID>
     <ID>NamedArguments:ContainerRuntimeFixture.kt:File(path, bytes.size.toLong(), digest(bytes), path.endsWith("/idea"))</ID>
     <ID>NamedArguments:ContainerRuntimeFixture.kt:RuntimeArchiveManifest( "1.2.3", platform, "263.8311.190", "a".repeat(64), digest("bootstrap".toByteArray()), files, )</ID>
-    <ID>NamedArguments:ContainerRuntimeFixture.kt:importContainerRuntime(zip, sha256(zip), store.runtimes, version, platform)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerPreparationTest$Create("backend", null, null, false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerPublicationTest$Create("one", null, null, false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$Create("../../outside", null, null, false)</ID>
@@ -68,7 +64,6 @@
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File( bootstrap, 9, containerRuntimeManifestFixture(platform, emptyList()).bootstrapSha256, false, )</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("../escape", 1, "a".repeat(64), false)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$File("components/plugins/kast-ide-hosted/lib/host.jar", 1, "b".repeat(64), false)</ID>
-    <ID>NamedArguments:ContainerStoreTest.kt:ContainerStoreTest$importContainerRuntime(archive, "0".repeat(64), runtimes, "1.2.3", platform)</ID>
     <ID>NamedArguments:ContainerStoreTest.kt:Create(name, null, null, false)</ID>
     <ID>NamedArguments:ControlEntryLifecycleTest.kt:ControlEntryLifecycleTest$LifecycleProcessSnapshot( 41, 1_000, "/runtimes/abc/host/jbr/bin/java", listOf("-Duser.home=/home/caller", "-cp", classPath, "io.github.amichne.kast.cli.KastControlMain") + entry, )</ID>
     <ID>NamedArguments:DependencyCacheStagingTest.kt:DependencyCacheStagingTest$Create("first", null, null, false)</ID>
@@ -122,7 +117,6 @@
     <ID>NamedArguments:PublicQueryDispatchTest.kt:PublicQueryOwnerFixture$runOwnedPublicQueryChild( javaCommand(PublicQueryProbe::class.java.name) + arguments, Path.of("").toAbsolutePath(), System.getenv(), if (System.getenv("KAST_PUBLIC_OUTPUT_CAPTURE_FIXTURE") == "1") OwnedChildOutput.Capture() else OwnedChildOutput.Inherited, )</ID>
     <ID>NamedArguments:ReleaseDocumentSourceTest.kt:ReleaseDocumentSourceTest$DocumentConnection(final, 200, "", "record bytes\n")</ID>
     <ID>NamedArguments:ResetJournalRecoveryTest.kt:ResetJournalRecoveryTest$LifecycleProcessSnapshot( 91, 200, retained.resolve("payload/installation/share/kast/libexec/kast-daemon").toString(), emptyList(), )</ID>
-    <ID>NamedArguments:ResetJournalRecoveryTest.kt:ResetJournalRecoveryTest$forceResetInstallation( root, home(), ForceResetOperation.UNINSTALL, ForceResetExecution(runtime, {}), )</ID>
     <ID>NamedArguments:ResetLaunchRejectionTest.kt:ResetLaunchRejectionTest$forceResetInstallation( root, home, ForceResetOperation.UNINSTALL, ForceResetExecution(runtime, observations::add), )</ID>
     <ID>NamedArguments:ResetProcessRetirementTest.kt:ResetProcessRetirementTest$LifecycleProcessSnapshot( 91, 200, "/fixture/java", listOf("-cp", root.resolve("installation/lib/kast.jar").toString(), DAEMON_MAIN), )</ID>
     <ID>NamedArguments:ResetSocketPeerRejectionTest.kt:ResetSocketPeerRejectionTest$prove( socket, pid, "/usr/sbin/lsof", effects = ResetPeerEffects( unchanged = { Files.readAttributes(socket, java.nio.file.attribute.BasicFileAttributes::class.java) .fileKey() == key }, observe = observations::add, ), ) { assertTrue(documents.isNotEmpty(), "unexpected descriptor inspection") val document = documents.removeFirst() if (documents.isEmpty()) { Files.delete(socket) Files.writeString(socket, "foreign replacement") } ProcessObservation.Exited(0, document) }</ID>
@@ -268,8 +262,5 @@
     <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$creation(store, temporary, name, gradle, WorkspaceDependencySharing.SHARED)</ID>
     <ID>NamedArguments:WorkspaceSeedingTest.kt:WorkspaceSeedingTest$prepareSharedDependencyCache(home, staging, donor, progress::add)</ID>
     <ID>UnsafeCallOnNullableType:WorkspaceSeedSnapshotSlotsTest.kt:WorkspaceSeedSnapshotSlotsTest$gitCommonDirectory(donors[0].workspace)!!</ID>
-    <ID>UnusedPrivateFunction:NativeLifecycleProcessesTest.kt:NativeLifecycleProcessesTest$private fun qualifyChildJar</ID>
-    <ID>UnusedPrivateProperty:ForceDaemonLifecycleTest.kt:ForceDaemonLifecycleTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>
-    <ID>UnusedPrivateProperty:ResetProcessRetirementTest.kt:ResetProcessRetirementTest.Companion$private const val GENERATION = "12345678-1234-1234-1234-123456789abc"</ID>
   </CurrentIssues>
 </SmellBaseline>

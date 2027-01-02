@@ -14,7 +14,6 @@ import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResponse
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshResult
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshRule
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshStage
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import org.junit.jupiter.api.Assertions.assertTrue

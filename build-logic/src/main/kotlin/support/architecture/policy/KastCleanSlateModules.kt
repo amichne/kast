@@ -35,9 +35,6 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/platform/sockets/OwnedUnixSocket"),
                     JvmClassName("io/github/amichne/kast/platform/sockets/UnixSocketProbe"),
                 ),
-                ForbiddenEffect.PROCESS_CONTROL to setOf(
-                    JvmClassName("io/github/amichne/kast/platform/sockets/ProcessUnixSocketOwnership"),
-                ),
             ),
         ),
         target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
@@ -100,6 +97,8 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/SharedJdkStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),
+                // A runtime change deletes the settled storage of earlier generations of the same workspace.
+                JvmClassName("io/github/amichne/kast/distribution/cli/RetiredGenerationReclamationKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceOverlayFile"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerRuntimeKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerManagementKt"),
@@ -373,10 +372,8 @@ internal object KastCleanSlateModules {
             effects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             scopedEffects = mapOf(ForbiddenEffect.FILESYSTEM_WRITE to setOf(
                     JvmClassName("io/github/amichne/kast/coordinator/CoordinatorServiceStartLock"),
-                    JvmClassName("io/github/amichne/kast/coordinator/CoordinatorInstallationState"),
                     JvmClassName("io/github/amichne/kast/coordinator/InstalledCoordinatorConfiguration"),
                     JvmClassName("io/github/amichne/kast/coordinator/WorkspaceEnrollmentStore"),
-                    JvmClassName("io/github/amichne/kast/coordinator/storage/PrivateRecordFiles"),
                     JvmClassName(
                         "io/github/amichne/kast/coordinator/MacOsPersistentCoordinatorServiceHost",
                     ),
@@ -523,6 +520,7 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
                     HostedWorkspaceRefreshAuthority.childrenOwner,
                     HostedWorkspaceRefreshAuthority.libraryOwner,
+                    HostedWorkspaceRefreshAuthority.libraryNamesOwner,
                     HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                     HostedWorkspaceRefreshAuthority.buildLogicOwner,
                     HostedWorkspaceRefreshAuthority.checkoutOwner,
@@ -535,7 +533,13 @@ internal object KastCleanSlateModules {
                 ),
             ),
         ),
-        ModulePolicy(ModuleId.INDEXER, ModuleLifecycle.RETIRED, ModuleRole.INDEXER_HOST, emptySet(), emptySet()),
+        ModulePolicy(
+            id = ModuleId.INDEXER,
+            lifecycle = ModuleLifecycle.RETIRED,
+            role = ModuleRole.COMPOSITION,
+            allowedProjectDependencies = emptySet(),
+            allowedEffects = emptySet(),
+        ),
     )
 
     private fun target(

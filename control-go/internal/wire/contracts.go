@@ -245,13 +245,14 @@ type BaselineWorkspace struct {
 }
 
 type BaselineSettings struct {
-	Baseline    string            `json:"baseline"`
-	Trust       BaselineTrust     `json:"trust"`
-	Prepare     []string          `json:"prepare"`
-	Generate    []string          `json:"generate"`
-	Readiness   BaselineReadiness `json:"readiness"`
-	HostHeapMib int               `json:"hostHeapMib"`
-	GradleModel bool              `json:"gradleModel"`
+	Baseline         string            `json:"baseline"`
+	Trust            BaselineTrust     `json:"trust"`
+	Prepare          []string          `json:"prepare"`
+	Generate         []string          `json:"generate"`
+	Readiness        BaselineReadiness `json:"readiness"`
+	HostHeapMib      int               `json:"hostHeapMib"`
+	GradleModel      bool              `json:"gradleModel"`
+	GradleBuildCache bool              `json:"gradleBuildCache"`
 }
 
 type BaselineTrust string
@@ -320,6 +321,7 @@ const (
 	BaselineComponentKindGradleGeneratedJars BaselineComponentKind = "GRADLE_GENERATED_JARS"
 	BaselineComponentKindGradleJdks          BaselineComponentKind = "GRADLE_JDKS"
 	BaselineComponentKindGradleTransforms    BaselineComponentKind = "GRADLE_TRANSFORMS"
+	BaselineComponentKindGradleBuildCache    BaselineComponentKind = "GRADLE_BUILD_CACHE"
 	BaselineComponentKindWorkspaceIndex      BaselineComponentKind = "WORKSPACE_INDEX"
 )
 
@@ -402,6 +404,37 @@ const (
 	ManagedImportReuseModuleJdkUnresolved       ManagedImportReuse = "MODULE_JDK_UNRESOLVED"
 	ManagedImportReuseSourceRootUnimported      ManagedImportReuse = "SOURCE_ROOT_UNIMPORTED"
 	ManagedImportReuseSourceRootsUnobserved     ManagedImportReuse = "SOURCE_ROOTS_UNOBSERVED"
+)
+
+type BaselineVacancy struct {
+	SchemaVersion int            `json:"schemaVersion"`
+	Users         []BaselineUser `json:"users"`
+}
+
+type BaselineUser struct {
+	Kind    BaselineUserKind `json:"kind"`
+	Project string           `json:"project"`
+	Detail  string           `json:"detail"`
+}
+
+type BaselineUserKind string
+
+const (
+	BaselineUserKindHost         BaselineUserKind = "HOST"
+	BaselineUserKindGradleDaemon BaselineUserKind = "GRADLE_DAEMON"
+)
+
+type BaselineRetirement struct {
+	SchemaVersion int                       `json:"schemaVersion"`
+	Outcome       BaselineRetirementOutcome `json:"outcome"`
+	Detail        string                    `json:"detail"`
+}
+
+type BaselineRetirementOutcome string
+
+const (
+	BaselineRetirementOutcomeRetired BaselineRetirementOutcome = "RETIRED"
+	BaselineRetirementOutcomeBusy    BaselineRetirementOutcome = "BUSY"
 )
 
 type BaselineProduction struct {
@@ -500,9 +533,12 @@ type BaselinePreparation struct {
 	Plan          BaselinePlan     `json:"plan"`
 	Index         BaselineIndexUse `json:"index"`
 	GradleHome    string           `json:"gradleHome"`
+	JavaHome      string           `json:"javaHome"`
 }
 
 type BaselinePreparationGradleHome string
+
+type BaselinePreparationJavaHome string
 
 // NewBaselinePreparation takes each field that a reader requires.
 func NewBaselinePreparation(
@@ -510,12 +546,14 @@ func NewBaselinePreparation(
 	plan BaselinePlan,
 	index BaselineIndexUse,
 	gradleHome BaselinePreparationGradleHome,
+	javaHome BaselinePreparationJavaHome,
 ) BaselinePreparation {
 	return BaselinePreparation{
 		SchemaVersion: schemaVersion,
 		Plan:          plan,
 		Index:         index,
 		GradleHome:    string(gradleHome),
+		JavaHome:      string(javaHome),
 	}
 }
 
@@ -531,6 +569,7 @@ type BaselinePlan struct {
 	Source        *BaselineSource      `json:"source,omitempty"`
 	BuildInputs   *BaselineBuildInputs `json:"buildInputs,omitempty"`
 	GradleModel   *bool                `json:"gradleModel,omitempty"`
+	Change        *BaselineChange      `json:"change,omitempty"`
 	Candidates    []BaselineCandidate  `json:"candidates"`
 }
 
@@ -573,7 +612,9 @@ type BaselineDecision string
 
 const (
 	BaselineDecisionRestore BaselineDecision = "RESTORE"
+	BaselineDecisionReplace BaselineDecision = "REPLACE"
 	BaselineDecisionReuse   BaselineDecision = "REUSE"
+	BaselineDecisionKeep    BaselineDecision = "KEEP"
 	BaselineDecisionCold    BaselineDecision = "COLD"
 	BaselineDecisionRefuse  BaselineDecision = "REFUSE"
 )
@@ -597,7 +638,109 @@ const (
 	BaselineObservationManifestInvalid    BaselineObservation = "MANIFEST_INVALID"
 	BaselineObservationIndexRejected      BaselineObservation = "INDEX_REJECTED"
 	BaselineObservationStorageUnavailable BaselineObservation = "STORAGE_UNAVAILABLE"
+	BaselineObservationAnotherRestored    BaselineObservation = "ANOTHER_RESTORED"
+	BaselineObservationUnknownFiles       BaselineObservation = "UNKNOWN_FILES"
+	BaselineObservationInUse              BaselineObservation = "IN_USE"
 )
+
+type BaselineChange struct {
+	Held      string                  `json:"held"`
+	Stays     []BaselineComponentKind `json:"stays"`
+	Kept      BaselineTally           `json:"kept"`
+	Discarded BaselineTally           `json:"discarded"`
+	Unknown   BaselineUnknownFiles    `json:"unknown"`
+	Users     []BaselineUser          `json:"users"`
+}
+
+type BaselineChangeHeld string
+
+// NewBaselineChange takes each field that a reader requires.
+func NewBaselineChange(
+	held BaselineChangeHeld,
+	stays []BaselineComponentKind,
+	kept BaselineTally,
+	discarded BaselineTally,
+	unknown BaselineUnknownFiles,
+	users []BaselineUser,
+) BaselineChange {
+	return BaselineChange{
+		Held:      string(held),
+		Stays:     stays,
+		Kept:      kept,
+		Discarded: discarded,
+		Unknown:   unknown,
+		Users:     users,
+	}
+}
+
+type BaselineTally struct {
+	Entries int64 `json:"entries"`
+	Bytes   int64 `json:"bytes"`
+}
+
+// NewBaselineTally takes each field that a reader requires.
+func NewBaselineTally(
+	entries int64,
+	bytes int64,
+) BaselineTally {
+	return BaselineTally{
+		Entries: entries,
+		Bytes:   bytes,
+	}
+}
+
+type BaselineUnknownFiles struct {
+	Total int64                 `json:"total"`
+	Paths []BaselineUnknownPath `json:"paths"`
+}
+
+// NewBaselineUnknownFiles takes each field that a reader requires.
+func NewBaselineUnknownFiles(
+	total int64,
+	paths []BaselineUnknownPath,
+) BaselineUnknownFiles {
+	return BaselineUnknownFiles{
+		Total: total,
+		Paths: paths,
+	}
+}
+
+type BaselineUnknownPath struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+
+type BaselineUnknownPathPath string
+
+type BaselineUnknownPathReason string
+
+// NewBaselineUnknownPath takes each field that a reader requires.
+func NewBaselineUnknownPath(
+	path BaselineUnknownPathPath,
+	reason BaselineUnknownPathReason,
+) BaselineUnknownPath {
+	return BaselineUnknownPath{
+		Path:   string(path),
+		Reason: string(reason),
+	}
+}
+
+type BaselineUserProject string
+
+type BaselineUserDetail string
+
+// NewBaselineUser takes each field that a reader requires.
+func NewBaselineUser(
+	kind BaselineUserKind,
+	project BaselineUserProject,
+	detail BaselineUserDetail,
+) BaselineUser {
+	return BaselineUser{
+		Kind:    kind,
+		Project: string(project),
+		Detail:  string(detail),
+	}
+}
 
 // NewBaselineCandidate takes each field that a reader requires.
 func NewBaselineCandidate(
@@ -638,12 +781,16 @@ const (
 )
 
 type BaselineJournal struct {
-	SchemaVersion int             `json:"schemaVersion"`
-	Workspace     string          `json:"workspace"`
-	Staging       string          `json:"staging"`
-	Index         []BaselineMove  `json:"index"`
-	Moves         []BaselineMove  `json:"moves"`
-	Receipt       BaselineReceipt `json:"receipt"`
+	SchemaVersion int                    `json:"schemaVersion"`
+	Workspace     string                 `json:"workspace"`
+	Staging       string                 `json:"staging"`
+	Index         []BaselineMove         `json:"index"`
+	Moves         []BaselineMove         `json:"moves"`
+	Receipt       BaselineReceipt        `json:"receipt"`
+	Action        *BaselineJournalAction `json:"action,omitempty"`
+	Retired       *string                `json:"retired,omitempty"`
+	GradleVersion *string                `json:"gradleVersion,omitempty"`
+	GradleHome    *string                `json:"gradleHome,omitempty"`
 }
 
 type BaselineJournalWorkspace string
@@ -702,6 +849,7 @@ type BaselineReceipt struct {
 	Donor         string              `json:"donor"`
 	Restored      []BaselineRestored  `json:"restored"`
 	Rejected      []BaselineCandidate `json:"rejected"`
+	Earlier       *[]BaselineRestored `json:"earlier,omitempty"`
 }
 
 type BaselineReceiptId string
@@ -757,16 +905,25 @@ func NewBaselineRestored(
 	}
 }
 
+type BaselineJournalAction string
+
+const (
+	BaselineJournalActionRestore BaselineJournalAction = "RESTORE"
+	BaselineJournalActionReplace BaselineJournalAction = "REPLACE"
+	BaselineJournalActionUndo    BaselineJournalAction = "UNDO"
+)
+
 type BaselinePolicy struct {
-	SchemaVersion int                `json:"schemaVersion"`
-	Baseline      *string            `json:"baseline,omitempty"`
-	Trust         *BaselineTrust     `json:"trust,omitempty"`
-	Prepare       *[]string          `json:"prepare,omitempty"`
-	Generate      *[]string          `json:"generate,omitempty"`
-	Readiness     *BaselineReadiness `json:"readiness,omitempty"`
-	HostHeapMib   *int               `json:"hostHeapMib,omitempty"`
-	GradleModel   *bool              `json:"gradleModel,omitempty"`
-	Retain        *int               `json:"retain,omitempty"`
+	SchemaVersion    int                `json:"schemaVersion"`
+	Baseline         *string            `json:"baseline,omitempty"`
+	Trust            *BaselineTrust     `json:"trust,omitempty"`
+	Prepare          *[]string          `json:"prepare,omitempty"`
+	Generate         *[]string          `json:"generate,omitempty"`
+	Readiness        *BaselineReadiness `json:"readiness,omitempty"`
+	HostHeapMib      *int               `json:"hostHeapMib,omitempty"`
+	GradleModel      *bool              `json:"gradleModel,omitempty"`
+	GradleBuildCache *bool              `json:"gradleBuildCache,omitempty"`
+	Retain           *int               `json:"retain,omitempty"`
 }
 
 // NewBaselinePolicy takes each field that a reader requires.

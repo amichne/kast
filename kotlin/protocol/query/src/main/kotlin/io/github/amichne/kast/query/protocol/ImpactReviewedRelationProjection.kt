@@ -72,7 +72,14 @@ private fun ReviewedCallValueBinding.ordinaryTargetDocument(): ImpactProjected<I
                         returned,
                     )
                 }
-        else -> Refinement.Rejected(ImpactPathProjectionFailure.DOMAIN_PROJECTION_REJECTED)
+        is CanonicalCompilerSignature.LocalFunction,
+        is CanonicalCompilerSignature.AnonymousObject,
+        is CanonicalCompilerSignature.ClassLike,
+        is CanonicalCompilerSignature.EnumEntry,
+        is CanonicalCompilerSignature.LocalClass,
+        is CanonicalCompilerSignature.LocalProperty,
+        is CanonicalCompilerSignature.TypeAlias ->
+            Refinement.Rejected(ImpactPathProjectionFailure.DOMAIN_PROJECTION_REJECTED)
     }
 
 internal fun ReviewedTupleOrigin.impactDocument(): ImpactProjected<ImpactReviewedTupleOriginDocument> =

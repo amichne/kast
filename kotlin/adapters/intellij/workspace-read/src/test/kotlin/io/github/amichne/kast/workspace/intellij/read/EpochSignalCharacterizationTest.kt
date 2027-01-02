@@ -391,3 +391,5 @@ private fun signal(value: Long) = ProjectReadEpochSignalSample.Value(value)
 private fun assertRejected(observation: ProjectReadEpochObservation): ProjectReadEpochObservation.Rejected =
     observation as? ProjectReadEpochObservation.Rejected
         ?: fail("expected rejected observation, got ${observation::class.simpleName}")
+
+private const val PROJECT_READ_EPOCH_MAX_VFS_EVENTS_PER_BATCH = 4_096

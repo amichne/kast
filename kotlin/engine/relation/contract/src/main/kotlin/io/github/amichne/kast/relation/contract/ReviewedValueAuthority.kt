@@ -90,7 +90,14 @@ private constructor(
                 when (val signature = target.signature) {
                     is CanonicalCompilerSignature.Function -> ordinaryFunction(target, file, signature)
                     is CanonicalCompilerSignature.Property -> ordinaryProperty(target, file, signature)
-                    else -> Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH)
+                    is CanonicalCompilerSignature.LocalFunction,
+                    is CanonicalCompilerSignature.AnonymousObject,
+                    is CanonicalCompilerSignature.ClassLike,
+                    is CanonicalCompilerSignature.EnumEntry,
+                    is CanonicalCompilerSignature.LocalClass,
+                    is CanonicalCompilerSignature.LocalProperty,
+                    is CanonicalCompilerSignature.TypeAlias ->
+                        Refinement.Rejected(ReviewedCallbackValueFailure.CALLABLE_MISMATCH)
                 }
             return when (operation) {
                 is Refinement.Refined -> Refinement.Refined(ReviewedOrdinaryLibraryCallable(target, operation.value))

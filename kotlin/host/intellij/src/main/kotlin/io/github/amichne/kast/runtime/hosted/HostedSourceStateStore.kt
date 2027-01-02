@@ -35,7 +35,7 @@ internal sealed interface HostedSourceInput {
 
 /** One detached source owner stages native cursors, output suffixes and final immutable pages. */
 internal class HostedSourceStateStore(
-    private val limits: ReadLimits,
+    limits: ReadLimits,
     internal val clock: () -> Long = System::nanoTime,
 ) {
     internal val binding = CanonicalOperationWireBindings.sourceRead

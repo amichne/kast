@@ -13,14 +13,6 @@ internal fun readContractResource(resource: String): ByteArray? =
 
 internal class BytecodeContractMutationTest {
     @Test
-    fun `detached contract accepts changed debug metadata`() {
-        assertEquals(
-            emptyList<DetachedModelClassContractFailure>(),
-            DetachedModelClassContract.verify(::withoutSourceFile),
-        )
-    }
-
-    @Test
     fun `epoch characterization accepts changed debug metadata`() {
         assertEquals(emptyList<EpochClassContractFailure>(), EpochSignalClassContract.verify(::withoutSourceFile))
     }
@@ -37,19 +29,6 @@ internal class BytecodeContractMutationTest {
     fun `epoch listener accepts an ordinary JDK helper reference`() {
         val read = withProbe("RootFilteredProjectEpochVfsListener.class", "allowedHelper")
         assertEquals(emptyList<EpochClassContractFailure>(), EpochSignalClassContract.verifyProductionEpoch(read))
-    }
-
-    @Test
-    fun `detached contract rejects an inserted blocking call`() {
-        val read = withProbe("LiveDetachedModelCapture.class", "blockingCall")
-        val failures = DetachedModelClassContract.verify(read)
-        assertTrue(
-            failures.any {
-                it is DetachedModelClassContractFailure.ForbiddenMember &&
-                    it.member.owner == "java/lang/Thread" &&
-                    it.member.name == "sleep"
-            }
-        )
     }
 
     @Test

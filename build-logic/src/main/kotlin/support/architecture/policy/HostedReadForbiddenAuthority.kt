@@ -167,7 +167,7 @@ private enum class HostedReadMemberMatch {
 private val IDE_ROLES = setOf(ModuleRole.IDE_READ_ONLY, ModuleRole.IDE_HOST)
 
 /** These roles hold decisions. An adapter reads a file or the network, and gives them the value. */
-private val CORE_ROLES = setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SPI, ModuleRole.SERVICE)
+private val CORE_ROLES = setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.SERVICE)
 private val CORE_FORBIDDEN_EFFECTS = setOf(
     ForbiddenEffect.REPOSITORY_TRAVERSAL,
     ForbiddenEffect.PHYSICAL_SOURCE_READ,

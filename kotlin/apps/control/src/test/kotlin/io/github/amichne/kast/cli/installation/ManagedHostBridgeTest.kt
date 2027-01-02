@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

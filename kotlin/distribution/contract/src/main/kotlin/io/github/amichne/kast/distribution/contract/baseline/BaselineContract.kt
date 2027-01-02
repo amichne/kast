@@ -17,6 +17,9 @@ enum class BaselineComponentKind {
     /** The JDKs that Gradle downloaded for the toolchains of a build. */
     GRADLE_JDKS,
     GRADLE_TRANSFORMS,
+
+    /** The task outputs that Gradle saved for builds with `org.gradle.caching=true`. */
+    GRADLE_BUILD_CACHE,
     WORKSPACE_INDEX,
 }
 
@@ -90,7 +93,10 @@ data class BaselineWorkspace(
     val storeRoot: String,
     val gradleHome: String,
     val gradleVersion: String,
-    /** The installed Java that runs a Gradle build of the producer. */
+    /**
+     * The installed Java that runs a Gradle build of Kast. It is the home that the Gradle import of the Host uses, once
+     * this machine has that copy, so that one Gradle daemon serves both.
+     */
     val javaHome: String,
     /** Every fact that a restored baseline depends on, as one text. A receipt applies while this text is equal. */
     val machine: String,
@@ -192,12 +198,27 @@ enum class BaselineObservation {
 
     /** This machine could not store the baseline, so a cold start would fail also. */
     STORAGE_UNAVAILABLE,
+
+    /** This machine holds another baseline, and nothing asked for a replacement. */
+    ANOTHER_RESTORED,
+
+    /** A replacement would delete a file that neither Gradle nor Kast provably wrote. */
+    UNKNOWN_FILES,
+
+    /** A Host or a Gradle daemon uses the files that a replacement would move. */
+    IN_USE,
 }
 
 @Serializable
 enum class BaselineDecision {
     RESTORE,
+
+    /** The requested baseline takes the place of what this machine holds. */
+    REPLACE,
     REUSE,
+
+    /** The machine stays as it is, and the command continues. */
+    KEEP,
     COLD,
     REFUSE,
 }
@@ -216,6 +237,8 @@ data class BaselinePlan(
     val source: BaselineSource? = null,
     val buildInputs: BaselineBuildInputs? = null,
     val gradleModel: Boolean? = null,
+    /** Present when the plan replaces what this machine holds, or says why it cannot. */
+    val change: BaselineChange? = null,
     val candidates: List<BaselineCandidate>,
 )
 
@@ -234,6 +257,8 @@ data class BaselineReceipt(
     val donor: String,
     val restored: List<BaselineRestored>,
     val rejected: List<BaselineCandidate>,
+    /** What earlier restores supplied and this one left in place. A receipt of an older Kast does not have it. */
+    val earlier: List<BaselineRestored> = emptyList(),
 ) {
     companion object {
         /** The receipt's path beneath the store root. */
@@ -246,6 +271,19 @@ data class BaselineReceipt(
 
 /** One rename of a complete component. Both paths are absolute and on one file system. */
 @Serializable data class BaselineMove(val candidate: BaselineCandidate, val from: String, val to: String)
+
+/** In which direction an interrupted commit continues. */
+@Serializable
+enum class BaselineJournalAction {
+    /** Each target is absent, and a target that appears keeps its files. */
+    RESTORE,
+
+    /** Each target moves beneath [BaselineJournal.retired] before the staged component takes its place. */
+    REPLACE,
+
+    /** Each retired target returns to its place. */
+    UNDO,
+}
 
 /**
  * What an interrupted commit must finish. It needs no record of progress: import accepts an index that it already
@@ -261,6 +299,13 @@ data class BaselineJournal(
     val index: List<BaselineMove>,
     val moves: List<BaselineMove>,
     val receipt: BaselineReceipt,
+    val action: BaselineJournalAction = BaselineJournalAction.RESTORE,
+    /** Where the replaced targets wait until the commit is complete, or an empty string for a restore. */
+    val retired: String = "",
+    /** The version that is part of two targets, or an empty string for a restore. */
+    val gradleVersion: String = "",
+    /** The Gradle home of the change, whatever the environment of a later command names. Empty for a restore. */
+    val gradleHome: String = "",
 ) {
     companion object {
         /** The journal's path beneath the store root. While it exists, no workspace can be created. */
@@ -280,13 +325,17 @@ enum class BaselineIndexUse {
     NOT_RESTORED,
 }
 
-/** The result of `kast workspace prepare --json`. [gradleHome] is where a Gradle build finds the restored files. */
+/**
+ * The result of `kast workspace prepare --json`. [gradleHome] is where a Gradle build finds the restored files.
+ * [javaHome] is the Java of the Gradle import of Kast. A build with that home and the same JVM options uses its daemon.
+ */
 @Serializable
 data class BaselinePreparation(
     val schemaVersion: Int,
     val plan: BaselinePlan,
     val index: BaselineIndexUse,
     val gradleHome: String,
+    val javaHome: String,
 )
 
 /** The files of one provider class that the scans of a workspace saw and queued for indexing. */

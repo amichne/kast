@@ -114,16 +114,6 @@ private constructor(
     }
 
     companion object {
-        suspend fun start(
-            options: InstalledCoordinatorOptions,
-            semantic: CoordinatorOperationExecutor,
-        ): InstalledCoordinatorStart = start(options, CoordinatorSemantic.LaunchBound(semantic))
-
-        suspend fun start(
-            options: InstalledCoordinatorOptions,
-            requests: CoordinatorRequestExecutor,
-            invocations: PublicInvocations? = null,
-        ): InstalledCoordinatorStart = start(options, CoordinatorSemantic.RequestBound(requests, invocations))
 
         @Suppress("LongMethod")
         internal suspend fun start(

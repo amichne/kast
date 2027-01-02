@@ -235,8 +235,6 @@ internal class HostedSocketExchangeFixture {
         private fun operations() =
             listOf(
                 "DESCRIBE",
-                "CLASS_LOOKUP",
-                "DIRECT_SUPERTYPE",
                 "QUERY_RUN",
                 "SOURCE_READ",
                 "DIAGNOSTIC_CHECK",

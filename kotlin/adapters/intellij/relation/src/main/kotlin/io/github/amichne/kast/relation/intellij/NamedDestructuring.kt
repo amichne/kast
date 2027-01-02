@@ -8,12 +8,18 @@ import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaBackingFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaContextParameterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaEnumEntrySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaJavaFieldSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaKotlinPropertySymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaLocalVariableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaReceiverParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSyntheticJavaPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
@@ -82,7 +88,13 @@ internal fun PsiElement.readsStoredValueByName(observation: IntellijReadObservat
                     null,
                     is KaSyntheticJavaPropertySymbol -> false
                     is KaKotlinPropertySymbol -> !runsCode(property, JavaAccessorUse.GETTER)
-                    else -> true
+                    is KaBackingFieldSymbol,
+                    is KaEnumEntrySymbol,
+                    is KaJavaFieldSymbol,
+                    is KaLocalVariableSymbol,
+                    is KaContextParameterSymbol,
+                    is KaReceiverParameterSymbol,
+                    is KaValueParameterSymbol -> true
                 }
             }
         }
@@ -95,6 +107,12 @@ internal fun IntellijK2RelationProjection.resolveDestructuring(reference: KtRefe
             is KaSyntheticJavaPropertySymbol ->
                 selectedConvention(property.javaGetterSymbol, ConventionCallRole.COMPONENT, observation)
             is KaKotlinPropertySymbol -> propertyCall(property, JavaAccessorUse.GETTER, observation)
-            else -> ConventionCallTarget.NoCall
+            is KaBackingFieldSymbol,
+            is KaEnumEntrySymbol,
+            is KaJavaFieldSymbol,
+            is KaLocalVariableSymbol,
+            is KaContextParameterSymbol,
+            is KaReceiverParameterSymbol,
+            is KaValueParameterSymbol -> ConventionCallTarget.NoCall
         }
     } ?: resolveConventionFunction(reference, ConventionCallRole.COMPONENT)

@@ -42,6 +42,11 @@ data class BaselinePolicy(
      * it.
      */
     val gradleModel: Boolean = false,
+    /**
+     * Whether a baseline holds the local build cache of Gradle. Its entries are the outputs of tasks, such as the
+     * compiled classes of the repository, so a repository asks for it.
+     */
+    val gradleBuildCache: Boolean = false,
     /** How many verified revisions a publisher keeps. */
     val retain: Int = DEFAULT_RETAINED,
 ) {
@@ -61,4 +66,5 @@ data class BaselineSettings(
     val readiness: BaselineReadiness,
     val hostHeapMib: Int,
     val gradleModel: Boolean,
+    val gradleBuildCache: Boolean,
 )

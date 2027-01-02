@@ -4,11 +4,12 @@ name: Workspace baseline check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/workspace-baseline.yml
       - .github/workflows/workspace-baseline-check.yml
       - config/workspace-baseline/**
-      - '!config/workspace-baseline/README.md'
+      - '!config/workspace-baseline/AGENTS.md'
       - fixtures/workspace-baseline/**
       - packaging/workspace-tools.Dockerfile
 
@@ -25,6 +26,7 @@ concurrency:
 jobs:
   build:
     name: Select the newest preview build
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -34,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the task runner
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           install: false
       - id: build
@@ -53,3 +55,31 @@ jobs:
       kast: ${{ needs.build.outputs.kast }}
       directory: fixtures/workspace-baseline
       image: ghcr.io/amichne/kast-workspace-baseline-fixture
+      public: true
+
+  # The reusable workflow checks out the repository of its caller, and a submodule of this one would be in each clone of
+  # it. So this job makes a repository with submodules, and runs the same two tasks on it.
+  submodules:
+    name: Build with submodules
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KAST_BUILD: ${{ needs.build.outputs.kast }}
+      BASELINE_SOURCE: ${{ github.workspace }}/source/submodules
+      BASELINE_OUTPUT: ${{ github.workspace }}/baseline
+      BASELINE_LAYOUT: ${{ github.workspace }}/baseline/layout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the task runner
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+      - name: Make a repository with a submodule in a submodule
+        run: mise run baseline:submodules
+      - name: Produce the baseline in a clean container
+        run: mise run baseline:produce
+      - name: Restore, build, query and resume without a network
+        run: mise run baseline:verify

@@ -16,7 +16,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -134,5 +133,7 @@ class DaemonWorkspacePreparationTest {
     }
 
     private fun DaemonManagement.exchangeRequest(request: DaemonManagementRequest): DaemonManagementResponse =
-        DaemonManagementProtocol.json.decodeFromString(exchange(DaemonManagementProtocol.json.encodeToString(request)))
+        DaemonManagementProtocol.json.decodeFromString(
+            respond(DaemonManagementProtocol.json.encodeToString(request)).text
+        )
 }

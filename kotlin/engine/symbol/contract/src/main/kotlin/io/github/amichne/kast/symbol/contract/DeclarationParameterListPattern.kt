@@ -6,8 +6,6 @@ data class DeclarationParameterPattern(val type: DeclarationTypePattern, val ari
     internal fun matches(parameter: DeclarationParameter, pairs: DeclarationTypeParameterPairs): DeclarationMatch =
         DeclarationMatch.of(arity == parameter.arity && !(type.namesPrimitive() && parameter.type.isBoxed()))
             .and(type.matches(parameter.type, pairs))
-
-    fun render(): String = arity.prefix() + type.render()
 }
 
 /** The bounds in any order. A parameter without a bound has none; `kotlin.Any?` is the same statement. */

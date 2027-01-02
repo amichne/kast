@@ -14,7 +14,6 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import support.architecture.ArchitectureAdmission
 import support.architecture.ArchitectureReportFinding
 import support.architecture.ArchitectureObservationParser
 import support.architecture.ArchitectureObservationValidation
@@ -31,8 +30,6 @@ import support.architecture.JvmEffectScanner
 import support.architecture.KastArchitecturePolicy
 import support.architecture.ModuleLifecycle
 import support.architecture.layout.ProjectInventory
-import support.architecture.ObservedArchitecture
-import support.architecture.ObservedProjectGraph
 import support.architecture.ValidatedArchitecturePolicy
 import support.architecture.AcceptedArchitectureVerification
 import support.architecture.architectureFinding

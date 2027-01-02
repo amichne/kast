@@ -227,12 +227,6 @@
     <ID>UnnecessarySafeCall:HostedAutomaticQueryPreview.kt:HostedAutomaticQueryPreview$invocation?.withPreview(it)</ID>
     <ID>UnreachableCatchBlock:HostedVfsRefreshOutcome.kt:catch (cancellation: ProcessCanceledException) { throw cancellation }</ID>
     <ID>UnreachableCatchBlock:IdeLifecycleApplication.kt:IdeLifecycleApplication$catch (_: com.intellij.openapi.progress.ProcessCanceledException) { IdeLifecycleResult.Blocked(IdeLifecycleFailure.CANCELLED) }</ID>
-    <ID>UnusedPrivateProperty:HostedQueryContinuations.kt:HostedQueryContinuations.Active$private val limits: ReadLimits</ID>
-    <ID>UnusedPrivateProperty:HostedSourceStateStore.kt:HostedSourceStateStore$private val limits: ReadLimits</ID>
-    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val project: Project</ID>
-    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val request: (WorkspaceRefreshCommand.Request) -> Unit</ID>
-    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val root: CanonicalWorkspaceRoot</ID>
-    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val scope: CoroutineScope</ID>
     <ID>UseOrEmpty:HostedChangeObservation.kt:value.deadline?.let { " deadlineMs=${it.inWholeMilliseconds}" } ?: ""</ID>
     <ID>UseOrEmpty:HostedChangeObservation.kt:value.plan?.let { " plan=plan:${it.value}" } ?: ""</ID>
     <ID>UseOrEmpty:ManagedGradleModelRelocation.kt:GradleModelRelocationFiles$read(recordPath, MAXIMUM_RECORD_BYTES)?.decodeToString() ?: ""</ID>

@@ -88,7 +88,11 @@ tasks.named<Test>("test") {
             File(repositoryRoot.asFile, "agent-tools/skills/kast/SKILL.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/recipes.md"),
             File(repositoryRoot.asFile, "agent-tools/skills/kast/public-cli.md"),
-            File(repositoryRoot.asFile, "docs/public/callbacks.mdx"),
+            File(repositoryRoot.asFile, "docs/public/answers.mdx"),
+            File(repositoryRoot.asFile, "docs/public/commands.mdx"),
+            File(repositoryRoot.asFile, "docs/public/evidence.mdx"),
+            File(repositoryRoot.asFile, "docs/public/fix-problems.mdx"),
+            File(repositoryRoot.asFile, "docs/public/index.mdx"),
             File(repositoryRoot.asFile, "docs/public/schemas/declared-effect-set.schema.json"),
             File(repositoryRoot.asFile, "docs/public/schemas/declared-effect-manifest.schema.json"),
         )

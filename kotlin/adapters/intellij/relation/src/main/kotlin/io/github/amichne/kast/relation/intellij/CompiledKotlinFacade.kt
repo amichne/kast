@@ -27,8 +27,8 @@ internal fun KtCallableDeclaration.inFacade(): IntellijNamedTarget {
     val name = fqName?.asString().orEmpty()
     val named =
         when (this) {
-            is KtNamedFunction -> KotlinTopLevelFunctionFqnNameIndex.get(name, project, scope)
-            is KtProperty -> KotlinTopLevelPropertyFqnNameIndex.get(name, project, scope)
+            is KtNamedFunction -> KotlinTopLevelFunctionFqnNameIndex[name, project, scope]
+            is KtProperty -> KotlinTopLevelPropertyFqnNameIndex[name, project, scope]
             else -> emptyList()
         }
     val directory = containingFile.virtualFile?.parent
