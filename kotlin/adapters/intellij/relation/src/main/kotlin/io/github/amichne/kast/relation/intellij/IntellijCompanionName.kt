@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
+import org.jetbrains.kotlin.psi.psiUtil.getReceiverExpression
 
 /**
  * A class name can stand for the class's companion: `Name.member()`, or `Name(...)` through the companion's `invoke`.
@@ -109,8 +110,19 @@ private fun KtReference.writtenName(): String? =
         else -> null
     }
 
-/** Whether `import Name.Companion as Alias` gives the companion the [written] name. */
+private fun KtReference.isQualified(): Boolean =
+    when (val site = element) {
+        is KtSimpleNameExpression -> site.getReceiverExpression() != null
+        is KDocName -> site.getQualifier() != null
+        else -> false
+    }
+
+/**
+ * Whether `import Name.Companion as Alias` gives the companion the [written] name. An alias holds only for a name
+ * without a qualifier.
+ */
 private fun KtReference.isAliasOfCompanion(written: String, owner: KtClassOrObject, companionName: String?): Boolean {
+    if (isQualified()) return false
     val companion = companionName?.let { owner.fqName?.child(Name.identifier(it)) } ?: return false
     val aliased = element.containingKtFile.importDirectives.filter { it.aliasName == written }
     return aliased.isNotEmpty() && aliased.all { it.importedFqName == companion }

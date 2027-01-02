@@ -157,6 +157,26 @@ class NativeCompanionNameReferenceTest : NativeReferenceFixtureTest() {
         assertEquals(listOf(caller.indexOf("Verdict") to "ALIASED_IMPORT"), callerUses(caller) { it.named("Verdict") })
     }
 
+    /** An alias holds for a name without a qualifier. A qualified name still names the class. */
+    fun testAnImportAliasOfTheCompanionLeavesAQualifiedNameOfTheClass() {
+        val caller =
+            """
+            package consumer
+            import proof.Verdict.Companion as Verdict
+            /** A [proof.Verdict.error] and a [Verdict.error]. */
+            fun documented() = listOf(proof.Verdict.error(1), Verdict.error(1))
+            """
+                .trimIndent()
+        assertEquals(
+            listOf(
+                caller.indexOf("Verdict.Companion") to "ALIASED_IMPORT",
+                caller.indexOf("Verdict.error]") to "COMPANION",
+                caller.indexOf("Verdict.error(1)") to "COMPANION",
+            ),
+            callerUses(caller) { it.named("Verdict") },
+        )
+    }
+
     private fun callerUses(className: String): List<Pair<Int, String>> =
         callerUses(CALLER_SOURCE) { it.named(className) }
 
