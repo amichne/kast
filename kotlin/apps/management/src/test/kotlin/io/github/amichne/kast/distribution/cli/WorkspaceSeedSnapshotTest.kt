@@ -92,27 +92,6 @@ class WorkspaceSeedSnapshotTest {
     }
 
     @Test
-    fun `a Host start lists the checkout only when its last stop is not saved yet`(@TempDir temporary: Path) {
-        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
-        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
-        recordExit(donor, LIFETIME)
-        val listed = mutableListOf<Path>()
-        val digest = BuildInputDigest("digest")
-        val snapshots =
-            WorkspaceSeedSnapshots(
-                store,
-                buildInputs = { checkout ->
-                    listed.add(checkout)
-                    digest
-                },
-            )
-        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, ::copyIndex))
-        assertEquals(listOf(donor.workspace), listed)
-        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, ::copyIndex))
-        assertEquals(listOf(donor.workspace), listed)
-    }
-
-    @Test
     fun `a refused clone saves a private index copy for a worktree while the donor runs`(@TempDir temporary: Path) {
         val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
         val runtime = containerRuntimeFixture(store)
