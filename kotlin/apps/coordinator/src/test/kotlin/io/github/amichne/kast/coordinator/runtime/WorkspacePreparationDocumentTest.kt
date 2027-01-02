@@ -12,6 +12,9 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
+import io.github.amichne.kast.protocol.contract.WorkspacePreparationDeadlineOwner
+import io.github.amichne.kast.protocol.contract.WorkspacePreparationTiming
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
@@ -101,6 +104,30 @@ class WorkspacePreparationDocumentTest {
         assertEquals("1000", preparation.getValue("limitMillis").jsonPrimitive.content)
         assertEquals("0", preparation.getValue("remainingMillis").jsonPrimitive.content)
         assertEquals("NATIVE_PREPARATION", preparation.getValue("limitingOwner").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a preparation that ran out of time tells the caller what it waited for`() {
+        val blocked =
+            WorkspacePreparationOutcome.Blocked(
+                IdeLifecycleFailure.DEADLINE_EXCEEDED,
+                preparation =
+                    WorkspacePreparationTiming(
+                        stage = IdeLifecycleStage.IMPORTING,
+                        elapsedMillis = 1000,
+                        limitMillis = 1000,
+                        remainingMillis = 0,
+                        limitingOwner = WorkspacePreparationDeadlineOwner.NATIVE_PREPARATION,
+                        waitingFor = WorkspaceInspectionReadinessReason.INDEXING,
+                    ),
+            )
+        assertEquals(
+            WorkspaceDemandCause.Lifecycle(
+                IdeLifecycleFailure.DEADLINE_EXCEEDED,
+                waitingFor = WorkspaceInspectionReadinessReason.INDEXING,
+            ),
+            blocked.demandCause(),
+        )
     }
 
     private val requestId = "00000000-0000-0000-0000-000000000001"

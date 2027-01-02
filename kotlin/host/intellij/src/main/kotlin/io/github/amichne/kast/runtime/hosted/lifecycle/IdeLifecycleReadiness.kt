@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
@@ -51,6 +52,7 @@ internal class IdeLifecycleReadiness(
         }
     private val preparation = WorkspaceReadinessPreparation()
     private var readySinceNanos: Long? = null
+    private var waitingFor: WorkspaceInspectionReadinessReason? = null
 
     suspend fun await(): IdeLifecycleResult {
         readySinceNanos = null
@@ -59,8 +61,7 @@ internal class IdeLifecycleReadiness(
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
-        return withTimeoutOrNull(remaining.duration) { observeUntilSettled() }
-            ?: blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+        return withTimeoutOrNull(remaining.duration) { observeUntilSettled() } ?: expired()
     }
 
     /**
@@ -82,8 +83,7 @@ internal class IdeLifecycleReadiness(
                 ReadinessStep.Wait -> delay(POLL_MILLIS)
                 ReadinessStep.Recheck -> {
                     currentCoroutineContext().ensureActive()
-                    if (operation.remaining() is Refinement.Rejected)
-                        return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+                    if (operation.remaining() is Refinement.Rejected) return expired()
                 }
                 is ReadinessStep.Finished -> return step.result
             }
@@ -106,8 +106,9 @@ internal class IdeLifecycleReadiness(
         }
         return when (val action = preparation.observe(current)) {
             WorkspacePreparationAction.Ready -> settledReady()
-            WorkspacePreparationAction.Wait -> {
+            is WorkspacePreparationAction.Wait -> {
                 readySinceNanos = null
+                record(action.reason.document())
                 ReadinessStep.Wait
             }
             is WorkspacePreparationAction.ReloadModel -> {
@@ -163,6 +164,21 @@ internal class IdeLifecycleReadiness(
             nextAction == WorkspaceReadinessNextAction.REFRESH_MODEL &&
             modelReloadDetail(detail) == ModelReloadDetail.PENDING_MODEL_INPUTS
 
+    /** The deadline alone does not tell what the project did not do. */
+    private fun expired() =
+        IdeLifecycleResult.Blocked(
+            IdeLifecycleFailure.DEADLINE_EXCEEDED,
+            preparation = operation.timing().copy(waitingFor = waitingFor),
+        )
+
+    /** One line for each change, because a large project is polled for many minutes. */
+    private fun record(reason: WorkspaceInspectionReadinessReason?) {
+        if (reason == waitingFor) return
+        waitingFor = reason
+        com.intellij.openapi.diagnostic.Logger.getInstance(IdeLifecycleReadiness::class.java)
+            .info("kast_preparation_wait reason=${reason?.name ?: "NONE"}")
+    }
+
     private fun blocked(failure: IdeLifecycleFailure) = IdeLifecycleResult.Blocked(failure)
 
     private sealed interface ReadinessStep {
@@ -175,6 +191,7 @@ internal class IdeLifecycleReadiness(
 
     /** A Ready observation finishes preparation only after Ready has held for [SETTLE_NANOS]. */
     private fun settledReady(): ReadinessStep {
+        record(null)
         val now = operation.nanoTime()
         val since = readySinceNanos ?: now.also { readySinceNanos = it }
         if (now - since < SETTLE_NANOS) return ReadinessStep.Wait

@@ -15,6 +15,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.ModelInputRevision
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
@@ -84,6 +85,9 @@ sealed interface WorkspaceDemandCause {
         val gradleJvm: GradleJvmRejection? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val gradleImport: GradleImportRejection? = null,
+        /** What the preparation still waited for when its time ended. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val waitingFor: WorkspaceInspectionReadinessReason? = null,
     ) : WorkspaceDemandCause
 
     @Serializable @SerialName("host_changed") data object HostChanged : WorkspaceDemandCause

@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
@@ -143,7 +144,7 @@ class IdeLifecycleReadinessTest {
                     operation = operation,
                 )
                 .await()
-        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
+        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, (result as IdeLifecycleResult.Blocked).reason)
         assertEquals(1, observations)
     }
 
@@ -296,6 +297,7 @@ class IdeLifecycleReadinessTest {
                 )
                 .await() as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
+        assertEquals(WorkspaceInspectionReadinessReason.INDEXING, result.preparation?.waitingFor)
         assertEquals(1000, testScheduler.currentTime)
         assertEquals(0, reloads)
     }

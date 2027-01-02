@@ -76,7 +76,13 @@ internal sealed interface WorkspacePreparationOutcome {
             result: IdeLifecycleResult.Blocked
         ) : this(result.reason, result.preparation, result.exchange, result.gradleJvm, result.gradleImport)
 
-        fun demandCause() = WorkspaceDemandCause.Lifecycle(reason, gradleJvm, gradleImport)
+        fun demandCause() =
+            WorkspaceDemandCause.Lifecycle(
+                reason = reason,
+                gradleJvm = gradleJvm,
+                gradleImport = gradleImport,
+                waitingFor = preparation?.waitingFor,
+            )
     }
 }
 
