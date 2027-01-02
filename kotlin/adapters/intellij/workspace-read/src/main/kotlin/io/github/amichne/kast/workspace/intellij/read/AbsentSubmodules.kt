@@ -2,10 +2,14 @@ package io.github.amichne.kast.workspace.intellij.read
 
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.GradleProjectIdentity
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
 import java.nio.file.Path
 
 /** The Git submodules that are not checked out and that hold source of the selected build. */
@@ -21,7 +25,8 @@ class AbsentSubmodules internal constructor(private val submodules: List<AbsentS
         evidence: UnreadSourceEvidence,
     ): List<UnreadSourceSite> =
         submodules
-            .filter { evidence.canBeInAnotherProject() && it.isIn(scope) && it.meets(workspace, constraints) }
+            .filter { evidence.canBeInAnotherProject() && it.isIn(scope, constraints.sourceSets) }
+            .filter { it.meets(workspace, constraints) }
             .map { UnreadSourceSite(it.directory, 0, 1) }
 
     companion object {
@@ -29,18 +34,35 @@ class AbsentSubmodules internal constructor(private val submodules: List<AbsentS
     }
 }
 
-/** A submodule that is not checked out. Git leaves an empty [directory], where [projects] have source. */
-internal class AbsentSubmodule(val directory: Path, private val projects: List<CachedGradleProject>) {
-    fun isIn(scope: SymbolSearchScope): Boolean =
-        when (scope) {
-            // The name of a module does not show if its project has source in this submodule.
-            is SymbolSearchScope.Module,
-            is SymbolSearchScope.Workspace -> true
-            is SymbolSearchScope.GradleProject -> holdsSourceOf(scope.project)
-            is SymbolSearchScope.SourceSet -> holdsSourceOf(scope.project)
-            // An absent submodule holds no file that a read can name.
-            is SymbolSearchScope.ExactFile -> false
-        }
+/** What one project can have in a submodule that is not checked out. */
+internal sealed interface AbsentSource {
+    val project: CachedGradleProject
+
+    /** The submodule holds the directory of the project, so its build script and each source set can be there. */
+    data class WholeProject(override val project: CachedGradleProject) : AbsentSource
+
+    /** The submodule holds a code directory of [sourceSet] or is in one. */
+    data class OfSourceSet(
+        override val project: CachedGradleProject,
+        val sourceSet: String,
+        val kind: WorkspaceSourceRootKind,
+    ) : AbsentSource
+}
+
+/** A submodule that is not checked out. Git leaves an empty [directory], where projects have [sources]. */
+internal class AbsentSubmodule(val directory: Path, private val sources: List<AbsentSource>) {
+    fun isIn(scope: SymbolSearchScope, sourceSets: SymbolDiscoverySourceSets): Boolean = sources.any { source ->
+        source.isSelected(scope.sourceKinds, sourceSets) &&
+            when (scope) {
+                // The name of a module does not show if its project has source in this submodule.
+                is SymbolSearchScope.Module,
+                is SymbolSearchScope.Workspace -> true
+                is SymbolSearchScope.GradleProject -> source.isOf(scope.project)
+                is SymbolSearchScope.SourceSet -> source.isOf(scope.project) && source.isOf(scope.sourceSet)
+                // An absent submodule holds no file that a read can name.
+                is SymbolSearchScope.ExactFile -> false
+            }
+    }
 
     /** Whether a file of this submodule can be in the selected directory. */
     fun meets(workspace: CanonicalWorkspaceRoot, constraints: SymbolDiscoveryConstraints): Boolean {
@@ -54,9 +76,24 @@ internal class AbsentSubmodule(val directory: Path, private val projects: List<C
             }
     }
 
-    private fun holdsSourceOf(project: GradleProjectIdentity): Boolean = projects.any {
-        it.project.path == project.projectPath.value
-    }
+    private fun AbsentSource.isSelected(kinds: SymbolSourceKindPolicy, sets: SymbolDiscoverySourceSets): Boolean =
+        when (this) {
+            is AbsentSource.WholeProject -> true
+            is AbsentSource.OfSourceSet -> kinds.selects(kind)
+        } &&
+            when (sets) {
+                SymbolDiscoverySourceSets.All -> true
+                is SymbolDiscoverySourceSets.Exact -> sets.values.any { isOf(it) }
+            }
+
+    private fun AbsentSource.isOf(selected: GradleProjectIdentity): Boolean =
+        project.project.path == selected.projectPath.value
+
+    private fun AbsentSource.isOf(selected: WorkspaceSourceSetName): Boolean =
+        when (this) {
+            is AbsentSource.WholeProject -> true
+            is AbsentSource.OfSourceSet -> sourceSet == selected.value
+        }
 }
 
 /** Source of another project cannot use a private declaration. */
@@ -96,8 +133,8 @@ internal fun absentSubmodules(
             .sorted()
     return AbsentSubmodules(
         absent.mapNotNull { submodule ->
-            val owners = directories.filter { it.canHaveSourceIn(submodule) }.map(ProjectSourceDirectories::project)
-            if (owners.isEmpty()) null else AbsentSubmodule(submodule, owners)
+            val sources = directories.flatMap { it.sourcesIn(submodule) }
+            if (sources.isEmpty()) null else AbsentSubmodule(submodule, sources)
         }
     )
 }
@@ -107,15 +144,32 @@ private class ProjectSourceDirectories(
     val project: CachedGradleProject,
     imported: List<WorkspaceSourceRootBoundary>,
 ) {
-    private val code: List<Path> =
-        project.project.sourceSetModel.sourceSets.values
-            .flatMap { it.sources.filterKeys { type -> !type.isResource && !type.isExcluded }.values }
-            .flatMap { directories -> directories.srcDirs.map { project.build.path.resolve(it.path).normalize() } } +
-            imported.map { it.sourceRoot.normalize() }
+    private val home: Path = UnreadSourceFiles.projectDirectory(project)
+    private val code: Map<Path, List<AbsentSource.OfSourceSet>> =
+        (declared() + imported.map { it.sourceRoot.normalize() to source(it.sourceSetName, it.sourceKind) }).groupBy(
+            { it.first },
+            { it.second },
+        )
 
-    val all: List<Path> = listOf(UnreadSourceFiles.projectDirectory(project)) + code
+    val all: List<Path> = listOf(home) + code.keys
+
+    private fun declared(): List<Pair<Path, AbsentSource.OfSourceSet>> =
+        project.project.sourceSetModel.sourceSets.values.flatMap { sourceSet ->
+            sourceSet.sources
+                .filterKeys { type -> !type.isResource && !type.isExcluded }
+                .flatMap { (type, directories) ->
+                    val kind = if (type.isTest) WorkspaceSourceRootKind.TEST else WorkspaceSourceRootKind.PRODUCTION
+                    directories.srcDirs.map {
+                        project.build.path.resolve(it.path).normalize() to source(sourceSet.name, kind)
+                    }
+                }
+        }
+
+    private fun source(sourceSet: String, kind: WorkspaceSourceRootKind) =
+        AbsentSource.OfSourceSet(project, sourceSet, kind)
 
     /** A submodule in the directory of the project, but in no code directory, can hold anything, such as documents. */
-    fun canHaveSourceIn(submodule: Path): Boolean =
-        all.any { it.startsWith(submodule) } || code.any { submodule.startsWith(it) }
+    fun sourcesIn(submodule: Path): List<AbsentSource> =
+        if (home.startsWith(submodule)) listOf(AbsentSource.WholeProject(project))
+        else code.filterKeys { it.startsWith(submodule) || submodule.startsWith(it) }.values.flatten().distinct()
 }
