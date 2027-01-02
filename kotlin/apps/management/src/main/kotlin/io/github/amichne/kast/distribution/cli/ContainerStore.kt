@@ -195,14 +195,15 @@ internal class ContainerStore(
             ContainerGenerationRecord(current.runtime.key, current.runtime.archiveSha256, 2, identity),
         )
         invalidateRetiredHost(previous)
-        // Retired profiles and their unresolved change evidence are retained, never erased here.
         Files.move(
             record,
             previous.directory.resolve("generation.json"),
             StandardCopyOption.ATOMIC_MOVE,
             StandardCopyOption.REPLACE_EXISTING,
         )
-        return admitGeneration(previous.owned)
+        return admitGeneration(previous.owned).also {
+            if (it is Refinement.Refined) reclaimRetiredGenerations(it.value)
+        }
     }
 
     private fun stageGeneration(

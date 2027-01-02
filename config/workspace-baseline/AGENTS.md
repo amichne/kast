@@ -16,6 +16,7 @@ code_sources:
   - path: config/workspace-baseline/plant
   - path: config/workspace-baseline/publication.py
   - path: config/workspace-baseline/regctl.sh
+  - path: config/workspace-baseline/submodules
 ---
 
 # Workspace baseline workflow
@@ -86,4 +87,4 @@ BASELINE_LAYOUT=/tmp/baseline/layout mise run baseline:verify
 ```
 
 `KAST_PRODUCT` installs an unpublished product directory in place of `KAST_BUILD`. On a Mac, also set `BASELINE_HOME` to a new directory below `/Users/Shared`, and use only a Mac that you can discard. The tasks use `sudo`, block its network and end your other new programs.
-The [pull request check](../../.github/workflows/workspace-baseline-check.yml) covers `produce` and `verify` on Linux with [a small build](../../fixtures/workspace-baseline/kast-baseline.json). It does not prove `push`, `promote`, `prune` or the Mac.
+The [pull request check](../../.github/workflows/workspace-baseline-check.yml) covers `produce` and `verify` on Linux with [a small build](../../fixtures/workspace-baseline/kast-baseline.json), and with a second one that [has a submodule in a submodule](submodules). It does not prove `push`, `promote`, `prune`, the Mac, the `submodules` input of the workflow or its token.

@@ -87,12 +87,15 @@ func obstacle(change wire.BaselineChange) *spoiled {
 		return &spoiled{wire.BaselineObservationUnknownFiles,
 			fmt.Sprintf("Kast cannot prove who wrote %d files, such as %s", change.Unknown.Total, plain(change.Unknown.Paths[0].Path))}
 	}
-	if len(change.Users) > 0 {
-		user := change.Users[0]
-		return &spoiled{wire.BaselineObservationInUse, fmt.Sprintf("%d processes use the files, such as the %s of %s",
-			len(change.Users), userText[user.Kind], plain(user.Project))}
+	return inUse(change.Users)
+}
+
+func inUse(users []wire.BaselineUser) *spoiled {
+	if len(users) == 0 {
+		return nil
 	}
-	return nil
+	return &spoiled{wire.BaselineObservationInUse, fmt.Sprintf("%d processes use the files, such as the %s of %s",
+		len(users), userText[users[0].Kind], plain(users[0].Project))}
 }
 
 func unknownFiles(strangers archive.Strangers) wire.BaselineUnknownFiles {
@@ -539,32 +542,24 @@ func (i *invocation) resume(ctx context.Context, s store, journal wire.BaselineJ
 	if err != nil {
 		return err
 	}
+	root, readable, err := i.starter(ctx, journal, caller)
+	if err != nil {
+		return err
+	}
+	if err := i.unoccupied(ctx, journal, root); err != nil {
+		return err
+	}
 	if actionOf(journal) == wire.BaselineJournalActionReplace && receipt.Id == journal.Receipt.Id {
 		i.log("finishing the interrupted change to %s", journal.Receipt.Digest)
 		return run(ctx, i.releasing(s, journal, true))
 	}
-	back := actionOf(journal) == wire.BaselineJournalActionUndo
+	back := actionOf(journal) == wire.BaselineJournalActionUndo || !readable
 	if !back {
 		complete, err := whole(journal)
 		if err != nil {
 			return err
 		}
 		back = !complete
-	}
-	root := caller.Root
-	if present, err := exists(journal.Workspace); err != nil {
-		return unwritable(err)
-	} else if present && !back && journal.Workspace != caller.Root {
-		first := *i
-		first.directory = journal.Workspace
-		described, err := first.describe(ctx)
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if err != nil {
-			i.log("%s, which started the change, cannot be read: %v", journal.Workspace, err)
-		}
-		root, back = described.Root, err != nil
 	}
 	if !back {
 		i.log("finishing the interrupted change to %s", journal.Receipt.Digest)
@@ -578,4 +573,45 @@ func (i *invocation) resume(ctx context.Context, s store, journal wire.BaselineJ
 	}
 	i.log("the interrupted change to %s cannot be finished; returning to the old state", journal.Receipt.Digest)
 	return run(ctx, i.undoing(s, journal, unknownIndex))
+}
+
+// starter is the checkout that an interrupted change is for. The caller takes the place of one that is gone, and of one
+// that the product cannot read. In the second case, the change returns to the old state.
+func (i *invocation) starter(ctx context.Context, journal wire.BaselineJournal, caller wire.BaselineWorkspace) (
+	root string, readable bool, err error) {
+	present, err := exists(journal.Workspace)
+	if err != nil {
+		return "", false, unwritable(err)
+	}
+	if !present || journal.Workspace == caller.Root {
+		return caller.Root, true, nil
+	}
+	first := *i
+	first.directory = journal.Workspace
+	described, err := first.describe(ctx)
+	if ctx.Err() != nil {
+		return "", false, ctx.Err()
+	}
+	if err != nil {
+		i.log("%s, which started the change, cannot be read: %v", journal.Workspace, err)
+		return caller.Root, false, nil
+	}
+	return described.Root, true, nil
+}
+
+// unoccupied looks again for the processes that use the Gradle home. The journal stops only Kast, so another project can
+// have started a build since the interruption. The refusal keeps the journal, and a later command completes the change.
+func (i *invocation) unoccupied(ctx context.Context, journal wire.BaselineJournal, root string) error {
+	if len(journal.Moves) == 0 {
+		return nil
+	}
+	var vacancy wire.BaselineVacancy
+	if err := i.ask(ctx, &vacancy, "occupants", root, *journal.GradleHome); err != nil {
+		return err
+	}
+	if found := inUse(vacancy.Users); found != nil {
+		return reject(BaselineRefused, advice[found.observation], "%s: an interrupted change to %s is not complete: %s",
+			found.observation, journal.Receipt.Digest, found.detail)
+	}
+	return nil
 }

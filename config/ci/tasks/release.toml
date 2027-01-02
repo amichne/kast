@@ -86,6 +86,11 @@ extends = "fixed"
 description = "[container] [network] Prepare BASELINE_SOURCE on a clean machine, write its layout to BASELINE_OUTPUT, and scan it for a planted secret"
 run = 'config/workspace-baseline/consumer produce "${BASELINE_OUTPUT:?MISSING_ENV: BASELINE_OUTPUT}"'
 
+["baseline:submodules"]
+extends = "fixed"
+description = "Write a small Gradle repository with a submodule in a submodule to the new directory BASELINE_SOURCE"
+run = 'config/workspace-baseline/submodules "${BASELINE_SOURCE:?MISSING_ENV: BASELINE_SOURCE}"'
+
 ["baseline:push"]
 extends = "fixed"
 description = "[github] Join the layouts below BASELINE_LAYOUTS and push them by digest, without a tag"

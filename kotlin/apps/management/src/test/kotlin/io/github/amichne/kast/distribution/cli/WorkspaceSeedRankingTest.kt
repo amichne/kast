@@ -77,6 +77,39 @@ class WorkspaceSeedRankingTest {
     }
 
     @Test
+    fun `a Host start lists the checkout only when its last stop is not saved yet`(@TempDir temporary: Path) {
+        val store = ContainerStore(temporary.toRealPath().resolve("store"), platform())
+        val request =
+            creation(
+                store = store,
+                temporary = temporary,
+                name = "donor",
+                gradle = null,
+                sharing = WorkspaceDependencySharing.SHARED,
+            )
+        val donor = (store.create(request, containerRuntimeFixture(store)) as Refinement.Refined).value
+        replaceExit(donor, exitRecord())
+        val listed = mutableListOf<Path>()
+        val digest = BuildInputDigest("digest")
+        val snapshots =
+            WorkspaceSeedSnapshots(
+                store,
+                buildInputs = { checkout ->
+                    listed.add(checkout)
+                    digest
+                },
+            )
+        val clone = { _: Path, target: Path ->
+            for (storage in WORKSPACE_SEED_STORAGE) Files.createDirectories(target.resolve(storage))
+            WorkspaceSeedClone.Completed
+        }
+        assertEquals(WorkspaceSeedSnapshotOutcome.Captured, snapshots.capture(donor, clone))
+        assertEquals(listOf(donor.workspace), listed)
+        assertEquals(WorkspaceSeedSnapshotOutcome.Unchanged, snapshots.capture(donor, clone))
+        assertEquals(listOf(donor.workspace), listed)
+    }
+
+    @Test
     fun `a linked worktree shares the common directory of its main checkout`(@TempDir temporary: Path) {
         val main = Files.createDirectories(temporary.resolve("main/.git/worktrees/feature")).parent.parent.parent
         val worktree = Files.createDirectory(temporary.resolve("feature"))

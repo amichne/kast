@@ -6,6 +6,9 @@ internal object HostedWorkspaceRefreshAuthority {
     val specOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/IntellijWorkspaceRefreshPortKt")
     val childrenOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt")
     val libraryOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/LibraryRefresh")
+
+    /** Loads the recorded directories of library archives into memory, so that a package lookup opens no archive. */
+    val libraryNamesOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/LibraryNames")
     val bundleOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/NativeHostBundleRefreshRoot")
     private val bundleSubmit = JvmMember.of(bundleOwner.internalName, "submit",
         "(Lkotlin/jvm/functions/Function0;)Lio/github/amichne/kast/runtime/hosted/lifecycle/HostRefreshSubmission;")
@@ -58,6 +61,7 @@ internal object HostedWorkspaceRefreshAuthority {
     private val findLibrary = JvmMember.of("com/intellij/openapi/vfs/LocalFileSystem", "refreshAndFindFileByPath",
         "(Ljava/lang/String;)L$FILE;")
     private val knownEntries = JvmMember.of(libraryOwner.internalName, "knownEntries", "(L$FILE;)Ljava/util/List;")
+    private val loadLibraryNames = JvmMember.of(libraryNamesOwner.internalName, "loadRecorded", "(L$FILE;)V")
     private val visitEntries = JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
         "(L$FILE;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;")
     val effectSetFilesOwner = JvmClassName("io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFiles")
@@ -117,7 +121,8 @@ internal object HostedWorkspaceRefreshAuthority {
                     else ->
                         effect.module == ModuleId.RUNTIME_HOSTED &&
                             ((effect.caller == loadCoveredChildren && effect.target in childrenTargets) ||
-                                (effect.caller == knownEntries && effect.target == visitEntries) ||
+                                (effect.caller in setOf(knownEntries, loadLibraryNames) &&
+                                    effect.target == visitEntries) ||
                                 (effect.caller == effectSetExpand && effect.target == effectSetWalk) ||
                                 (effect.caller.owner in modelInputOwners && effect.target == modelInputWalk))
                 }

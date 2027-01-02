@@ -96,6 +96,17 @@ class WorkspaceRefreshEffectBoundaryTest {
     }
 
     @Test
+    fun `only the load of library names walks the recorded directories of a library`() {
+        val owner = "io/github/amichne/kast/runtime/hosted/workspace/LibraryNames"
+        val load = JvmMember.of(owner, "loadRecorded", "(Lcom/intellij/openapi/vfs/VirtualFile;)V")
+        val whole = JvmMember.of(owner, "load", "(Ljava/util/List;)V")
+        assertInstanceOf<ArchitectureAdmission.Accepted>(admitTraversal(ModuleId.RUNTIME_HOSTED, load, visitChildren))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, load, children))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitTraversal(ModuleId.RUNTIME_HOSTED, whole, visitChildren))
+        assertInstanceOf<ArchitectureAdmission.Rejected>(admitRefresh(ModuleId.RUNTIME_HOSTED, load, dirty))
+    }
+
+    @Test
     fun `Host bundle refresh admits only the exact submit method and native signatures`() {
         for (target in listOf(dirty, bundleFiles)) {
             assertInstanceOf<ArchitectureAdmission.Accepted>(admitRefresh(ModuleId.RUNTIME_HOSTED, bundleSubmit, target))

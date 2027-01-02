@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Write a small Gradle repository with a submodule in a submodule to the new directory TARGET.
+#
+#   submodules TARGET
+#
+# The check of a pull request produces and verifies its baseline. A submodule of this repository would be in each clone
+# of it, so this makes the repositories from fixtures/workspace-baseline. `library` is a module of the build, and its
+# submodule `data` holds a resource.
+set -euo pipefail
+
+(( $# == 1 )) || { echo "USAGE: submodules TARGET" >&2; exit 2; }
+target=$1
+[[ ! -e $target ]] || { echo "TARGET_EXISTS: $target" >&2; exit 1; }
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
+fixture=$root/fixtures/workspace-baseline
+origins=$(mktemp -d)
+trap 'rm -rf "$origins"' EXIT
+
+# The settings of a person can need a signature or another name.
+git() { command git -c user.name=Kast -c user.email=kast@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  -c protocol.file.allow=always "$@"; }
+commit() { git -C "$1" add --all; git -C "$1" commit --quiet --message "Make the fixture"; }
+create() { git init --quiet --initial-branch main "$1"; }
+
+create "$origins/data"
+echo "currency=EUR" > "$origins/data/ledger.properties"
+commit "$origins/data"
+
+create "$origins/library"
+mkdir -p "$origins/library/src/main/kotlin/fixture/library"
+echo 'plugins { kotlin("jvm") }' > "$origins/library/build.gradle.kts"
+sed '/^plugins/d' "$fixture/build.gradle.kts" >> "$origins/library/build.gradle.kts"
+cat > "$origins/library/src/main/kotlin/fixture/library/Currency.kt" <<'KOTLIN'
+package fixture.library
+
+class Currency {
+    fun name(): String =
+        checkNotNull(Currency::class.java.getResource("/ledger.properties")) { "the inner submodule is absent" }
+            .readText()
+            .trim()
+}
+KOTLIN
+git -C "$origins/library" submodule --quiet add "$origins/data" src/main/resources
+commit "$origins/library"
+
+create "$target"
+cp -R "$fixture/." "$target/"
+# The wrapper of the fixture starts the one of this repository, which the new repository does not contain.
+cp "$root/gradlew" "$target/gradlew"
+cp "$root/gradle/wrapper/gradle-wrapper.jar" "$target/gradle/wrapper/"
+echo 'include(":library")' >> "$target/settings.gradle.kts"
+echo 'dependencies { implementation(project(":library")) }' >> "$target/build.gradle.kts"
+cat > "$target/src/main/kotlin/fixture/baseline/Priced.kt" <<'KOTLIN'
+package fixture.baseline
+
+import fixture.library.Currency
+
+fun priced(ledger: Ledger): String = "${ledger.total()} ${Currency().name()}"
+KOTLIN
+# The declaration is in the submodule, and its one use is in the outer repository.
+cat > "$target/kast-baseline.json" <<'JSON'
+{
+  "schemaVersion": 1,
+  "prepare": [":compileKotlin", ":library:processResources"],
+  "gradleModel": true,
+  "readiness": {
+    "name": "Currency",
+    "file": "library/src/main/kotlin/fixture/library/Currency.kt"
+  }
+}
+JSON
+git -C "$target" submodule --quiet add "$origins/library" library
+git -C "$target" submodule --quiet update --init --recursive
+commit "$target"
+git -C "$target" remote add origin https://example.com/kast/submodules
