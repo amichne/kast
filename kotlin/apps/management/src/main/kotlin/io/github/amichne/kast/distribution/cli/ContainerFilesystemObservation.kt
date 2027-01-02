@@ -8,7 +8,6 @@ import java.nio.file.FileSystemException
 import java.nio.file.FileSystemLoopException
 import java.nio.file.NoSuchFileException
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal enum class ContainerIoCondition {

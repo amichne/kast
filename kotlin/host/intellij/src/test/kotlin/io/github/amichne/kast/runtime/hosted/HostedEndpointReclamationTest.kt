@@ -10,7 +10,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import java.util.UUID
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -222,8 +221,6 @@ class HostedEndpointReclamationTest {
     private val retiredOperations =
         listOf(
             "DESCRIBE",
-            "CLASS_LOOKUP",
-            "DIRECT_SUPERTYPE",
             "QUERY_RUN",
             "SYMBOL_DISCOVER",
             "SYMBOL_INSPECT",

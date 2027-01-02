@@ -21,6 +21,12 @@
         "sha256": "41bf5cd1fed06b8f01c7680535ec754a4928136602d8c6314524a6b80758317d"
       }
     },
+    "baseline-build-logic-paths": {
+      "symbol .github/scripts/ci/test_workspace_baseline.py::OwnBaselineTest": {
+        "algorithm": "sha256",
+        "sha256": "d592afd746f5d8b1d859ca447eae0d67cf94e070e7c23f1e9c24101a1e52d01e"
+      }
+    },
     "baseline-java": {
       "file control-go/internal/baseline/build.go": {
         "algorithm": "sha256",
@@ -45,6 +51,12 @@
       "symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselinePolicy.kt::BaselinePolicy": {
         "algorithm": "sha256",
         "sha256": "3b7726e718b86133cf09c8d573b15f7ad086986035fe822501ea7b870bcfaf11"
+      }
+    },
+    "baseline-replace": {
+      "file control-go/internal/baseline/decide.go": {
+        "algorithm": "sha256",
+        "sha256": "115da4174e308099434d28d6ce22893ddc36106ed9f00c22343b7a9873c99db9"
       }
     },
     "baseline-workflow-inputs": {

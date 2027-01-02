@@ -13,7 +13,6 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import kotlin.system.exitProcess
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Private service entry point for the semantic coordinator; no command graph or host qualification runs here. */

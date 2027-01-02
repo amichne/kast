@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSets
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -39,7 +40,7 @@ internal fun QueryRunRequest.admitDeclaredEffectSets(
         is QueryRunRequest.Run ->
             when (val selected = declaredEffects) {
                 null -> Refinement.Refined(HostedCallbackEffectSelection.Unselected(this))
-                else ->
+                is QueryDeclaredEffectSetsDocument ->
                     when (
                         val loaded =
                             DeclaredEffectSetIngress.load(

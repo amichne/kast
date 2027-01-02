@@ -13,6 +13,7 @@ func TestEachObservationHasOneDecisionInEachMode(t *testing.T) {
 		reuse   = wire.BaselineDecisionReuse
 		cold    = wire.BaselineDecisionCold
 		refuse  = wire.BaselineDecisionRefuse
+		keep    = wire.BaselineDecisionKeep
 	)
 	table := map[wire.BaselineObservation][2]wire.BaselineDecision{
 		wire.BaselineObservationCompatible:         {restore, restore},
@@ -25,6 +26,9 @@ func TestEachObservationHasOneDecisionInEachMode(t *testing.T) {
 		wire.BaselineObservationAccessDenied:       {cold, refuse},
 		wire.BaselineObservationLayoutAbsent:       {cold, refuse},
 		wire.BaselineObservationUnsupportedVersion: {cold, refuse},
+		wire.BaselineObservationAnotherRestored:    {keep, refuse},
+		wire.BaselineObservationUnknownFiles:       {keep, refuse},
+		wire.BaselineObservationInUse:              {keep, refuse},
 		wire.BaselineObservationUnpinned:           {refuse, refuse},
 		wire.BaselineObservationDigestMismatch:     {refuse, refuse},
 		wire.BaselineObservationManifestInvalid:    {refuse, refuse},
@@ -36,6 +40,19 @@ func TestEachObservationHasOneDecisionInEachMode(t *testing.T) {
 		for index, mode := range []wire.BaselineMode{wire.BaselineModeAuto, wire.BaselineModeRequired} {
 			if got := decide(mode, observation); got != want[index] {
 				t.Errorf("%s in mode %s is %s, want %s", observation, mode, got, want[index])
+			}
+			// A replacement changes everything or nothing, so only a complete fit changes the machine.
+			replaced := []wire.BaselineDecision{keep, refuse}[index]
+			switch observation {
+			case wire.BaselineObservationCompatible:
+				replaced = wire.BaselineDecisionReplace
+			case wire.BaselineObservationAlreadyRestored:
+				replaced = reuse
+			case "A_LATER_OBSERVATION":
+				replaced = refuse
+			}
+			if got := decideReplacement(mode, observation); got != replaced {
+				t.Errorf("%s of a replacement in mode %s is %s, want %s", observation, mode, got, replaced)
 			}
 		}
 		if table[observation][1] == refuse && advice[observation] == "" && observation != "A_LATER_OBSERVATION" {

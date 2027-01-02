@@ -1,12 +1,12 @@
 # Cloud session: run the one setup command of a Claude cloud session in a fresh Ubuntu container, then
-# build the CLI and query the checkout without a network. It runs when a branch changes
-# what setup reads, and on main after each new cloud seed. config/cloud-session/AGENTS.md describes
-# the setup.
+# build the CLI and query the checkout without a network. It runs when a branch changes what setup reads, with the
+# baseline that the branch pins. On main it runs after each new Kast build and each new baseline, with the newest
+# baseline, because a session combines both. config/cloud-session/AGENTS.md describes the setup.
 name: Cloud session
 
 on:
   workflow_run:
-    workflows: [Cloud seed]
+    workflows: [Developer release, Kast baseline]
     types: [completed]
     branches: [main]
   push:
@@ -18,7 +18,6 @@ on:
       - .devcontainer/devcontainer.json
       - config/ci/tasks/cloud-session.toml
       - config/cloud-session/**
-      - config/cloud-seed/**
       - install.sh
       - mise.lock
       - mise.toml
@@ -31,19 +30,15 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+# A run after a failed release or baseline has no work. Its own group keeps it from replacing a run that has work.
 concurrency:
-  group: cloud-session-${{ github.ref }}
-  cancel-in-progress: true
+  group: cloud-session-${{ github.ref }}${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('-ignored-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
-    name: Offline build and query from the ${{ matrix.state }} state (linux-x86_64)
+    name: Offline build and query from the baseline (linux-x86_64)
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    strategy:
-      fail-fast: false
-      matrix:
-        # Branch seeds have commit tags. Only main can promote a seed to latest. A Claude session restores the baseline.
-        state: [baseline, matching, earlier]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -57,8 +52,8 @@ jobs:
         with:
           install: false
 
-      # Setup signs in to nothing: a cloud session pulls the public baseline or seed anonymously.
+      # Setup signs in to nothing: a cloud session pulls the public baseline anonymously.
       - name: Set up the session, then build and query without a network
         env:
-          CLOUD_SESSION_CASE: ${{ matrix.state }}
+          CLOUD_SESSION_BASELINE: ${{ github.ref == 'refs/heads/main' && 'latest' || 'pinned' }}
         run: mise run cloud-session:verify

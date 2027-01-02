@@ -13,7 +13,6 @@ import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocu
 import io.github.amichne.kast.protocol.contract.ImpactRepresentationRuleDocument
 import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
-import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.query.contract.QueryImpactExclusionCause
 import io.github.amichne.kast.query.contract.QueryImpactPath
 import io.github.amichne.kast.query.contract.QueryImpactPlacements

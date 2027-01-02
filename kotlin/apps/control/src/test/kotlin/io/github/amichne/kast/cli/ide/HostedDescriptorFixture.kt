@@ -5,7 +5,6 @@ import io.github.amichne.kast.protocol.contract.IdeHostApplicationAdvertisement
 import io.github.amichne.kast.protocol.wire.CanonicalHostedContract
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Fixed host descriptor shapes shared by CLI boundary tests. */
@@ -14,8 +13,6 @@ internal object HostedDescriptorFixture {
     private val operations =
         listOf(
             Operation.DESCRIBE,
-            Operation.CLASS_LOOKUP,
-            Operation.DIRECT_SUPERTYPE,
             Operation.QUERY_RUN,
             Operation.SOURCE_READ,
             Operation.DIAGNOSTIC_CHECK,
@@ -82,8 +79,6 @@ internal object HostedDescriptorFixture {
     @Serializable
     private enum class Operation {
         DESCRIBE,
-        CLASS_LOOKUP,
-        DIRECT_SUPERTYPE,
         QUERY_RUN,
         SOURCE_READ,
         DIAGNOSTIC_CHECK,

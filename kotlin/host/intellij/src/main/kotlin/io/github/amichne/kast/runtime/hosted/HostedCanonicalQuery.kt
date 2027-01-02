@@ -270,7 +270,13 @@ internal fun QueryRunRequest.hostedPeerSelections(
         is QueryRunRequest.Run ->
             when (val source = from) {
                 is QueryFromDocument.Impact -> source.investigation.selectPeerSites(authority)
-                else -> Refinement.Refined(emptyList())
+                is QueryFromDocument.DeclarationKey,
+                is QueryFromDocument.Library,
+                is QueryFromDocument.Location,
+                is QueryFromDocument.References,
+                is QueryFromDocument.Result,
+                is QueryFromDocument.Symbols,
+                is QueryFromDocument.TextWord -> Refinement.Refined(emptyList())
             }
         is QueryRunRequest.Resume,
         is QueryRunRequest.ReadResult -> Refinement.Refined(emptyList())

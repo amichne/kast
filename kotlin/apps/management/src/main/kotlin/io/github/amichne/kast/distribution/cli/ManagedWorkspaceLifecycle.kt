@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.editRestoreCommand
 import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 internal sealed interface WorkspaceScope {
     data object Current : WorkspaceScope

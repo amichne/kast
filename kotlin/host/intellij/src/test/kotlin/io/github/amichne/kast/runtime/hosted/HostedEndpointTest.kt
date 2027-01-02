@@ -82,21 +82,6 @@ class HostedEndpointTest {
     }
 
     @Test
-    fun `direct supertype accepts a qualified identity and rejects mixed selectors`() {
-        assertTrue(
-            HostedRequests.decode(
-                """{"type":"DIRECT_SUPERTYPE","root":"/workspace","qualifiedName":"example.Outer.Child"}"""
-            ) is Refinement.Refined
-        )
-        for (request in
-            listOf(
-                """{"type":"DIRECT_SUPERTYPE","root":"/workspace","qualifiedName":"example..Child"}""",
-                """{"type":"DIRECT_SUPERTYPE","root":"/workspace","qualifiedName":"example.Child","file":"Child.kt","offset":0}""",
-                """{"type":"DIRECT_SUPERTYPE","root":"/workspace","qualifiedName":12}""",
-            )) assertEquals(Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST), HostedRequests.decode(request))
-    }
-
-    @Test
     fun `request evidence distinguishes completed transport from rejected frames without semantic dispatch`() =
         runBlocking {
             val observations = mutableListOf<Pair<HostedEndpointStage, HostedEndpointOutcome>>()
@@ -236,7 +221,7 @@ class HostedEndpointTest {
     fun `a repeated request names the model change that the import must contain`() {
         val repeated = decoded(requests("repeated-request.json").single())
         val first = decoded(requests("first-request.json").single())
-        assertEquals("Subject", assertInstanceOf<HostedRequest.Classes>(repeated.work).lookup.name.value)
+        assertEquals("src", assertInstanceOf<HostedRequest.Diagnostic>(repeated.work).request.path.value)
         assertEquals(ModelInputDemand.Latest, first.demand)
         assertEquals(
             ModelInputDemand.Before(
@@ -294,20 +279,15 @@ class HostedEndpointTest {
 
     @Test
     fun `wire parser closes operation and field shapes before semantic admission`() {
-        assertTrue(
-            HostedRequests.decode("""{"type":"CLASS_LOOKUP","root":"/workspace","name":"Refinement"}""")
-                is Refinement.Refined
-        )
         for (request in
             listOf(
                 "{}",
-                """{"type":"CLASS_LOOKUP","root":"/workspace","name":1}""",
                 """{"type":"IMPORT","root":"/workspace"}""",
                 """{"type":"DESCRIBE","root":"/workspace","extra":true}""",
                 """{"type":"DESCRIBE","type":"DESCRIBE","root":"/workspace"}""",
                 """{type:"DESCRIBE",root:"/workspace"}""",
                 """{"type":"DESCRIBE","root":"/workspace"}{}""",
-            )) {
+            ) + requests("invalid-requests.jsonl")) {
             assertEquals(Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST), HostedRequests.decode(request))
         }
     }

@@ -4,7 +4,6 @@ import io.github.amichne.kast.change.apply.MutationPathSyntax
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 
 /** Versioned immutable historical receipt. Decoding cannot issue successful application or approval proof. */

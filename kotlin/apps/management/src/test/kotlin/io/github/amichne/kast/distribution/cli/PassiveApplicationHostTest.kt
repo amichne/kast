@@ -1,11 +1,11 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -41,6 +41,34 @@ class PassiveApplicationHostTest {
             ObservationState.UNAVAILABLE,
             readApplicationHost(fixture.root, fixture.home) { fixture.process }.state,
         )
+    }
+
+    @Test
+    fun `a Host that advertises every canonical operation is loaded`() {
+        val fixture = fixture()
+        val loaded = fixture.loadedWith(CanonicalOperation.entries.map { it.id.value })
+        fixture.advertise(loaded)
+        val actual = readApplicationHost(fixture.root, fixture.home) { fixture.process }
+        assertEquals(Observation.verified(loaded), actual)
+    }
+
+    @Test
+    fun `an unknown, repeated or absent capability rejects before process inspection`() {
+        val fixture = fixture()
+        for (capabilities in
+            listOf(listOf("query.run", "query.unknown"), listOf("query.run", "query.run"), emptyList())) {
+            fixture.advertise(fixture.loadedWith(capabilities))
+            val rejected =
+                inspectApplicationHost(fixture.root, fixture.home) {
+                    error("capability admission precedes process inspection")
+                }
+            assertEquals(
+                Observation.unavailable<LoadedApplicationHost>("DESCRIPTOR_REJECTED"),
+                rejected.observation,
+                capabilities.toString(),
+            )
+            assertEquals(PassiveHostStep.DESCRIPTOR_ADMISSION, rejected.stage, capabilities.toString())
+        }
     }
 
     @Test
@@ -252,7 +280,19 @@ class PassiveApplicationHostTest {
         val descriptor: Path,
         val loaded: LoadedApplicationHost,
         val process: ApplicationProcessObservation.Present,
-    )
+    ) {
+        fun loadedWith(capabilities: List<String>): LoadedApplicationHost {
+            val compatibility = loaded.compatibility
+            val contract = compatibility.hostedContract.copy(capabilities = capabilities)
+            return loaded.copy(compatibility = compatibility.copy(hostedContract = contract))
+        }
+
+        fun advertise(application: LoadedApplicationHost) {
+            val original =
+                managementJson.decodeFromString<Advertisement<LoadedApplicationHost>>(Files.readString(descriptor))
+            Files.writeString(descriptor, managementJson.encodeToString(original.copy(application = application)))
+        }
+    }
 
     @Serializable
     private data class Product(val buildNumber: String, val launch: List<Launch>, val dataDirectoryName: String)

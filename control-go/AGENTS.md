@@ -18,6 +18,8 @@ code_sources:
   - path: control-go/go.mod
   - path: control-go/internal/agent/agent.go
   - path: control-go/internal/agent/harness.go
+  - path: control-go/internal/baseline/archive/class.go
+  - path: control-go/internal/baseline/replace.go
   - path: control-go/internal/frontend/catalog.go
   - path: control-go/internal/frontend/control.go
   - path: control-go/internal/frontend/invocation.go
@@ -73,6 +75,8 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Serve `kast baseline` and `kast workspace prepare` in [`internal/baseline`](internal/baseline/), beside the signal wait.
   Go moves bytes and owns the commit order. The JVM owns every fact and decision about compatibility, through `--internal-baseline`.
 - Write nothing that Gradle or Kast reads before every component is verified and the restore journal is durable. Import the index before the first rename.
+- Only `--replace` changes a restored state. Give each file form of a used Gradle home its class in [the table](internal/baseline/archive/class.go), with the Gradle or Kast action that writes it. A path without a form is UNKNOWN and refuses the change.
+- Move each old target of [a replacement](internal/baseline/replace.go) before the import, because a file system can refuse the move and the undo then loses nothing. Keep each step safe to repeat: the tests stop after every step. While a journal exists, delete no file that it names. Move a tree with an unknown file to `kept-ID`, and never delete it.
 - Send a registry token only to the host that `KAST_BASELINE_HOST` names. A repository's policy can name any host.
 - For process replacement, run the JVM by `exec`, so lifecycle owners observe one `java` process with the catalog's explicit class path and main class.
   Pass the invoked command as `-Dkast.command`, because the JVM cannot observe it after `exec`.

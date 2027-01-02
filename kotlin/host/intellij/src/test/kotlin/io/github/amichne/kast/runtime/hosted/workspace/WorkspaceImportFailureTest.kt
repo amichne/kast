@@ -17,7 +17,6 @@ import java.net.UnknownHostException
 import java.nio.file.Path
 import java.util.concurrent.CompletionException
 import javax.net.ssl.SSLHandshakeException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals

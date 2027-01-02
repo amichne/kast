@@ -194,7 +194,15 @@ private fun ImpactValueSiteReferenceDocument.matchesParameter(
     when (val actual = role) {
         is ImpactValueRoleDocument.Argument ->
             actual.invocation.hasSameInvocationIdentity(frame.invocation) && actual.index == parameter.index
-        else -> false
+        ImpactValueRoleDocument.ExpressionResult,
+        is ImpactValueRoleDocument.LoopResult,
+        is ImpactValueRoleDocument.StringConversionResult,
+        ImpactValueRoleDocument.LocalBinding,
+        ImpactValueRoleDocument.LocalRead,
+        is ImpactValueRoleDocument.Receiver,
+        is ImpactValueRoleDocument.Formal,
+        ImpactValueRoleDocument.Return,
+        ImpactValueRoleDocument.PropertyAssignment -> false
     }
 
 private fun ImpactValueSiteReferenceDocument.matchesReceiver(
@@ -204,7 +212,15 @@ private fun ImpactValueSiteReferenceDocument.matchesReceiver(
     when (val actual = role) {
         is ImpactValueRoleDocument.Receiver ->
             actual.kind == kind && actual.invocation.hasSameInvocationIdentity(frame.invocation)
-        else -> false
+        ImpactValueRoleDocument.ExpressionResult,
+        is ImpactValueRoleDocument.LoopResult,
+        is ImpactValueRoleDocument.StringConversionResult,
+        ImpactValueRoleDocument.LocalBinding,
+        ImpactValueRoleDocument.LocalRead,
+        is ImpactValueRoleDocument.Argument,
+        is ImpactValueRoleDocument.Formal,
+        ImpactValueRoleDocument.Return,
+        ImpactValueRoleDocument.PropertyAssignment -> false
     }
 
 internal fun ImpactValueSiteReferenceDocument.isIn(owner: ImpactExecutionReferenceDocument): Boolean =

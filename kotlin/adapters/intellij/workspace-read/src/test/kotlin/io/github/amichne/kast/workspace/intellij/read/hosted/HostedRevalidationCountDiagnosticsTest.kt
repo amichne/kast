@@ -36,7 +36,7 @@ class HostedRevalidationCountDiagnosticsTest {
 
     @Test
     fun `cancellation and rejected completion preserve observed revalidation counts without later mutation`() {
-        for (failure in listOf(HostedQueryFailure.CANCELLED, HostedQueryFailure.CONTENT_MOVED)) {
+        for (failure in listOf(HostedQueryFailure.CANCELLED, HostedQueryFailure.MODEL_MOVED)) {
             val receipts = mutableListOf<HostedReadDiagnosticReceipt>()
             val diagnostic = HostedReadDiagnostics({ 0L }, publish = receipts::add)
             diagnostic.count(IntellijReadCounter.REVALIDATION_LOCATORS_RETAINED, amount = 2)

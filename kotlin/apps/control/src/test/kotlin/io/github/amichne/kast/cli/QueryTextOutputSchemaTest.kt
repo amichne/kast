@@ -38,7 +38,6 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 import java.nio.file.FileSystems
 import java.util.UUID
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

@@ -1,5 +1,6 @@
 """Exercise provider boundaries with a private home and no installer or network access."""
 
+import itertools
 import json
 import shlex
 import shutil
@@ -11,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SESSION = Path("config/cloud-session")
+IMAGE = "ghcr.io/example/baseline"
+LATEST = f"sha256:{'b' * 64}"
 
 
 class EnvironmentTest(unittest.TestCase):
@@ -31,9 +34,16 @@ class EnvironmentTest(unittest.TestCase):
         self.command(self.tools, 'echo "tools $*" >> "$HOME/calls"')
         self.command(self.links / "kast", 'echo "kast $1" >> "$HOME/calls"')
         self.command(self.checkout / "install.sh", 'echo "install $*" >> "$HOME/calls"')
+        (self.checkout / "kast-baseline.json").write_text(json.dumps({"baseline": f"{IMAGE}@sha256:{'a' * 64}"}))
+        # The registry answers a token request, then a request for the digest of the tag.
         self.command(
-            self.checkout / "config/cloud-seed/kast-cloud-seed",
-            'echo "seed $*" >> "$HOME/calls"; exit "${SEED_RESULT:-0}"',
+            self.home / "bin/curl",
+            """
+case "${!#}" in
+  "https://ghcr.io/token?scope=repository:example/baseline:pull") echo '{"token": "anonymous"}' ;;
+  https://ghcr.io/v2/example/baseline/manifests/latest) printf %s "${LATEST-$DEFAULT_LATEST}" ;;
+  *) exit 91 ;;
+esac""",
         )
 
     @staticmethod
@@ -50,6 +60,7 @@ class EnvironmentTest(unittest.TestCase):
                 "HOME": str(self.home),
                 "PATH": f"{self.home}/bin:/usr/bin:/bin",
                 "CLOUD_SESSION_KAST_LINK": str(self.home / "launcher"),
+                "DEFAULT_LATEST": LATEST,
                 **settings,
             },
             text=True,
@@ -67,9 +78,9 @@ class EnvironmentTest(unittest.TestCase):
                 self.assertEqual(self.calls.read_text(), "")
 
     def test_trust_store_makes_each_directory_of_the_store_private(self) -> None:
-        shutil.copy2(ROOT / "config/cloud-seed/kast-cloud-seed", self.checkout / "config/cloud-seed/kast-cloud-seed")
+        shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
         option = "-Djavax.net.ssl.trustStore=/session/cacerts"
-        result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store", JAVA_TOOL_OPTIONS=option)
+        result = self.invoke("config/cloud-session/kast-cloud-tools", "trust-store", JAVA_TOOL_OPTIONS=option)
         self.assertEqual(result.returncode, 0, result.stderr)
         store = self.data / "kast-workspaces"
         for directory in (store, store / "shared", store / "shared/gradle"):
@@ -78,34 +89,11 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("systemProp.javax.net.ssl.trustStore=/session/cacerts", properties)
         for path, code in (("/session/cacerts", 0), ("/other/cacerts", 1)):
             option = f"-Djavax.net.ssl.trustStore={path}"
-            result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store", JAVA_TOOL_OPTIONS=option)
+            result = self.invoke("config/cloud-session/kast-cloud-tools", "trust-store", JAVA_TOOL_OPTIONS=option)
             self.assertEqual(result.returncode, code, result.stderr)
             self.assertEqual((store / "shared/gradle/gradle.properties").read_text(), properties)
 
-    def test_only_preflight_rejection_can_fall_back_to_a_cold_install(self) -> None:
-        for code, mode in [("3", "required"), ("1", "auto"), ("2", "auto")]:
-            with self.subTest(code=code, mode=mode):
-                self.calls.write_text("")
-                result = self.invoke(".agents/setup", SEED_RESULT=code, DEV_SEED=mode)
-                self.assertEqual(result.returncode, 1, result.stdout)
-                self.assertEqual(self.calls.read_text().splitlines(), ["tools install", "seed restore"])
-        self.calls.write_text("")
-        result = self.invoke(".agents/setup", SEED_RESULT="3")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("COLD_PREPARATION", result.stderr)
-        self.assertEqual(
-            self.calls.read_text().splitlines(),
-            [
-                "tools install",
-                "seed restore",
-                "install --channel preview",
-                "tools prepare",
-                "kast workspace",
-                "kast stop",
-            ],
-        )
-
-    def test_existing_store_is_never_overlaid_and_incomplete_restore_is_rejected(self) -> None:
+    def test_a_prepared_home_is_reused_without_an_installation(self) -> None:
         (self.data / "kast-workspaces").mkdir(parents=True)
         (self.data / "kast").mkdir()
         (self.data / "kast/management.json").touch()
@@ -115,34 +103,27 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(
             self.calls.read_text().splitlines(), ["tools install", "tools prepare", "kast workspace", "kast stop"]
         )
-        self.calls.write_text("")
-        (self.data / "kast-cloud-seed.incomplete").touch()
-        for operation in ("setup", "resume"):
-            result = self.invoke(f".agents/{operation}")
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("SEED_INCOMPLETE", result.stderr)
-            self.assertEqual(self.calls.read_text(), "")
 
-    def test_a_claude_session_restores_the_pinned_baseline_and_the_other_sessions_restore_the_seed(self) -> None:
+    def test_each_adapter_prepares_the_workspace_from_the_baseline_in_the_selected_mode(self) -> None:
         profile = self.home / ".config/kast/environment.sh"
         profile.parent.mkdir(parents=True)
         profile.write_text("export JAVA_HOME=/pinned\n")
         # The setup keeps the standard output of the preparation, so the fixture reports on the other stream.
         self.command(self.links / "kast", 'echo "kast $1 $2 $3 ${4:-}" >> "$HOME/calls"; echo "java=$JAVA_HOME" >&2')
-        for mode in ("auto", "required"):
-            with self.subTest(mode=mode):
+        for path, mode in itertools.product(("config/cloud-session/setup", ".agents/setup"), ("auto", "required", "off")):
+            with self.subTest(path=path, mode=mode):
                 self.calls.write_text("")
-                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode, JAVA_HOME="/older")
+                result = self.invoke(path, DEV_BASELINE=mode, CLOUD_SESSION_BASELINE="pinned", JAVA_HOME="/older")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("java=/older", result.stderr)
                 self.assertEqual(result.stderr.count("java=/pinned"), 3, result.stderr)
-                self.assertIn("restore=baseline gradle=passed upgrade=skipped index=passed", result.stdout)
+                self.assertIn("restore=baseline gradle=passed index=passed", result.stdout)
                 self.assertEqual(
                     self.calls.read_text().splitlines(),
                     [
                         "tools install",
                         "install --channel preview",
-                        "seed trust-store",
+                        "tools trust-store",
                         "tools gradle",
                         "tools properties",
                         f"kast workspace prepare --baseline {mode}",
@@ -152,9 +133,35 @@ class EnvironmentTest(unittest.TestCase):
                     ],
                 )
         self.calls.write_text("")
-        self.invoke(".agents/setup")
-        self.assertIn("seed restore", self.calls.read_text().splitlines())
-        self.assertNotIn("--baseline", self.calls.read_text())
+        result = self.invoke(".agents/setup", DEV_BASELINE="other")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_DEV_BASELINE: other", result.stderr)
+        self.assertEqual(self.calls.read_text(), "")
+
+    def test_a_session_restores_the_newest_baseline_and_the_pin_only_on_request_or_without_the_registry(self) -> None:
+        (self.home / ".config/kast").mkdir(parents=True)
+        (self.home / ".config/kast/environment.sh").touch()
+        self.command(self.links / "kast", 'echo "kast $*" >> "$HOME/calls"')
+        pinned = "kast workspace prepare --baseline auto --json"
+        for settings, call, message in (
+            ({}, f"{pinned} --from {IMAGE}@{LATEST}", f"baseline={IMAGE}@{LATEST}"),
+            ({"CLOUD_SESSION_BASELINE": "pinned"}, pinned, "baseline=pinned"),
+            ({"DEV_BASELINE": "off"}, pinned.replace("auto", "off"), "baseline=off"),
+            ({"LATEST": ""}, pinned, "BASELINE_LATEST_UNKNOWN"),
+            ({"LATEST": "sha256:short"}, pinned, "BASELINE_LATEST_UNKNOWN"),
+        ):
+            with self.subTest(settings=settings):
+                shutil.rmtree(self.data, ignore_errors=True)
+                self.calls.write_text("")
+                result = self.invoke("config/cloud-session/setup", **settings)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(call, self.calls.read_text().splitlines())
+                self.assertIn(message, result.stderr)
+        self.calls.write_text("")
+        result = self.invoke("config/cloud-session/setup", CLOUD_SESSION_BASELINE="other")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INVALID_SESSION_BASELINE: other", result.stderr)
+        self.assertEqual(self.calls.read_text(), "")
 
     def test_a_setup_with_claude_installs_the_plugin_that_starts_kast_with_each_session(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
@@ -187,7 +194,7 @@ class EnvironmentTest(unittest.TestCase):
         for mode, code, summary in (("auto", 0, "restore=baseline gradle=passed"), ("required", 1, "restore=failed")):
             with self.subTest(mode=mode):
                 shutil.rmtree(self.data, ignore_errors=True)
-                result = self.invoke("config/cloud-session/setup", DEV_SEED=mode)
+                result = self.invoke("config/cloud-session/setup", DEV_BASELINE=mode)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertIn(summary, result.stdout)
 
@@ -201,12 +208,12 @@ class EnvironmentTest(unittest.TestCase):
         self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare || -e $HOME/accept ]]')
         for _ in range(2):
             self.calls.write_text("")
-            result = self.invoke("config/cloud-session/setup", DEV_SEED="required")
+            result = self.invoke("config/cloud-session/setup", DEV_BASELINE="required")
             self.assertEqual(result.returncode, 1, result.stdout)
             self.assertIn("kast workspace prepare", self.calls.read_text().splitlines())
         (self.home / "accept").touch()
         for restore in ("baseline", "reused"):
-            result = self.invoke("config/cloud-session/setup", DEV_SEED="required")
+            result = self.invoke("config/cloud-session/setup", DEV_BASELINE="required")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"restore={restore}", result.stdout)
 
@@ -225,7 +232,7 @@ class EnvironmentTest(unittest.TestCase):
             calls[4:],
             [
                 "tools properties",
-                "kast workspace prepare --baseline auto --json",
+                f"kast workspace prepare --baseline auto --json --from {IMAGE}@{LATEST}",
                 "tools java /store/shared/jdks/content",
                 "tools prepare",
                 f"kast workspace wait --workspace {self.checkout}",
@@ -250,16 +257,15 @@ class EnvironmentTest(unittest.TestCase):
         self.assertIn("restore=baseline gradle=failed", result.stdout)
 
     def test_the_system_trust_store_has_one_password_for_each_gradle_client(self) -> None:
-        seed = (ROOT / "config/cloud-seed/kast-cloud-seed").read_text()
+        tools = (ROOT / SESSION / "kast-cloud-tools").read_text()
         store = self.home / "cacerts"
         store.touch()
         constant = "system_trust_store=/etc/ssl/certs/java/cacerts\n"
-        self.assertEqual(seed.count(constant), 1)
-        script = self.checkout / "config/cloud-seed/kast-cloud-seed"
-        script.write_text(seed.replace(constant, f"system_trust_store={shlex.quote(str(store))}\n"))
+        self.assertEqual(tools.count(constant), 1)
+        self.tools.write_text(tools.replace(constant, f"system_trust_store={shlex.quote(str(store))}\n"))
         for attempt in ("first", "again"):
             with self.subTest(attempt=attempt):
-                result = self.invoke("config/cloud-seed/kast-cloud-seed", "trust-store")
+                result = self.invoke("config/cloud-session/kast-cloud-tools", "trust-store")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 properties = (self.data / "kast-workspaces/shared/gradle/gradle.properties").read_text()
                 self.assertEqual(
@@ -271,7 +277,7 @@ class EnvironmentTest(unittest.TestCase):
                     ],
                 )
 
-    def test_a_refused_baseline_stops_the_setup_and_an_unknown_state_starts_nothing(self) -> None:
+    def test_a_refused_baseline_stops_the_setup(self) -> None:
         (self.home / ".config/kast").mkdir(parents=True)
         (self.home / ".config/kast/environment.sh").touch()
         self.command(self.links / "kast", 'echo "kast $1 $2" >> "$HOME/calls"; [[ $2 != prepare ]]')
@@ -283,7 +289,7 @@ class EnvironmentTest(unittest.TestCase):
             [
                 "tools install",
                 "install --channel preview",
-                "seed trust-store",
+                "tools trust-store",
                 "tools gradle",
                 "tools properties",
                 "kast workspace prepare",
@@ -296,11 +302,6 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("tools=failed restore=baseline", result.stdout)
         self.assertNotIn("tools properties", self.calls.read_text())
-        self.calls.write_text("")
-        result = self.invoke("config/cloud-session/setup", CLOUD_SESSION_STATE="other")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("INVALID_SESSION_STATE: other", result.stderr)
-        self.assertEqual(self.calls.read_text(), "")
 
     def test_foreign_gradle_link_is_preserved(self) -> None:
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
@@ -363,7 +364,7 @@ esac""",
         shutil.copy2(ROOT / SESSION / "kast-cloud-tools", self.tools)
         # A PATH of only these commands, because the machine that runs the test can have a mise of its own.
         commands = self.home / "bin"
-        commands.mkdir()
+        commands.mkdir(exist_ok=True)
         for name in ("bash", "dirname", "mkdir", "mktemp", "sha512sum"):
             (commands / name).symlink_to(shutil.which(name) or self.fail(f"MISSING_TOOL: {name}"))
         self.command(commands / "dpkg-query", "echo 'install ok installed'")

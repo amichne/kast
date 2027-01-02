@@ -221,7 +221,10 @@ internal class IntellijSearchScopeCompiler(
         val pathPolicy =
             when (val scope = request.scope) {
                 is SymbolSearchScope.ExactFile -> IntellijModelPathPolicy.ExactFile(Path.of(scope.file.value))
-                else ->
+                is SymbolSearchScope.GradleProject,
+                is SymbolSearchScope.Module,
+                is SymbolSearchScope.SourceSet,
+                is SymbolSearchScope.Workspace ->
                     IntellijModelPathPolicy.SourceRoots(
                         readableRoots.map { it.observedPath(observation) }.distinct().sortedBy(Path::toString),
                         model.sourceRoots.map { it.observedPath(observation) }.distinct(),

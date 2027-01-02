@@ -20,10 +20,10 @@ import kotlinx.coroutines.launch
 
 /** Exact successful IDE task observation only; resolve/import events cannot trigger a loop. */
 internal class WorkspaceRefreshTaskTrigger(
-    private val project: Project,
-    private val root: CanonicalWorkspaceRoot,
-    private val scope: CoroutineScope,
-    private val request: (WorkspaceRefreshCommand.Request) -> Unit,
+    project: Project,
+    root: CanonicalWorkspaceRoot,
+    scope: CoroutineScope,
+    request: (WorkspaceRefreshCommand.Request) -> Unit,
 ) : Disposable {
     private val policy = WorkspaceRefreshTriggerPolicy()
     private val selected = mutableMapOf<ExternalSystemTaskId, WorkspaceRefreshRule.TaskSuccess>()

@@ -207,14 +207,6 @@ sealed interface HostedQueryFailure {
 
     data object STALE_REQUEST : HostedQueryFailure
 
-    data object INVALID_SELECTION : HostedQueryFailure
-
-    data object DECLARATION_NOT_FOUND : HostedQueryFailure
-
-    data object AMBIGUOUS_DECLARATION : HostedQueryFailure
-
-    data object DECLARATION_IDENTITY_MISMATCH : HostedQueryFailure
-
     data object PROJECT_UNAVAILABLE : HostedQueryFailure
 
     data object INDEXING : HostedQueryFailure
@@ -225,25 +217,9 @@ sealed interface HostedQueryFailure {
 
     data object UNCOMMITTED_DOCUMENTS : HostedQueryFailure
 
-    data object CONTENT_MOVED : HostedQueryFailure
-
     data object MODEL_MOVED : HostedQueryFailure
 
-    data object UNSUPPORTED_MODEL : HostedQueryFailure
-
-    data object UNSUPPORTED_DECLARATION : HostedQueryFailure
-
-    data object UNRESOLVED_SUPERTYPE : HostedQueryFailure
-
-    data object FILE_UNAVAILABLE : HostedQueryFailure
-
-    data object FILE_TOO_LARGE : HostedQueryFailure
-
     data object RESULT_LIMIT_EXCEEDED : HostedQueryFailure
-
-    data object OUTSIDE_SCOPE : HostedQueryFailure
-
-    data object AMBIGUOUS_SCOPE : HostedQueryFailure
 
     data object READ_PREEMPTED : HostedQueryFailure
 
@@ -260,9 +236,6 @@ sealed interface HostedQueryFailure {
     data class ProjectAdmission(
         val cause: io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmissionFailure
     ) : HostedQueryFailure
-
-    data class ModelCapture(val cause: io.github.amichne.kast.workspace.intellij.read.DetachedModelCapture.Rejected) :
-        HostedQueryFailure
 
     data class ReadEpoch(val cause: io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure) :
         HostedQueryFailure

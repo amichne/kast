@@ -7,8 +7,6 @@
     <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:InstallationLifecycleCapabilityTest.kt:InstallationLifecycleCapabilityTest$when (command) { is IdeLifecycleCommand.StopHost -> IdeLifecycleResult.HostStopRequested("host", "update", identity) is IdeLifecycleCommand.SettleHost -> IdeLifecycleResult.HostSettled("host", "update", identity) else -> error("unexpected management command: $command") }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:WorkspacePreparationDeadlineTest.kt:WorkspacePreparationDeadlineTest$when (request) { WorkspaceLifecycleRequest.Inspect -> { delay(200) fixture.inspected() } is WorkspaceLifecycleRequest.Open -> if (issued == 1) IdeLifecycleResult.Blocked(IdeLifecycleFailure.HOST_UNAVAILABLE) else IdeLifecycleResult.Opened(fixture.target) else -> error("unexpected request") }</ID>
-    <ID>ImplicitDefaultLocale:IdeLifecycleExchangeDeadlineTest.kt:IdeLifecycleExchangeDeadlineTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:WorkspaceWaitConfigurationTest.kt:WorkspaceWaitConfigurationTest$"%02x".format(it)</ID>
     <ID>InjectDispatcher:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$IO</ID>
     <ID>InjectDispatcher:InstalledSemanticStartupTest.kt:InstalledSemanticStartupTest$IO</ID>
     <ID>LongParameterList:HostedSocketExchangeFixture.kt:HostedSocketExchangeFixture$private fun peerFixture: PeerFixture</ID>

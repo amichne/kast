@@ -197,7 +197,8 @@ class DiagnosticScanServiceTest {
                     assertEquals(3, fixture.analyses)
                     return
                 }
-                else -> error("Unexpected $result")
+                is DiagnosticScanResult.Qualified,
+                is DiagnosticScanResult.Rejected -> error("Unexpected $result")
             }
         }
         error("scan failed to finish")
@@ -227,7 +228,8 @@ class DiagnosticScanServiceTest {
                     assertEquals((0..8).toList(), pages.flatMap { it.facts }.map { it.location.range.start.value })
                     return
                 }
-                else -> error("Unexpected $result")
+                is DiagnosticScanResult.Qualified,
+                is DiagnosticScanResult.Rejected -> error("Unexpected $result")
             }
         }
         error("scan failed to finish")

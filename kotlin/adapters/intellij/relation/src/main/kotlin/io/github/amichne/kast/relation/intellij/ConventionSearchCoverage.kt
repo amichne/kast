@@ -9,8 +9,13 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.isBinaryDeclaration
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPropertyGetterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySetterSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaSamConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolModality
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolVisibility
 import org.jetbrains.kotlin.psi.KtClass
@@ -117,7 +122,11 @@ private fun IntellijK2RelationProjection.isConventionSubject(function: KtNamedFu
                 symbol.isOperator ||
                     symbol.allOverriddenSymbols.any { (it as? KaNamedFunctionSymbol)?.isOperator == true } ||
                     function.conventionSyntax() != null && canJoinOperator(symbol)
-            else -> false
+            is KaAnonymousFunctionSymbol,
+            is KaConstructorSymbol,
+            is KaPropertyGetterSymbol,
+            is KaPropertySetterSymbol,
+            is KaSamConstructorSymbol -> false
         }
     }
 

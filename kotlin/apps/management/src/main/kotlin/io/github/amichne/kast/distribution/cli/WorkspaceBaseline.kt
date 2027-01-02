@@ -214,10 +214,16 @@ internal fun assessBaseline(baseline: AdmittedBaseline, target: BaselineTarget):
     for (blob in baseline.manifest.blobs.sortedBy { it.kind }) {
         val unmet = requirements(blob.kind).filter { decided[it].orEmpty().isNotEmpty() }
         val required = unmet.map { BaselineRejection(BaselineMismatch.REQUIREMENT_UNMET, it.name, "rejected") }
-        decided[blob.kind] = componentMismatches(blob.kind, baseline, target) + required
+        decided[blob.kind] =
+            privateHome(target.index).ifEmpty { componentMismatches(blob.kind, baseline, target) + required }
     }
     return baseline.manifest.blobs.map { BaselineCandidate(it, requirements(it.kind), decided.getValue(it.kind)) }
 }
+
+private fun privateHome(local: IndexTarget): List<BaselineRejection> =
+    if (local.gradleHomeIsPrivate)
+        listOf(BaselineRejection(BaselineMismatch.GRADLE_HOME, "a need for a shared home", local.gradleHome.toString()))
+    else emptyList()
 
 /** A transform refers to its module, and an index to every archive that it read. No archive is in the build cache. */
 private fun requirements(kind: BaselineComponentKind): List<BaselineComponentKind> =
@@ -296,8 +302,13 @@ internal object GradleHomeLayout {
             BaselineComponentKind.WORKSPACE_INDEX -> null
         }
 
-    fun occupied(gradleHome: Path, gradle: GradleWrapper.Declared): Set<Path> =
-        BaselineComponentKind.entries
+    /** The targets that exist, except those that a replacement of each [free] kind releases. */
+    fun occupied(
+        gradleHome: Path,
+        gradle: GradleWrapper.Declared,
+        free: Set<BaselineComponentKind> = emptySet(),
+    ): Set<Path> =
+        (BaselineComponentKind.entries - free)
             .mapNotNull { path(it, gradle) }
             .map(gradleHome::resolve)
             .filter { Files.exists(it, NOFOLLOW_LINKS) }

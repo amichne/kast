@@ -5,7 +5,6 @@ import io.github.amichne.kast.distribution.contract.HostedCompatibilityStatusFie
 import io.github.amichne.kast.distribution.contract.HostedCompatibilityStatusSyntax
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.HostedServiceUnavailableFailure
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject

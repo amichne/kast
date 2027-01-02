@@ -3,7 +3,6 @@ package io.github.amichne.kast.coordinator.runtime
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable

@@ -35,7 +35,6 @@ import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.query.protocol.RelationPagingFixture
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.junit.jupiter.api.Assertions.assertEquals

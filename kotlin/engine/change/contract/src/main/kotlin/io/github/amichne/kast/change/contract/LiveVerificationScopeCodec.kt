@@ -243,7 +243,7 @@ internal object LiveVerificationScopeCodec {
     private fun String.restoreMeaning(): Refinement<RelationMeaning, LiveAddDeclarationPlanDecodeFailure> =
         when (val meaning = AddDeclarationRelationMeaning.entries.singleOrNull { it.name == this }) {
             null -> rejected()
-            else -> Refinement.Refined(meaning.domain())
+            is AddDeclarationRelationMeaning -> Refinement.Refined(meaning.domain())
         }
 
     private fun RelationMeaning.documentName(): String =

@@ -9,7 +9,6 @@ import io.github.amichne.kast.runtime.hosted.lifecycle.ManagedHeadlessHost
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** How a refresh that cannot start, or that throws while starting, reports its effect result. */

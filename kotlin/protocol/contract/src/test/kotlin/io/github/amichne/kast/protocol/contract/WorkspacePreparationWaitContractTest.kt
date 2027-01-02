@@ -2,7 +2,6 @@ package io.github.amichne.kast.protocol.contract
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

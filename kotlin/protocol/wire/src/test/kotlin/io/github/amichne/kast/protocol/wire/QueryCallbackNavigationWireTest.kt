@@ -112,7 +112,12 @@ private fun rootedPrefix(
                     QueryCallbackNavigationEvidenceWireDocument.DirectInvoke(binding),
                 )
             )
-        else -> error("fixture must carry bound or direct flow")
+        is QueryCallbackBindingWireDocument.DeclaredDependencyContract,
+        is QueryCallbackBindingWireDocument.DeclaredInvoker,
+        is QueryCallbackBindingWireDocument.Default,
+        is QueryCallbackBindingWireDocument.DeferredDependency,
+        is QueryCallbackBindingWireDocument.DependencyContract,
+        is QueryCallbackBindingWireDocument.Unavailable -> error("fixture must carry bound or direct flow")
     }
 }
 

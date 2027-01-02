@@ -3,7 +3,6 @@ package io.github.amichne.kast.distribution.output
 import io.github.amichne.kast.distribution.contract.configuration.CliOutputFailure
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

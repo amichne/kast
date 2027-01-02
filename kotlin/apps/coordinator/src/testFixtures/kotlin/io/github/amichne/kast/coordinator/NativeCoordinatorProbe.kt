@@ -1,7 +1,5 @@
 package io.github.amichne.kast.coordinator
 
-import kotlinx.serialization.encodeToString
-
 /** Typed codecs and assertions for a real native coordinator, without a substituted coordinator or upstream. */
 object NativeCoordinatorProbe {
     val route: String = DaemonManagementProtocol.route

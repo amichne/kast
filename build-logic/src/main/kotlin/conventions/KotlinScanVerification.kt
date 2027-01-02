@@ -27,7 +27,7 @@ private fun <T : KotlinScanTask> Project.registerScan(
     name: String,
     type: Class<T>,
     parserClasspath: FileCollection,
-    configure: T.() -> Unit,
+    settings: T.() -> Unit,
 ): TaskProvider<T> {
     val verification =
         tasks.register(name, type) {
@@ -51,7 +51,7 @@ private fun <T : KotlinScanTask> Project.registerScan(
                 }
             )
             this.parserClasspath.from(parserClasspath)
-            configure()
+            settings()
         }
     tasks.matching { it.name == "check" || it.name == "productBuildGate" }.configureEach { dependsOn(verification) }
     return verification

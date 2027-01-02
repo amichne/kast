@@ -12,7 +12,6 @@ import java.util.HexFormat
 import java.util.UUID
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /**
  * Each Kast build unpacks its runtime, JBR included, under a path named by its archive digest. Gradle starts a new

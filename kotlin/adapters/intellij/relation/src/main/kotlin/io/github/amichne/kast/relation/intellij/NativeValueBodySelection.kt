@@ -4,7 +4,6 @@ package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.ValueInvocation
-import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
@@ -54,10 +53,9 @@ internal fun nativeValueBodySelection(
 
 private fun ValueSite.boundInvocation(callable: RelationEndpoint): ValueInvocation? {
     val invocation =
-        when (val selected = role) {
-            is ValueRole.Argument -> selected.call
-            is ValueRole.Receiver -> selected.call
-            else -> callStack.frames.lastOrNull()?.invocation
+        when (val operand = role.operandCall()) {
+            is ValueOperandCall.Entered -> operand.invocation
+            ValueOperandCall.Absent -> callStack.frames.lastOrNull()?.invocation
         }
     return invocation?.takeIf { it.callable.valueIdentity == callable.valueIdentity }
 }

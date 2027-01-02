@@ -307,6 +307,5 @@ internal class HostedQueryProgress(
 internal fun hostedExecutionOutcome(value: Any?): HostedDiagnosticOutcome =
     when (value) {
         is HostedSemanticRead.Rejected -> HostedDiagnosticOutcome.Rejected(value.failure)
-        is HostedReadPreparation.Rejected -> HostedDiagnosticOutcome.Rejected(value.failure)
         else -> HostedDiagnosticOutcome.Completed
     }

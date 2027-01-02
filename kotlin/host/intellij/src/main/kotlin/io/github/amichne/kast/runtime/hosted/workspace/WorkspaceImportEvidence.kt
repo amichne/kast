@@ -9,7 +9,6 @@ import com.intellij.openapi.externalSystem.model.task.event.ExternalSystemBuildE
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** What one import reported about its own failure. A failed import settles with this reason. */

@@ -3,7 +3,6 @@ package io.github.amichne.kast.distribution.cli
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URI
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

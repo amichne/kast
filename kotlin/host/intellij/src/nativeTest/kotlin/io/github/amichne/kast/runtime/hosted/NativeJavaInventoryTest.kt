@@ -129,7 +129,7 @@ class NativeJavaInventoryTest : NativeSmartModeFixtureTest() {
                 )
                 Rows.Unproven
             }
-            else -> error("Inventory returned $outcome")
+            is OperationOutcome.Qualified -> error("Inventory returned $outcome")
         }
 
     private suspend fun NativeScopedTraceFixture.execute(request: QueryRunRequest.Run) =

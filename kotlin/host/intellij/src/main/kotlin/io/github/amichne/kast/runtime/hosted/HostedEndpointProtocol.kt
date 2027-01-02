@@ -24,8 +24,6 @@ import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.contract.modelBinding
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedClassLookup
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSupertypeSelection
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -34,7 +32,6 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 typealias HostedEndpointFailure = io.github.amichne.kast.protocol.contract.HostedEndpointFailure
@@ -81,16 +78,6 @@ internal sealed interface HostedRequest {
         override val root: CanonicalWorkspaceRoot,
         val command: io.github.amichne.kast.protocol.contract.WorkspaceRefreshCommand,
     ) : Work
-
-    data class Classes(val lookup: HostedClassLookup) : ModelReader {
-        override val root
-            get() = lookup.root
-    }
-
-    data class Supertype(val selection: HostedSupertypeSelection) : ModelReader {
-        override val root
-            get() = selection.root
-    }
 
     /** Effect-aware requests never enter the read-only dispatch set. */
     sealed interface Change : Work
@@ -160,8 +147,7 @@ private fun ModelBinding.demand(): ModelInputDemand =
 
 internal object HostedRequests {
     private const val MODEL_INPUTS = "modelInputs"
-    private val FIELDS =
-        setOf("type", "root", "name", "file", "offset", "qualifiedName", "document", "approval", MODEL_INPUTS)
+    private val FIELDS = setOf("type", "root", "document", MODEL_INPUTS)
 
     fun decode(raw: String): Refinement<HostedRequest, HostedEndpointFailure> {
         val rejected = Refinement.Rejected(HostedEndpointFailure.INVALID_REQUEST)
@@ -172,12 +158,11 @@ internal object HostedRequests {
             while (reader.hasNext()) {
                 val key = reader.nextName()
                 if (json.has(key) || key !in FIELDS) return rejected
-                if (key == "offset" || key == MODEL_INPUTS) {
+                if (key == MODEL_INPUTS) {
                     if (reader.peek() != JsonToken.NUMBER) return rejected
                     val token = reader.nextString()
                     if (!token.matches(Regex("0|[1-9][0-9]{0,9}"))) return rejected
-                    if (key == MODEL_INPUTS) json.addProperty(key, token.toLong())
-                    else json.addProperty(key, token.toInt())
+                    json.addProperty(key, token.toLong())
                 } else {
                     if (reader.peek() != JsonToken.STRING) return rejected
                     json.addProperty(key, reader.nextString())

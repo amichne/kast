@@ -12,7 +12,6 @@ import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscov
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import kotlin.system.exitProcess
-import kotlinx.serialization.encodeToString
 
 internal fun workspaceIndexCommand(): ManagementNode =
     object : ManagementNode("index") {

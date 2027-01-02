@@ -21,7 +21,6 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryStage
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryWire
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val HOSTED_RESPONSE_JSON = Json { encodeDefaults = true }

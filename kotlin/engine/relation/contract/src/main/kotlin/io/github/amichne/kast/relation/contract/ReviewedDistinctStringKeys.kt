@@ -81,7 +81,14 @@ private fun ValueSite.isDirectKeyInput(origin: ReviewedTupleOrigin, binding: Rev
             origin.binding.selected.operation == ReviewedLibraryOperation.PAIR_CONSTRUCTOR &&
                 role.position.value == 0 &&
                 role.call == origin.binding.invocation
-        else -> false
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment -> false
     }
 }
 

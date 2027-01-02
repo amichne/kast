@@ -10,8 +10,6 @@ import kotlinx.serialization.json.Json
 @Serializable
 internal enum class HostResponseOperation {
     STATUS,
-    CLASSES,
-    SUPERTYPE,
     QUERY_RUN,
     SOURCE_READ,
     DIAGNOSTIC_CHECK,
@@ -28,8 +26,6 @@ internal enum class HostResponseOperation {
 internal fun HostOperation.responseOperation(): HostResponseOperation =
     when (this) {
         HostOperation.Status -> HostResponseOperation.STATUS
-        is HostOperation.Classes -> HostResponseOperation.CLASSES
-        is HostOperation.Supertype -> HostResponseOperation.SUPERTYPE
         is HostOperation.Read ->
             when (kind) {
                 HostReadOperation.QUERY_RUN -> HostResponseOperation.QUERY_RUN

@@ -62,7 +62,11 @@ private fun progressText(record: HostProgressRecord): String =
         HostPhase.STARTING -> "Host started; no preparation requested yet"
         HostPhase.READY -> "prepared; no import or index work"
         HostPhase.BLOCKED -> "failed while ${blockedText(record)}"
-        else -> {
+        HostPhase.OPENING,
+        HostPhase.IMPORTING,
+        HostPhase.SCANNING,
+        HostPhase.INDEXING,
+        HostPhase.ADMITTING -> {
             val step = STEPS.indexOf(phase) + 1
             val also = overlappingIndexText(record, phase)?.let { "; also $it" }.orEmpty()
             "step $step of ${STEPS.size}, ${phaseText(phase, record.index)}$also"

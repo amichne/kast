@@ -19,7 +19,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import java.util.concurrent.CompletableFuture
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** What an imported project structure proves about the build at its root. */

@@ -193,7 +193,9 @@ private fun DiagnosticScanPage.progress(
                         DiagnosticScanStop.AnalysisPending -> DiagnosticProgressStage.ANALYSIS
                         DiagnosticScanStop.OutputPending -> DiagnosticProgressStage.OUTPUT
                     }
-                else -> DiagnosticProgressStage.FINISHED
+                is DiagnosticScanResult.Complete,
+                is DiagnosticScanResult.Qualified,
+                is DiagnosticScanResult.Rejected -> DiagnosticProgressStage.FINISHED
             }
     val known =
         when (val parsed = DiagnosticKnownCountDocument.parse(knownDiagnosticCount.value)) {

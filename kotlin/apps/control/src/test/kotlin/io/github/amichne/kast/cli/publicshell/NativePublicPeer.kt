@@ -28,7 +28,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -339,8 +338,6 @@ private data class PeerRejection(val type: String = "HOST_REJECTED", val failure
 private fun peerOperations(): List<String> =
     listOf(
         "DESCRIBE",
-        "CLASS_LOOKUP",
-        "DIRECT_SUPERTYPE",
         "QUERY_RUN",
         "SOURCE_READ",
         "DIAGNOSTIC_CHECK",

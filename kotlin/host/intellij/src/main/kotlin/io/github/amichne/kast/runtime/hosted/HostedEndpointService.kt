@@ -14,9 +14,7 @@ import io.github.amichne.kast.runtime.hosted.lifecycle.inspectionDocument
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputCoverage
 import io.github.amichne.kast.runtime.hosted.workspace.ModelInputDemand
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryResult
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
-import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryWire
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.*
@@ -25,7 +23,7 @@ import kotlinx.serialization.json.Json
 
 /** Project-owned carrier composing passive reads and an explicitly requested workspace lifecycle. */
 @Service(Service.Level.PROJECT)
-class HostedEndpointService(private val project: Project, private val scope: CoroutineScope) : Disposable {
+class HostedEndpointService(private val project: Project, scope: CoroutineScope) : Disposable {
     private val hostAdmission =
         com.intellij.openapi.application.ApplicationManager.getApplication()
             .getService(io.github.amichne.kast.runtime.hosted.lifecycle.IdeLifecycleApplication::class.java)
@@ -295,18 +293,6 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                             )
                         )
                 )
-            is HostedRequest.Classes ->
-                when (val result = query.lookup(query.endpoint, request.lookup)) {
-                    is io.github.amichne.kast.workspace.intellij.read.hosted.HostedIndexResult.Rejected ->
-                        HostedResponse.ReadRejected(result.failure, result.stage)
-                    is io.github.amichne.kast.workspace.intellij.read.hosted.HostedIndexResult.Published ->
-                        HostedResponse.Completed(HostedQueryWire.encode(result, limits))
-                }
-            is HostedRequest.Supertype ->
-                when (val result = query.query(query.endpoint, request.selection)) {
-                    is HostedQueryResult.Rejected -> HostedResponse.ReadRejected(result.failure, result.stage)
-                    is HostedQueryResult.Published -> HostedResponse.Completed(HostedQueryWire.encode(result))
-                }
             is HostedRequest.PlanChange ->
                 observeHostedChange(HostedChangeStage.PLANNING) { planHostedChange(project, query, request, limits) }
             is HostedRequest.Read -> query.dispatchRead(project, request, trace, limits)

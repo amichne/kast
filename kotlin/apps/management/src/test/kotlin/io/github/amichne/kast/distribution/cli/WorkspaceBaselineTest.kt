@@ -20,7 +20,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -51,6 +50,19 @@ class WorkspaceBaselineTest {
                     ),
             ),
             rejected(moved),
+        )
+    }
+
+    @Test
+    fun `a Gradle home inside the workspace takes nothing, because a replacement removes the workspace`() {
+        val home = Path.of("$STORE/containers/${"1".repeat(64)}/state/home/.gradle")
+        val same = MANIFEST.copy(paths = BaselinePaths(STORE, home.toString()))
+        assertEquals(
+            MANIFEST.blobs.associate { it.kind to setOf(BaselineMismatch.GRADLE_HOME) },
+            rejected(
+                target(index = TARGET.copy(gradleHome = home), seeding = BaselineSeeding.WORKSPACE_EXISTS),
+                same,
+            ),
         )
     }
 
@@ -106,6 +118,8 @@ class WorkspaceBaselineTest {
         Files.createDirectories(home.resolve("caches/modules-2"))
         val modules = Path.of("$STORE/shared/gradle/caches/modules-2")
         assertEquals(setOf(home.resolve("caches/modules-2")), GradleHomeLayout.occupied(home, baseline().gradle))
+        val released = setOf(BaselineComponentKind.GRADLE_MODULES)
+        assertEquals(emptySet<Path>(), GradleHomeLayout.occupied(home, baseline().gradle, released))
         assertEquals(
             mapOf(
                 BaselineComponentKind.GRADLE_MODULES to setOf(BaselineMismatch.TARGET_OCCUPIED),

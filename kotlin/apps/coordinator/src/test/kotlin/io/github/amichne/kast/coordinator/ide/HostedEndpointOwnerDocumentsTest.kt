@@ -52,7 +52,6 @@ class HostedEndpointOwnerDocumentsTest {
         val operations: List<String> =
             listOf(
                 "DESCRIBE",
-                "CLASS_LOOKUP",
                 "SUPERTYPE_LOOKUP",
                 "SYMBOL_DISCOVER",
                 "SYMBOL_INSPECT",

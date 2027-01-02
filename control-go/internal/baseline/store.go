@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -24,6 +25,9 @@ const (
 	receiptName    = "receipt.json"
 	lockName       = "restore.lock"
 	stagingPrefix  = "staging-"
+	// A sweep never deletes these two. The first belongs to a journal, and the second holds files of a person.
+	retiredPrefix = "retired-"
+	keptPrefix    = "kept-"
 )
 
 // maximumRecord bounds a journal or a receipt.
@@ -92,6 +96,37 @@ func (s store) receipt() (wire.BaselineReceipt, bool, error) {
 	return read[wire.BaselineReceipt](s, receiptName)
 }
 
+// supplied are all components that a receipt records.
+func supplied(receipt wire.BaselineReceipt) []wire.BaselineRestored {
+	restored := slices.Clone(receipt.Restored)
+	if receipt.Earlier != nil {
+		restored = append(restored, *receipt.Earlier...)
+	}
+	return restored
+}
+
+// held is the receipt while this machine still has something that it records. Otherwise no state is restored here.
+func (s store) held(workspace wire.BaselineWorkspace) (*wire.BaselineReceipt, error) {
+	receipt, found, err := s.receipt()
+	if err != nil || !found {
+		return nil, err
+	}
+	if receipt.Donor != "" && (workspace.Prepared || workspace.Seedable) {
+		return &receipt, nil
+	}
+	for _, restored := range supplied(receipt) {
+		if restored.Target == "" {
+			continue
+		}
+		if present, err := exists(restored.Target); err != nil {
+			return nil, unwritable(err)
+		} else if present {
+			return &receipt, nil
+		}
+	}
+	return nil, nil
+}
+
 // write replaces a record durably: a reader sees the previous one or the complete new one, also after a power loss.
 func (s store) write(name string, record any) error {
 	file, err := os.CreateTemp(s.directory, "."+name+"-")
@@ -133,12 +168,27 @@ func (s store) sweep() error {
 	}
 	for _, entry := range entries {
 		if strings.HasPrefix(entry.Name(), stagingPrefix) {
-			if err := os.RemoveAll(filepath.Join(s.directory, entry.Name())); err != nil {
+			if err := discard(filepath.Join(s.directory, entry.Name())); err != nil {
 				return unwritable(err)
 			}
 		}
 	}
 	return nil
+}
+
+// discard deletes a tree of this package. A tree that Gradle unpacked can hold directories without write permission.
+func discard(path string) error {
+	err := os.RemoveAll(path)
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	err = filepath.WalkDir(path, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.IsDir() {
+			return err
+		}
+		return os.Chmod(name, 0o700)
+	})
+	return errors.Join(err, os.RemoveAll(path))
 }
 
 func syncDirectory(path string) error {

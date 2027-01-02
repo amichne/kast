@@ -1,7 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import kotlinx.serialization.encodeToString
-
 internal fun presentProvisioning(
     outcome: ProvisionOutcome,
     json: Boolean,

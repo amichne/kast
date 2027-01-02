@@ -34,7 +34,14 @@ internal object QueryBindingTasks {
                     state.contractViolation = true
                     false
                 }
-            else -> {
+            is ExactQueryStage.Trace,
+            is ExactQueryStage.Where,
+            is ExactQueryStage.Related,
+            is ExactQueryStage.Walk,
+            is ExactQueryStage.Distinct,
+            is ExactQueryStage.Concat,
+            is ExactQueryStage.Set,
+            is ExactQueryStage.Join -> {
                 state.contractViolation = true
                 false
             }

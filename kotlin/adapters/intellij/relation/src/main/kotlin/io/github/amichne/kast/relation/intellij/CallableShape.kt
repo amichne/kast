@@ -3,9 +3,11 @@
 package io.github.amichne.kast.relation.intellij
 
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.symbols.KaAnonymousObjectSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaTypeParameterSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
@@ -118,7 +120,9 @@ private fun KaTypeArgumentWithVariance.shape(type: TypeShape): TypeShape =
 internal fun KaSession.expandedClass(id: ClassId): ClassId =
     when (val alias = findClassLike(id)) {
         is KaTypeAliasSymbol -> alias.expandedType.expandedSymbol?.classId ?: id
-        else -> id
+        null,
+        is KaAnonymousObjectSymbol,
+        is KaNamedClassSymbol -> id
     }
 
 /** Whether an `expect` member with this shape has [actual] as its member. [expand] names the class on that platform. */

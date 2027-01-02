@@ -195,12 +195,11 @@ internal fun ImpactValueSiteReferenceDocument.conservesReviewedReceiverCondition
 ): Boolean {
     if (target.conditions.values.size != conditions.values.size + 1) return false
     if (!conditions.values.hasSameConditions(target.conditions.values.dropLast(1))) return false
-    return when (val added = target.conditions.values.last()) {
-        is ImpactValueConditionDocument.ReviewedCallbackNormalReturn ->
+    return target.conditions.values.last().let { added ->
+        added is ImpactValueConditionDocument.ReviewedCallbackNormalReturn &&
             binding.matchesOwner(added.binding) &&
-                added.sourceSite().hasSameValueIdentity(copy(conditions = EmptyImpactConditions)) &&
-                added.useRange == target.range
-        else -> false
+            added.sourceSite().hasSameValueIdentity(copy(conditions = EmptyImpactConditions)) &&
+            added.useRange == target.range
     }
 }
 

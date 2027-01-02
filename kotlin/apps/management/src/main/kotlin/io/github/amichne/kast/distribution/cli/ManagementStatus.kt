@@ -14,7 +14,6 @@ import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Transient
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** The command the caller ran, as the Control executable passes it to the JVM entry. */

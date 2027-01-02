@@ -52,7 +52,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 
 internal class HostedCompletionRejectionCase(
     private val fixture: RelationPagingFixture = RelationPagingFixture.published(),
-    private val connections: List<io.github.amichne.kast.relation.contract.RelationFact> = emptyList(),
+    connections: List<io.github.amichne.kast.relation.contract.RelationFact> = emptyList(),
 ) {
     val store = QueryStateStore(clock = { 0L })
     lateinit var claim: QueryExecutionClaim

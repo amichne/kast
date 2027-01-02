@@ -52,7 +52,11 @@ private constructor(
                             .refinedForQueryOrNull()
                             ?.value ?: return contractRejected()
                     }
-                    else -> restored.result.rowCount
+                    QueryOutputDocument.BindingRows,
+                    QueryOutputDocument.Occurrences,
+                    is QueryOutputDocument.Symbols,
+                    QueryOutputDocument.TraversalRecords,
+                    QueryOutputDocument.ValuePaths -> restored.result.rowCount
                 }
             val cursor = QueryResultCursor.parse(count).refinedForQueryOrNull() ?: return contractRejected()
             return Refinement.Refined(request.detailPresentation(cursor))

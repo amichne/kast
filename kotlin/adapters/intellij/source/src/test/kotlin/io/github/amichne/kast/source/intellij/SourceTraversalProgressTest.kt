@@ -207,15 +207,15 @@ class SourceTraversalProgressTest {
             val selected = request.entities as EntitySelection.Matching
             val projection =
                 IntellijSourceEntityAttempt.collect(
-                    IntellijSourceExecution(request.resources, { 0L }),
-                    selected,
-                    cursor,
-                    request.entityLimit,
+                    execution = IntellijSourceExecution(request.resources) { 0L },
+                    selection = selected,
+                    cursor = cursor,
+                    limit = request.entityLimit,
                 ) { attempt ->
                     NativeSourceEntityEnumerator(
-                            LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
-                            NativeSourceRegion(file.textRange, SourceRegionKind.FILE, file),
-                            region,
+                            document = LiveSourceDocument(snapshot, file.text, LiveSourceFile.Kotlin(file)),
+                            region = NativeSourceRegion(file.textRange, SourceRegionKind.FILE, file),
+                            regionSelector = region,
                             includeDeclarations = true,
                             includeParameters = EntityFilter.Parameters in selected.filters,
                             includeCalls = false,

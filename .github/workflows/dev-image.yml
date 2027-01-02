@@ -12,7 +12,6 @@ on:
       - .python-version
       - mise.toml
       - mise.lock
-      - config/cloud-seed/settings.sh
       - config/cloud-session/Dockerfile
       - config/cloud-session/access
       - config/cloud-session/environment
@@ -65,7 +64,7 @@ jobs:
       - name: Prepare a non-root checkout and prove offline readiness
         env:
           DEV_IMAGE: ${{ needs.candidate.outputs.image }}
-          DEV_SEED: auto
+          DEV_BASELINE: auto
         run: mise run cloud-session:verify
 
   promote:

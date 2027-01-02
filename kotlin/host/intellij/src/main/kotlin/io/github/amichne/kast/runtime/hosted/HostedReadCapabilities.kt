@@ -13,7 +13,6 @@ internal object HostedReadCapabilities {
             CanonicalOperationWireBindings.callReplacementPlan,
             CanonicalOperationWireBindings.inspectionRun,
         )
-    val operations: List<String> =
-        listOf("DESCRIBE", "CLASS_LOOKUP", "DIRECT_SUPERTYPE") + bindings.map { it.operation.name }
+    val operations: List<String> = listOf("DESCRIBE") + bindings.map { it.operation.name }
     val querySchema: String = CanonicalOperationWireBindings.queryRun.schema.value
 }

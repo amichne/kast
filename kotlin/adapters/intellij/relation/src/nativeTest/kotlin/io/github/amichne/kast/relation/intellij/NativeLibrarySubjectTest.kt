@@ -227,12 +227,12 @@ class NativeLibrarySubjectTest : NativeLibraryFixture() {
             .toSet()
 
     private fun function(name: String, vararg: Boolean): PsiNamedElement =
-        KotlinTopLevelFunctionFqnNameIndex.get(name, project, GlobalSearchScope.allScope(project)).first {
+        KotlinTopLevelFunctionFqnNameIndex[name, project, GlobalSearchScope.allScope(project)].first {
             it.valueParameters.any { parameter -> parameter.isVarArg } == vararg
         }
 
     private fun extension(name: String, receiver: String): PsiNamedElement =
-        KotlinTopLevelFunctionFqnNameIndex.get(name, project, GlobalSearchScope.allScope(project)).single {
+        KotlinTopLevelFunctionFqnNameIndex[name, project, GlobalSearchScope.allScope(project)].single {
             it.receiverTypeReference?.text?.substringBefore('<')?.substringAfterLast('.') == receiver
         }
 
@@ -252,7 +252,7 @@ class NativeLibrarySubjectTest : NativeLibraryFixture() {
     }
 
     private fun classlike(name: String): PsiNamedElement =
-        KotlinFullClassNameIndex.get(name, project, GlobalSearchScope.allScope(project)).single()
+        KotlinFullClassNameIndex[name, project, GlobalSearchScope.allScope(project)].single()
 
     private fun libraryFixture(source: String = SOURCE): NativeReferenceFixture {
         lateinit var fixture: NativeReferenceFixture

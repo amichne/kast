@@ -2,7 +2,6 @@ package io.github.amichne.kast.runtime.hosted.workspace
 
 import com.intellij.openapi.diagnostic.Logger
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** How much of the planned refresh a read rescans. */

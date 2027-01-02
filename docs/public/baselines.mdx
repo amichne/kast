@@ -16,6 +16,12 @@ x-slopsentral-claims: |
     in docs/public/baselines.mdx#when-it-does-not-work
     pins symbol kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/baseline/BaselineContract.kt::BaselineMismatch
     pins file control-go/internal/baseline/failure.go
+  claim baseline-replace "Without `--replace`, Kast keeps the old baseline and prints this command."
+    in docs/public/baselines.mdx#change-a-machine-that-already-has-one
+    pins file control-go/internal/baseline/decide.go
+  claim baseline-build-logic-paths "With `gradleBuildCache`, also list each directory of your own build logic below `paths`, such as `buildSrc/**`."
+    in docs/public/baselines.mdx#publish-from-github
+    pins symbol .github/scripts/ci/test_workspace_baseline.py::OwnBaselineTest
   claim baseline-java "Run `unset JAVA_HOME` before `kast workspace prepare`, and Kast does the same."
     in docs/public/baselines.mdx#describe-your-build
     pins file control-go/internal/baseline/build.go
@@ -137,6 +143,8 @@ Commit both files to your default branch. The push starts the first run. If your
 The workflow makes the baseline in a clean container. A second machine restores it, goes offline, builds, and asks for your `readiness` declaration. Only then does the workflow publish. In a pull request it checks and publishes nothing.
 
 You don’t need a run for each source change. Start one by hand after you change `prepare`, `generate`, `readiness`, `gradleModel` or `gradleBuildCache`.
+
+With `gradleBuildCache`, also list each directory of your own build logic below `paths`, such as `buildSrc/**`. A change there gives each Gradle task a new cache key, so each checkout runs the tasks again until the next baseline.
 
 <Accordion title="Try it in a pull request first">
   Without this, the first proof comes after you merge. Add a second trigger below `on:`:
@@ -265,6 +273,23 @@ Your own Gradle commands can use the same files. Export the `GRADLE_USER_HOME` t
   </Accordion>
 </AccordionGroup>
 
+## Change a machine that already has one
+
+Get the commit that names the new digest. Then run this in the checkout:
+
+```shell
+kast workspace prepare --replace
+```
+
+You need a Kast version after 1.2.0. Without `--replace`, Kast keeps the old baseline and prints this command. Your answers stay complete.
+
+Kast downloads and checks all new files first. Then it changes the machine. It keeps the Kast data of your other projects, and the libraries, Gradle versions and JDKs that Gradle downloaded.
+
+- **Look first:** `kast baseline plan --replace` changes nothing. It shows the size of the download, what stays, and what prevents the change.
+- **Stop your other projects:** if Kast names one, run `kast stop` and `./gradlew --stop` in it. Kast ends the idle processes of this checkout itself.
+- **Build your other projects once with a network:** the new baseline brings its own list of downloaded modules. An offline build of another project can fail until Gradle adds that project to the list. Its Kast answers don’t need this.
+- **If the command stops halfway,** run it again. Kast completes the change or returns to the old baseline.
+
 ## Check who made it
 
 A digest proves which files you get. A signature proves who made them. In a public repository, check it before you commit a new digest:
@@ -295,7 +320,7 @@ Kast sends the token only to that host. A Claude setup script can’t read these
 ## Go back or stop
 
 - **Use an older baseline:** revert the commit that changed the digest. Each new machine then restores the older one. A failed run never changes a published baseline. The workflow deletes old ones, and keeps each that `kast-baseline.json` names on any branch. `retain` sets how many earlier ones stay.
-- **Change the baseline of a machine that already has one:** the machine keeps its first baseline, and its answers stay complete. To change it, clean the machine, then restore again.
+- **Use an older baseline on a machine that already has a newer one:** see [Change a machine that already has one](/baselines#change-a-machine-that-already-has-one).
 - **Clean a machine:** run `kast reset` and read what it deletes, which includes the Kast data of your other projects. Then run `kast reset --yes` and install Kast again.
 - **Stop:** delete the workflow, `kast-baseline.json` and the package.
 
@@ -316,6 +341,9 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 
 | Kast says | Do this |
 | --- | --- |
+| `ANOTHER_RESTORED` | This machine holds another baseline. To change it, run `kast workspace prepare --replace`. |
+| `UNKNOWN_FILES` | Neither Gradle nor Kast made the files that Kast names, so it changes nothing. Move them away, then run the command again. |
+| `IN_USE` | Another project uses the same Gradle files. Run `kast stop` and `./gradlew --stop` in each project that Kast names. |
 | `POLICY_INCOMPLETE` | Commit `kast-baseline.json` with `prepare` and `readiness` in the Gradle root. |
 | `BUILD_FAILED` while it verifies offline | Read the Gradle error. Add the missing task to `prepare`, or the missing tool to `packages`. |
 | `EVIDENCE_MISSING` with a number of files | Run the workflow again. If it repeats, [open an issue](https://github.com/amichne/kast/issues) with the list. |
@@ -323,7 +351,7 @@ Run `kast baseline plan`. It changes nothing. Kast names a reason for each part 
 | `PUBLIC_NOT_ALLOWED` | Your repository is public. Add `public: true` below `with:` if everyone can read the baseline. |
 | `PACKAGE_TOO_VISIBLE` | More people can read the package than the repository. Change the package settings, or set `image` to a new name. |
 | `HISTORY_MISSING` | Someone replaced the history of your default branch. Delete the `latest` version of the package and run again. |
-| `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. |
+| `STORE_ROOT` or `GRADLE_HOME` | Add this home directory to `homes`, and don’t set `GRADLE_USER_HOME` before the restore. A workspace with `KAST_WORKSPACE_DEPENDENCY_SHARING=PRIVATE` can’t use a baseline. |
 | `IDE_DISTRIBUTION`, `INDEX_FORMAT` or `UNSUPPORTED_VERSION` | Install the Kast version that the workflow names. |
 | `TARGET_OCCUPIED`, `WORKSPACE_EXISTS` or `SNAPSHOT_OCCUPIED` | Gradle or Kast ran here first, or this machine already has a baseline. [Clean it](#go-back-or-stop) if you need the new one. |
 | `UNPINNED` | Add `@sha256:DIGEST` to the reference. |

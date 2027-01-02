@@ -122,7 +122,13 @@ internal class IntellijFactoryBodyCalls(private val context: IntellijCallbackFlo
                     symbol.psi == null ->
                         when (val boundary = sourceLessCallable(symbol)) {
                             is IntellijK2ResolvedDeclaration.SourceLess -> sourceLess(occurrence, boundary.callable)
-                            else -> rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+                            is IntellijK2ResolvedDeclaration.Found,
+                            IntellijK2ResolvedDeclaration.InvokeReceiver,
+                            is IntellijK2ResolvedDeclaration.FunctionInvocation,
+                            is IntellijK2ResolvedDeclaration.ParameterInvocation,
+                            IntellijK2ResolvedDeclaration.Unresolved,
+                            is IntellijK2ResolvedDeclaration.Unsupported ->
+                                rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
                         }
                     else -> named(occurrence, symbol.psi)
                 }

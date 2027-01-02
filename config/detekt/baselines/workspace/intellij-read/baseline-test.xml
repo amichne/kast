@@ -2,25 +2,13 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:DetachedModelClassContract.kt:DetachedModelClassContract$private fun isForbidden: Boolean</ID>
     <ID>CognitiveComplexMethod:EpochSignalClassContract.kt:EpochSignalClassContract$internal fun rejectsProductionMember: Boolean</ID>
     <ID>ComplexCondition:EpochSignalFixtures.kt:EpochFixtureSample$projectCounter != before.projectCounter || gradleRoot != before.gradleRoot || lastImportTimestamp != before.lastImportTimestamp || lastSuccessfulImportTimestamp != before.lastSuccessfulImportTimestamp</ID>
-    <ID>CyclomaticComplexMethod:DetachedModelClassContract.kt:DetachedModelClassContract$private fun isForbidden: Boolean</ID>
-    <ID>CyclomaticComplexMethod:DetachedModelTest.kt:DetachedModelTest$private fun recursivelyObservedSurface: Set&lt;String></ID>
     <ID>CyclomaticComplexMethod:EpochSignalClassContract.kt:EpochSignalClassContract$internal fun rejectsProductionMember: Boolean</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:HostedReadRecoveryTest.kt:HostedReadRecoveryTest$when (cause) { HostedPublicationFailureCause.EXPIRED, HostedPublicationFailureCause.DEPENDENCY_UNAVAILABLE -> "The retained semantic execution state is no longer usable. Start a fresh read; this result did not publish a successor." HostedPublicationFailureCause.CAPACITY_EXCEEDED -> "The host could not retain this page and its unfinished work within the declared capacity. Inspect the retention limits and reduce the retained work before starting a fresh read." else -> null }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:HostedWorkspaceReadinessHistoryTest.kt:HostedWorkspaceReadinessHistoryTest$when (current) { is WorkspaceCapabilityReadiness.Unavailable -> current.detail is WorkspaceCapabilityReadiness.Pending -> current.detail else -> error("Unexpected current observation") }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:HostedWorkspaceReadinessTest.kt:HostedWorkspaceReadinessTest$when (failure) { ProjectReadEpochObservationFailure.ProjectDisposed -> WorkspaceCapabilityReadiness.Blocked( identity, WorkspaceReadinessReason.PROJECT_DISPOSED, WorkspaceReadinessNextAction.REOPEN_PROJECT, WorkspaceReadinessDetail.EpochRejected(failure), ) ProjectReadEpochObservationFailure.DumbMode -> WorkspaceCapabilityReadiness.Pending( identity, WorkspaceReadinessReason.INDEXING, WorkspaceReadinessNextAction.OBSERVE_AGAIN, WorkspaceReadinessDetail.EpochRejected(failure), ) else -> WorkspaceCapabilityReadiness.Pending( identity, WorkspaceReadinessReason.NATIVE_WORK, WorkspaceReadinessNextAction.OBSERVE_SETTLEMENT, WorkspaceReadinessDetail.EpochRejected(failure), ) }</ID>
-    <ID>ForbiddenSuppress:DetachedModelNegativeTest.kt:DetachedModelNegativeTest$@Suppress("UNCHECKED_CAST", "PLATFORM_CLASS_MAPPED_TO_KOTLIN")</ID>
-    <ID>ForbiddenSuppress:DetachedModelTest.kt:DetachedModelTest$@Suppress("UNCHECKED_CAST", "PLATFORM_CLASS_MAPPED_TO_KOTLIN")</ID>
     <ID>ForbiddenSuppress:ProjectReadEpochVfsOverflowTest.kt:ProjectReadEpochVfsOverflowTest$@Suppress("UNCHECKED_CAST")</ID>
-    <ID>InvalidPackageDeclaration:ConfiguredModelLimitsTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedClasspathUrlRefinementTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedModelClassContract.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedModelFixtures.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedModelNegativeTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedModelTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>InvalidPackageDeclaration:DetachedSourceRootUrlObservationTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:EpochSignalClassContract.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:EpochSignalProductionResources.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:ProjectReadEpochDetachmentTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
@@ -28,13 +16,7 @@
     <ID>InvalidPackageDeclaration:VfsPassiveAdmissionFixtures.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:VfsPassiveAdmissionNegativeTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:VfsPassiveAdmissionTest.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
-    <ID>LargeClass:DetachedModelClassContract.kt:DetachedModelClassContract</ID>
-    <ID>LargeClass:DetachedModelNegativeTest.kt:DetachedModelNegativeTest</ID>
     <ID>LargeClass:EpochSignalClassContract.kt:EpochSignalClassContract</ID>
-    <ID>LongMethod:DetachedModelClassContract.kt:DetachedModelClassContract$fun verify: List&lt;DetachedModelClassContractFailure></ID>
-    <ID>LongMethod:DetachedModelClassContract.kt:DetachedModelClassContract$private fun parseClass: DetachedModelClassView?</ID>
-    <ID>LongMethod:DetachedModelNegativeTest.kt:DetachedModelNegativeTest$private fun moduleCases: List&lt;ModuleCase></ID>
-    <ID>LongMethod:DetachedModelTest.kt:DetachedModelTest$@Test fun `capture retains exact facts in deterministic order under permutation`</ID>
     <ID>LongMethod:EpochSignalCharacterizationNegativeTest.kt:EpochSignalCharacterizationNegativeTest$@Test fun `every missing or weakened two-sample characterization case is rejected`</ID>
     <ID>LongMethod:EpochSignalCharacterizationTest.kt:EpochSignalCharacterizationTest$@Test fun `root-filtered VFS events detect exact inbound outbound and storm movement`</ID>
     <ID>LongMethod:EpochSignalCharacterizationTest.kt:IdeProjectReadEpochTest$@Test fun `live source maps lifecycle dumb root Gradle stage and preemption failures`</ID>
@@ -42,12 +24,10 @@
     <ID>LongMethod:EpochSignalProductionResources.kt:private fun adapterEpochResources: List&lt;String></ID>
     <ID>LongMethod:ExistingProjectAdmissionNegativeTest.kt:ExistingProjectAdmissionNegativeTest$private fun rejectionCases: List&lt;RejectionCase></ID>
     <ID>LongMethod:ExistingProjectAdmissionTest.kt:ExistingProjectAdmissionTest$@Test fun `project service session retains one epoch authority across repeated admission`</ID>
-    <ID>LongParameterList:DetachedModelFixtures.kt:internal fun detachedModuleBoundary: DetachedModuleBoundary</ID>
     <ID>LongParameterList:EpochSignalFixtures.kt:private fun epochCase</ID>
     <ID>LongParameterList:ExistingProjectAdmissionFixtures.kt:RecordingProjectObservation</ID>
     <ID>LongParameterList:GradleModuleFixture.kt:internal fun sourceFolder: SourceFolder</ID>
     <ID>MatchingDeclarationName:VfsPassiveAdmissionFixtures.kt:RecordingFreshnessEpochSource</ID>
-    <ID>MultilineLambdaItParameter:BytecodeContractMutationTest.kt:BytecodeContractMutationTest${ it is DetachedModelClassContractFailure.ForbiddenMember &amp;&amp; it.member.owner == "java/lang/Thread" &amp;&amp; it.member.name == "sleep" }</ID>
     <ID>MultilineLambdaItParameter:BytecodeContractMutationTest.kt:BytecodeContractMutationTest${ it is EpochClassContractFailure.ForbiddenMember &amp;&amp; it.member.owner == "java/lang/Thread" &amp;&amp; it.member.name == "sleep" }</ID>
     <ID>MultilineLambdaItParameter:HostedCallbackProofDiagnosticsTest.kt:HostedCallbackProofDiagnosticsTest${ (it.getValue("counter") as JsonPrimitive).content in setOf( "CALLBACK_PROOF_RETENTION_BYTE_REJECTED", "CALLBACK_PROOF_RETENTION_ADMITTED", ) }</ID>
     <ID>MultilineLambdaItParameter:HostedCheckpointStorageDiagnosticsTest.kt:HostedCheckpointStorageDiagnosticsTest${ (it as JsonObject).getValue("counter") in setOf( JsonPrimitive("QUERY_CHECKPOINT_WITHIN_LIMIT"), JsonPrimitive("QUERY_CHECKPOINT_CAPACITY_EXCEEDED"), ) }</ID>
@@ -68,16 +48,6 @@
     <ID>MultilineLambdaItParameter:NamedSourceOwnershipWorkTest.kt:NamedSourceOwnershipWorkTest${ it.sourceRoot.nameCount == depth &amp;&amp; it.sourceRoot in ide &amp;&amp; it.provenance == WorkspaceSourceRootProvenance.AUTHORED &amp;&amp; when (policy) { SymbolDiscoverySourceSets.All -> true is SymbolDiscoverySourceSets.Exact -> policy.values.any { name -> name.value == it.sourceSetName } } }</ID>
     <ID>MultilineLambdaItParameter:ProjectReadEnvironmentTest.kt:ProjectReadEnvironmentTest${ boundary = it assertEquals( ProjectReadEnvironmentRelation.CHANGED, original.environmentRelationTo((source.observe() as ProjectReadEpochObservation.Observed).epoch), ) }</ID>
     <ID>MultilineLambdaItParameter:ProjectReadEnvironmentTest.kt:ProjectReadEnvironmentTest${ boundary = it assertEquals( ProjectReadEnvironmentRelation.SAME, original.environmentRelationTo((source.observe() as ProjectReadEpochObservation.Observed).epoch), ) }</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(argument, context, observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(bound, context, observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(field.genericType, field.toGenericString(), observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(method.genericReturnType, method.toGenericString(), observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type, "${owner.name} interface", observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type, "${owner.name} superclass", observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type, constructor.toGenericString(), observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type, method.toGenericString(), observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type.genericComponentType, context, observed, pending)</ID>
-    <ID>NamedArguments:DetachedModelTest.kt:DetachedModelTest$observeType(type.rawType, context, observed, pending)</ID>
     <ID>NamedArguments:EpochSignalCharacterizationTest.kt:IdeProjectReadEpochTest$LiveProjectReadEpochSource( platform, ProjectReadEpochMetadataCounter(), ProjectReadEpochMetadataCounter(), execution, )</ID>
     <ID>NamedArguments:EpochSignalFixtures.kt:EpochCaseDocument( caseId, 2, movedSignals, projectTransitions, listOf(EpochDumbModeState.SMART, EpochDumbModeState.SMART), dumbTransitions, vfsEventCount, relation, relation, )</ID>
     <ID>NamedArguments:EpochSignalFixtures.kt:EpochFixtureCase( before, after, timeline, if (caseId == EpochCaseId.VFS_EVENT_STORM) 1_000 else 0, )</ID>
@@ -112,9 +82,6 @@
     <ID>NamedArguments:HostedNamedGradleSourceScopeTest.kt:HostedNamedGradleSourceScopeTest$capture( epoch(source), smaller, IntellijReadObservation.None, { Refinement.Refined(Unit) }, { captures++ Refinement.Rejected(NamedGradleSourceScopeFailure.CAPTURE_LIMIT) }, )</ID>
     <ID>NamedArguments:HostedQueryBackpressureTest.kt:HostedQueryBackpressureTest$HostedReadDiagnostics(clock, it, publishHold = holds::add, publish = {})</ID>
     <ID>NamedArguments:HostedQueryBackpressureTest.kt:HostedQueryBackpressureTest$HostedReaderHold(holder, HostedQueryStage.REQUEST_ADMISSION, held, waitingReads = 1)</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$HostedCompilerDeclaration(evidence, content, scope.module, scope.root)</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$HostedQueryPublication( HostedQueryEndpoint(), RecordingFreshnessEpochSource().observeEpoch(), model, relation, )</ID>
-    <ID>NamedArguments:HostedQueryContractTest.kt:HostedQueryContractTest$fromBoundary( selection.file, 0, 50, name, qualified, CompilerSymbolKind.CLASSLIKE, signature, )</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(0, 0, 0, 0, 0, HostedReadCallCountQualification.EXACT)</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(1, 0, 0, 0, 1, HostedReadCallCountQualification.EXACT)</ID>
     <ID>NamedArguments:HostedReadActionAccountingTest.kt:HostedReadActionAccountingTest$HostedReadActionOutcomes(1, 0, 1, 0, 0, HostedReadCallCountQualification.EXACT)</ID>
@@ -186,11 +153,6 @@
     <ID>UnnecessaryFilter:VfsPassiveAdmissionNegativeTest.kt:VfsPassiveAdmissionNegativeTest$filter { method -> Modifier.isPublic(method.modifiers) &amp;&amp; !method.isSynthetic &amp;&amp; method.name == "admitVfsPassiveRead" }</ID>
     <ID>UseCheckOrError:HostedDiscoveryMeasurementsTest.kt:HostedDiscoveryMeasurementsTest$throw IllegalStateException("fixture publisher unavailable")</ID>
     <ID>UseCheckOrError:HostedQueryExecutorTest.kt:HostedQueryExecutorTest$throw IllegalStateException("Must not escape into result evidence")</ID>
-    <ID>WildcardImport:ConfiguredModelLimitsTest.kt:import io.github.amichne.kast.kernel.*</ID>
-    <ID>WildcardImport:ConfiguredModelLimitsTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:HostedClassLookupTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:HostedQualifiedClassSelectionTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:HostedQueryContractTest.kt:import io.github.amichne.kast.workspace.intellij.read.*</ID>
     <ID>WildcardImport:HostedQueryContractTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:HostedQueryExecutorTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:HostedQueryLifetimeTest.kt:import org.junit.jupiter.api.Assertions.*</ID>

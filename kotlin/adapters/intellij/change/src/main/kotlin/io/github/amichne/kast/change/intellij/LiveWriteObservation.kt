@@ -5,7 +5,6 @@ import io.github.amichne.kast.change.apply.AppliedSourceWriteFailure
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Bounded evidence at the physical postimage and exact write-set refinement boundary. */

@@ -74,9 +74,9 @@ internal fun ConfigurationSource.undeclared(key: String): UndeclaredAssignment {
     val ignored =
         when (this) {
             ConfigurationSource.PROCESS_ENVIRONMENT -> control || !key.startsWith("KAST_")
-            ConfigurationSource.SAVED_INSTALLATION -> UpgradedSavedSetting.entries.any { it.key == key }
+            ConfigurationSource.SAVED_INSTALLATION,
+            ConfigurationSource.SAVED_WORKSPACE -> UpgradedSavedSetting.ignores(key, this)
             ConfigurationSource.COMMAND_LINE,
-            ConfigurationSource.SAVED_WORKSPACE,
             ConfigurationSource.DEFAULT,
             ConfigurationSource.JVM_PROPERTY -> false
         }

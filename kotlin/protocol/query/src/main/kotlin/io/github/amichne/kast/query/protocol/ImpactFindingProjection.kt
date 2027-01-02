@@ -93,7 +93,7 @@ private fun QueryImpactPath.findingRanges(): List<QueryImpactPlacementKey> =
 private fun QueryImpactPath.lastEdgeDocument(): ImpactProjected<ImpactFindingLastEdgeDocument> =
     when (val step = steps.lastOrNull()) {
         null -> Refinement.Refined(ImpactFindingLastEdgeDocument.None)
-        else ->
+        is QueryImpactStep ->
             step.source.keyDocument().impactZip(step.target.keyDocument()).impactMap { (from, to) ->
                 when (step) {
                     is QueryImpactStep.Compiler ->

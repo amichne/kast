@@ -21,10 +21,10 @@ internal fun ImpactValueSiteReferenceDocument.conservesCollectionConditions(
     binding: ImpactReviewedValueBindingDocument,
 ): Boolean =
     preservesBeforeAddedCondition(target) &&
-        when (val added = target.conditions.values.last()) {
-            is ImpactValueConditionDocument.ReviewedCollectionNormalResult ->
-                added.binding == binding && added.matchesOrigin(this, target.range)
-            else -> false
+        target.conditions.values.last().let { added ->
+            added is ImpactValueConditionDocument.ReviewedCollectionNormalResult &&
+                added.binding == binding &&
+                added.matchesOrigin(this, target.range)
         }
 
 internal fun ImpactValueSiteReferenceDocument.conservesEntryConditions(
@@ -32,10 +32,10 @@ internal fun ImpactValueSiteReferenceDocument.conservesEntryConditions(
     entry: ImpactReviewedMapEntryCorrelationDocument,
 ): Boolean =
     preservesBeforeAddedCondition(target) &&
-        when (val added = target.conditions.values.last()) {
-            is ImpactValueConditionDocument.ReviewedEntryKeyUnique ->
-                added.entry == entry && added.matchesOrigin(this, target.range)
-            else -> false
+        target.conditions.values.last().let { added ->
+            added is ImpactValueConditionDocument.ReviewedEntryKeyUnique &&
+                added.entry == entry &&
+                added.matchesOrigin(this, target.range)
         }
 
 private fun ImpactValueSiteReferenceDocument.preservesBeforeAddedCondition(

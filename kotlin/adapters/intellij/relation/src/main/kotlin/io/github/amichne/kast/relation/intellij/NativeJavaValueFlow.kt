@@ -59,7 +59,12 @@ internal class NativeJavaValueFlow(
                 if (reads.any { it.result == element && it.destination == JavaValueDestination.Return })
                     NativeJavaValueRead.MatchedReturn
                 else unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_RETURN, element)
-            else -> unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION, element)
+            is ValueRole.Argument,
+            is ValueRole.LoopResult,
+            ValueRole.PropertyAssignment,
+            is ValueRole.Receiver,
+            is ValueRole.StringConversionResult ->
+                unsupported(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION, element)
         }
     }
 

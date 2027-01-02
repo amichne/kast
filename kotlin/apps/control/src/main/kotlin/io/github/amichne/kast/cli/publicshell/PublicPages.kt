@@ -173,7 +173,9 @@ internal class RetainedPager(private val tool: SitesTool) {
                 is ToolRpcReply.Qualified ->
                     if (admission == PageAdmission.PARTIAL && exit == PublicShellExit.SEMANTIC) reply.document to true
                     else null
-                else -> null
+                is ToolRpcReply.Catalog,
+                is ToolRpcReply.Rejected,
+                is ToolRpcReply.RejectedDocument -> null
             } ?: return Refinement.Rejected(SitesStop.Passed(exchange.prepared, exchange.reply))
         return when (val decoded = decode(document, deserializer, unreadable)) {
             is Refinement.Rejected -> decoded

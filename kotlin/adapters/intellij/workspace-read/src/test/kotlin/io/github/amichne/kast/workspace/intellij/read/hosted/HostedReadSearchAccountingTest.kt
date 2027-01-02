@@ -185,7 +185,7 @@ class HostedReadSearchAccountingTest {
         for (outcome in
             listOf(
                 HostedDiagnosticOutcome.Completed,
-                HostedDiagnosticOutcome.Rejected(HostedQueryFailure.CONTENT_MOVED),
+                HostedDiagnosticOutcome.Rejected(HostedQueryFailure.MODEL_MOVED),
             )) {
             val receipts = mutableListOf<HostedReadDiagnosticReceipt>()
             val observation = HostedReadDiagnostics({ 0L }, publish = receipts::add)

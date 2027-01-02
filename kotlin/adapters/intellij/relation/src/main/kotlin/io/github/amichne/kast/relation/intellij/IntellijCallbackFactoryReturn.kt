@@ -82,7 +82,7 @@ internal class IntellijCallbackFactoryReturn(
         private val mapped: NativeFactoryCall,
         private val invocation: ValueInvocation,
         private val owner: RelationCallableBody,
-        private val resolution: NativeFactoryResolution,
+        resolution: NativeFactoryResolution,
     ) {
         private val factory = invocation.callable as io.github.amichne.kast.relation.contract.RelationEndpoint.Resolved
         private val enclosing = invocation.enclosing
