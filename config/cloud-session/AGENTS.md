@@ -63,5 +63,4 @@ Use Ubuntu 24.04 x86-64. The [image](Dockerfile) holds tools. Each session start
 - Commit first. `mise run dev-image:build` uses only the allowlist in [image](image). Never add a home or a working tree to it.
 - Run `mise run cloud-session:verify`. For the image, set `DEV_IMAGE=ghcr.io/amichne/kast-dev:$(git rev-parse HEAD) DEV_BASELINE=auto`. For a cold run, set `DEV_BASELINE=off`.
 - The Cloud session workflow runs on `main` after each Developer release and each new baseline, with `CLOUD_SESSION_BASELINE=latest`. A failure there can come from the newest Kast build, the newest baseline or the setup. The log names the digest.
-- A new home in `.github/workflows/kast-baseline.yml` has no baseline until that workflow passes on `main`. The pinned check uses it only after `kast-baseline.json` names the new digest.
 - Only a passing build of `main` promotes the image digest.
