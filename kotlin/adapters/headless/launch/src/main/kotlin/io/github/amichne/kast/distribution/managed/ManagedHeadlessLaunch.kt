@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.managed
 
+import io.github.amichne.kast.distribution.contract.NativePathLocale
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.configuration.HostMaxHeap
@@ -45,6 +46,7 @@ private constructor(
                 }
             return dependencies +
                 gradleEnvironment.processVariables() +
+                NativePathLocale.environment +
                 mapOf(
                     "PATH" to executablePath.value,
                     "HOME" to runtime.userHome.toString(),

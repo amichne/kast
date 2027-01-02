@@ -22,7 +22,7 @@ func TestJvmLaunchAdmitsUnicodeWithoutChangingTheCallersEnvironment(t *testing.T
 		{"POSIX", name, []string{"LANG=POSIX"}, []string{"LANG=POSIX", "LC_CTYPE=C.UTF-8"}},
 		{"ctype precedence", name, []string{"LANG=C", "LC_CTYPE=C.UTF-8"}, []string{"LANG=C", "LC_CTYPE=C.UTF-8"}},
 		{"user locale", name, []string{"LC_ALL=de_DE.UTF-8", "LC_CTYPE=C"}, []string{"LC_ALL=de_DE.UTF-8", "LC_CTYPE=C"}},
-		{"ascii", "Order", []string{"LANG=C"}, []string{"LANG=C"}},
+		{"ascii argument", "Order", []string{"LANG=C"}, []string{"LANG=C", "LC_CTYPE=C.UTF-8"}},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
 			before := append([]string{"HOME=" + f.root, "PATH=", "OTHER=value"}, tc.supplied...)
