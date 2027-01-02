@@ -8,7 +8,7 @@
       },
       "symbol kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/workspace/OtherBuildInputs.kt::OtherBuildInputs": {
         "algorithm": "sha256",
-        "sha256": "b0203ad2fd7427731db48e81ffb99bb8dbc830a39b3227a6a73daddf8882a686"
+        "sha256": "2282ac5e67dec64da3d6bb473a3f8f89b7a7bf2d4e0c1bfc00e8097753ebeaa5"
       }
     },
     "answers-build-reads-unseen": {

@@ -61,10 +61,10 @@ internal class ImportedCheckout(
     private val place = top.relativize(root).toString()
 
     /** Whether a change of [path] can change this reading. */
-    fun counts(path: Path): Boolean = countsByName(path) && !CheckoutWalk.isSource(path)
+    fun counts(path: Path): Boolean = isInput(path) && !CheckoutWalk.isSource(path)
 
-    /** Whether the name of [path] in a listing can decide the model. For a build that lists source, each name can. */
-    fun countsByName(path: Path): Boolean = path.startsWith(top) && !isOutput(path) && path.fileName?.toString() != GIT
+    /** Whether [path] can decide the model when the build itself looked at it. Then source counts too. */
+    fun isInput(path: Path): Boolean = path.startsWith(top) && !isOutput(path) && path.fileName?.toString() != GIT
 
     fun read(): Refinement<CheckoutReading, CheckoutFailure> =
         if (!builds.all { it.startsWith(top) }) Refinement.Rejected(CheckoutFailure.BUILD_OUTSIDE_CHECKOUT)

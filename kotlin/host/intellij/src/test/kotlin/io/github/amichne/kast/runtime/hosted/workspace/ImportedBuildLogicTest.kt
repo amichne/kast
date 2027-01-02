@@ -275,20 +275,25 @@ class ImportedBuildLogicTest {
         Files.newDirectoryStream(directory).use { entries -> entries.mapTo(hashSetOf()) { it.fileName.toString() } }
 
     @Test
-    fun `a record leaves out the scripts that the tracker compares, source, output and other directories`() {
+    fun `a record leaves out what counts already, output and other directories`() {
         val checkout = Checkout("first")
         fun at(vararg places: String) = places.associate { checkout.root.resolve(it).toString() to PlaceKind.FILE }
         val observed =
             ObservedReads.Observed(
                 contents =
                     at("README.md", "app/build.gradle.kts", "app/gradle.properties", "app/src/main/kotlin/App.kt") +
+                        at("logic/conventions/src/main/kotlin/Library.kt", "app/build/App.kt") +
                         at("app/build/a.txt", ".gradle/a.bin", "../elsewhere.txt") +
                         ("/etc/os-release" to PlaceKind.FILE),
                 entries = at("app/../app/flag.txt"),
                 listings = at("logic", "logic/build").mapValues { ObservedListing.Names(emptySet()) },
             )
         assertEquals(
-            BuildReads.Recorded(setOf("README.md"), setOf("app/flag.txt"), setOf("logic")),
+            BuildReads.Recorded(
+                setOf("README.md", "app/src/main/kotlin/App.kt"),
+                setOf("app/flag.txt"),
+                setOf("logic"),
+            ),
             checkout.logic.reads(observed),
         )
         val unobserved = ObservedReads.Unobserved(UnobservedCause.NO_GRADLE_LISTENER)

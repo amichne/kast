@@ -71,7 +71,12 @@ internal class ImportedBuildLogic(
 
     /** The places of [observed] that decide the model and that the tracker of the IDE does not compare. */
     fun reads(observed: ObservedReads): BuildReads =
-        observed.below(checkout.files.top) { checkout.files.counts(it) && !(it.parent in tracked && isTracked(it)) }
+        observed.below(checkout.files.top) { file ->
+            checkout.files.isInput(file) &&
+                !(file.parent in tracked && isTracked(file)) &&
+                // The compilation of build logic reads these, and each one counts already.
+                !(CheckoutWalk.isSource(file) && roots.sources.any(file::startsWith))
+        }
 
     /** Whether what the import found at each of [reads] is still there. The digest has no time for these facts. */
     fun isAsObserved(observed: ObservedReads): Boolean = other.areAs(observed)

@@ -48,7 +48,7 @@ internal sealed interface OtherBuildInputs {
         override fun holds(file: Path): Boolean =
             listOf(contents, entries, listings).any { places -> places.any { it.startsWith(file) } }
 
-        override fun lists(file: Path): Boolean = file.parent in listings && checkout.countsByName(file)
+        override fun lists(file: Path): Boolean = file.parent in listings && checkout.isInput(file)
 
         override fun watched() =
             BuildLogicSettings(
@@ -105,7 +105,7 @@ internal sealed interface OtherBuildInputs {
             else listing(CheckoutWalk(checkout.top) { false }.entriesOf(directory))
 
         private fun listing(entries: List<Path>): String =
-            entries.filter(checkout::countsByName).mapTo(sortedSetOf()) { it.fileName.toString() }.joinToString("/")
+            entries.filter(checkout::isInput).mapTo(sortedSetOf()) { it.fileName.toString() }.joinToString("/")
     }
 
     /** Nothing names the places, so each file of the checkout is one. */
