@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# replay WORK   Gives Kast each argument form that agents guessed, and next to it the form that Kast documents.
+# SPIKE_PROJECT names the prepared KotlinPoet checkout (AGENTS.md). WORK is a directory of your choice. No model runs.
+set -euo pipefail
+(($# == 1)) || { sed -n '2,3p' "$0" >&2; exit 2; }
+for tool in kast grep; do command -v "$tool" > /dev/null || { echo "MISSING_TOOL: $tool" >&2; exit 2; }; done
+mkdir -p "$1"
+work=$(cd "$1" && pwd -P)
+cd "${SPIKE_PROJECT:?MISSING_ENV: set SPIKE_PROJECT}"
+main=kotlinpoet/src/jvmMain poet=com.squareup.kotlinpoet
+form() { # NAME ARGUMENTS...
+  local name=$1 state=ACCEPTED code
+  shift
+  if ! kast "$@" > "$work/$name.txt" 2>&1; then
+    code=$(grep -oE 'FIELD_UNKNOWN|FLAG_UNKNOWN|NAME_INVALID|INVALID_VALUE|INVALID_ARGUMENTS|PREDICATE_CLASS_ABSENT' "$work/$name.txt" | head -1) ||
+      { echo "UNEXPECTED_REFUSAL: $name" >&2; cat "$work/$name.txt" >&2; exit 1; }
+    state=$code
+  fi
+  echo "RESULT $name=$state"
+}
+returns() { form "$1" recipe collect --all --kind function --in "$main" --return-type "$2"; }
+form find-fields.documented find CodeWriter --fields ref,lines
+form find-fields.guessed find CodeWriter --fields ref,name,kind,path,line
+form find-name.documented find emitAnnotations
+form find-name.guessed find CodeWriter.emitAnnotations
+ref=$(kast find isNotEmpty --in "$main" --fields ref | grep -oE 'exact:\S+' | head -1)
+form uses-all.documented uses --ref "$ref"
+form uses-all.guessed uses --ref "$ref" --max-uses all
+returns return-type.documented "$poet.CodeBlock"
+returns return-type.guessed-nullable "$poet.CodeBlock?"
+returns return-type.guessed-simple CodeBlock
+form collect-fields.documented recipe collect --all --kind class --in "$main" --fields name,location
+form collect-fields.guessed recipe collect --all --kind class --in "$main" --fields name,location,ref
