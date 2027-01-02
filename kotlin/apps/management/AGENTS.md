@@ -112,7 +112,7 @@ Import gives a staged record the recipient's modification time only for a file w
 An absent table, Gradle home or storage tool keeps the producer's times, so IntelliJ indexes those archives again.
 `WorkspaceBaseline.kt` owns the manifest of a baseline and the one table that decides which components fit. It decides an index with `decideIndexImport`, as import does.
 `--internal-baseline` answers the Go Control only. Its `import keep` keeps an existing snapshot, and its `import replace` takes the shared slot of the Gradle home that the request names. `discard` names one too, because a checkout with another Gradle home can end a change. Both stop at the size that the manifest declares.
-`BaselineVacancy.kt` decides whose processes prevent a replacement. Stop only an idle Host or Gradle daemon of the same checkout, and name every other one.
+`BaselineVacancy.kt` decides whose processes prevent a replacement. Before a replacement, stop only an idle Host or Gradle daemon of the same checkout, and name every other one. To end an interrupted one, stop an idle Gradle daemon of each project also, because it must not hold files between two states.
 Before an import takes the shared slot, move a snapshot that a workspace of the store saved there to a slot of its own.
 Create no workspace while a restore journal exists. Compare the restore receipt again under `container.lock` when a staged workspace is published.
 Keep local captures under the stopped Host and snapshot locks. Capture only settled index storage.

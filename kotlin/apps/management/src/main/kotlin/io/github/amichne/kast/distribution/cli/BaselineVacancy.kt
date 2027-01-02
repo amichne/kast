@@ -30,6 +30,14 @@ internal enum class VacancyScope {
     GRADLE_HOME,
 }
 
+/** Whose idle Gradle daemons end, so that files of the Gradle home can move. */
+private enum class EndedDaemons {
+    OF_THIS_CHECKOUT,
+
+    /** An idle daemon serves nobody, and it can hold files that an interrupted replacement already moved. */
+    OF_EACH_PROJECT,
+}
+
 internal typealias HostShutdown = (AdmittedContainer) -> Refinement<Unit, ContainerFailure>
 
 /**
@@ -52,9 +60,38 @@ internal class BaselineTenants(
                         is Refinement.Rejected -> entries
                         // A Host starts daemons, so the Hosts come first.
                         is Refinement.Refined ->
-                            Refinement.Refined(ownHost(mode) + entries.value.flatMap(::otherHost) + daemons(mode))
+                            Refinement.Refined(
+                                ownHost(mode) +
+                                    entries.value.flatMap(::otherHost) +
+                                    daemons(mode, EndedDaemons.OF_THIS_CHECKOUT)
+                            )
                     }
             }
+        }
+
+    /**
+     * Who prevents the end of an interrupted replacement. Its files are between two states, so an idle process must not
+     * hold it: this stops the idle Host of the checkout and each idle Gradle daemon. It names a busy one and each Host
+     * of another project. The workspace of the checkout can be removed in part, which its own removal completes.
+     */
+    fun occupants(): Refinement<List<BaselineUser>, ContainerFailure> = containerFiles {
+        when (val entries = store.enumerate()) {
+            is Refinement.Rejected -> entries
+            is Refinement.Refined ->
+                Refinement.Refined(
+                    hostInChange() +
+                        entries.value.flatMap(::otherHost) +
+                        daemons(VacancyMode.STOP, EndedDaemons.OF_EACH_PROJECT)
+                )
+        }
+    }
+
+    /** Another checkout can end the change of one that is gone. Its Host can use another Gradle home. */
+    private fun hostInChange(): List<BaselineUser> =
+        when (val container = ownGeneration()) {
+            is Refinement.Rejected -> emptyList()
+            is Refinement.Refined ->
+                if (container.value.gradleHome != gradleHome) emptyList() else busy(root, stopOwnHost(container.value))
         }
 
     /** Each part finds its own completed result, so an interrupted request can run again. */
@@ -155,7 +192,7 @@ internal class BaselineTenants(
     private fun host(project: Path, detail: String) =
         listOf(BaselineUser(BaselineUserKind.HOST, project.toString(), detail))
 
-    private fun daemons(mode: VacancyMode): List<BaselineUser> =
+    private fun daemons(mode: VacancyMode, ended: EndedDaemons): List<BaselineUser> =
         GradleDaemon.of(gradleHome)
             .flatMap { daemon ->
                 val directory =
@@ -163,7 +200,12 @@ internal class BaselineTenants(
                         is GradleDaemonBuild.Served -> build.directory
                         GradleDaemonBuild.None -> ""
                     }
-                val stops = daemon.activity == GradleDaemonActivity.IDLE && ours(directory)
+                val stops =
+                    daemon.activity == GradleDaemonActivity.IDLE &&
+                        when (ended) {
+                            EndedDaemons.OF_THIS_CHECKOUT -> ours(directory)
+                            EndedDaemons.OF_EACH_PROJECT -> true
+                        }
                 when {
                     stops && mode == VacancyMode.CHECK -> emptyList()
                     stops && daemon.stopped(DAEMON_EXIT) -> emptyList()
@@ -196,7 +238,14 @@ internal class BaselineTenants(
 
 /** Names who prevents a replacement now. An unreadable store prevents it also, and no process can be named then. */
 internal fun BaselineInstallation.vacate(request: BaselineRequest.Vacate, shutdown: HostShutdown): BaselineVacancy =
-    when (val users = tenants(shutdown).remaining(request.mode, request.scope)) {
+    vacancy(tenants(shutdown).remaining(request.mode, request.scope))
+
+/** Names who prevents the end of an interrupted replacement in the Gradle home that it changes. */
+internal fun BaselineInstallation.occupants(shutdown: HostShutdown): BaselineVacancy =
+    vacancy(tenants(shutdown).occupants())
+
+private fun vacancy(users: Refinement<List<BaselineUser>, ContainerFailure>): BaselineVacancy =
+    when (users) {
         is Refinement.Rejected -> throw ManagementRejected("baseline", users.failure.name)
         is Refinement.Refined -> BaselineVacancy(BASELINE_SCHEMA_VERSION, users.value)
     }

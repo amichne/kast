@@ -24,8 +24,8 @@ import kotlinx.serialization.SerializationException
 
 /**
  * The private requests that the Go Control makes while it plans, restores or produces a baseline. Each writes one JSON
- * document. `import`, `vacate`, `retire` and `discard` change the store. Go moves the bytes of a baseline; every fact
- * and decision about compatibility comes from here.
+ * document. `import`, `vacate`, `occupants`, `retire` and `discard` change the store. Go moves the bytes of a baseline;
+ * every fact and decision about compatibility comes from here.
  */
 internal fun executeInternalBaseline(arguments: List<String>, environment: Map<String, String>) {
     val answer =
@@ -50,6 +50,7 @@ private fun answerBaseline(request: BaselineRequest, environment: Map<String, St
         is BaselineRequest.Import -> managementJson.encodeToString(installation.install(request))
         is BaselineRequest.Indexing -> managementJson.encodeToString(installation.indexing())
         is BaselineRequest.Vacate -> managementJson.encodeToString(installation.vacate(request, ::shutdown))
+        is BaselineRequest.Occupants -> managementJson.encodeToString(installation.occupants(::shutdown))
         is BaselineRequest.Retire -> managementJson.encodeToString(installation.retire(::shutdown))
         is BaselineRequest.Discard -> managementJson.encodeToString(installation.discard())
     }

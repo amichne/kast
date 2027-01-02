@@ -26,6 +26,7 @@ class BaselineRequestTest {
                     BaselineRequest.Vacate(root, VacancyMode.CHECK, VacancyScope.WORKSPACE),
                 "vacate /work stop gradle-home" to
                     BaselineRequest.Vacate(root, VacancyMode.STOP, VacancyScope.GRADLE_HOME),
+                "occupants /work /gradle" to BaselineRequest.Occupants(root, home),
                 "retire /work" to BaselineRequest.Retire(root),
                 "discard /work /gradle" to BaselineRequest.Discard(root, home),
             )) assertEquals(request, parse(arguments), arguments)
