@@ -78,8 +78,8 @@ internal class ImportedBuildLogic(
                 !(CheckoutWalk.isSource(file) && roots.sources.any(file::startsWith))
         }
 
-    /** Whether what the import found at each of [reads] is still there. The digest has no time for these facts. */
-    fun isAsObserved(observed: ObservedReads): Boolean = other.areAs(observed)
+    /** Compares what the import found at each of [reads] with the disk. The digest has no time for these facts. */
+    fun afterImport(observed: ObservedReads): PlacesAfterImport = other.compare(observed)
 
     private fun isTracked(file: Path): Boolean =
         BuildLogicWalk.isScript(file) || CONVENTIONAL_INPUTS.any { file.parent.resolve(it) == file }

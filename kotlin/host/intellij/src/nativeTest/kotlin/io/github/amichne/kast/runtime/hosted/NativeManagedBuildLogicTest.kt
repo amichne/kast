@@ -14,6 +14,7 @@ import io.github.amichne.kast.runtime.hosted.workspace.GradleModelInputs
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedBuildLogic
 import io.github.amichne.kast.runtime.hosted.workspace.ImportedCheckout
 import io.github.amichne.kast.runtime.hosted.workspace.ObservedReads
+import io.github.amichne.kast.runtime.hosted.workspace.PlaceKind
 import io.github.amichne.kast.runtime.hosted.workspace.UnobservedCause
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.runtime.hosted.workspace.refreshModelInputs
@@ -58,8 +59,10 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
             return Files.writeString(path, text)
         }
 
-        fun import(before: BuildLogicBeforeImport = BuildLogicBeforeImport.Unknown(HOUR_LATER)) =
-            recordImportedBuildLogic(project = project, logic = logic, before = before, observed = NOTHING)
+        fun import(
+            before: BuildLogicBeforeImport = BuildLogicBeforeImport.Unknown(HOUR_LATER),
+            observed: ObservedReads = NOTHING,
+        ) = recordImportedBuildLogic(project = project, logic = logic, before = before, observed = observed)
 
         /** Each file is newer than this import, as after a write while the import runs. */
         fun seen(): BuildLogicBeforeImport = logic.before(FileTime.from(Instant.EPOCH))
@@ -124,6 +127,24 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         assertEquals(ImportedBuildLogicEvidence.CHANGED_DURING_IMPORT, checkout.import(unknown(Instant.EPOCH)))
         assertEquals(ImportedBuildLogicEvidence.RECORDED, checkout.import(checkout.seen()))
         assertEquals(ManagedImportReuse.CURRENT, buildLogicReuse(project, checkout.logic))
+    }
+
+    /** A flag that came and went during the import leaves the same disk. The build that writes it itself sees both. */
+    fun testAPlaceThatTheBuildFoundOtherwiseLeavesNoCurrentModel() {
+        val checkout = Checkout("first", BuildReads.Recorded(emptySet(), setOf("flag.txt"), emptySet()))
+        val found = { kind: PlaceKind ->
+            ObservedReads.Observed(emptyMap(), mapOf("${checkout.root.resolve("flag.txt")}" to kind), emptyMap())
+        }
+        val evidence =
+            listOf(PlaceKind.ABSENT, PlaceKind.CHANGED, PlaceKind.FILE).map {
+                checkout.import(checkout.seen(), found(it))
+            }
+        val recorded = ImportedBuildLogicEvidence.RECORDED
+        assertEquals(listOf(recorded, recorded, ImportedBuildLogicEvidence.CHANGED_DURING_IMPORT), evidence)
+        assertEquals(
+            ImportedBuildLogicEvidence.CHANGED_DURING_IMPORT,
+            checkout.import(observed = found(PlaceKind.CHANGED)),
+        )
     }
 
     fun testAnEditDuringTheImportLeavesTheRunningHostWithAPendingChange() {

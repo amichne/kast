@@ -19,6 +19,19 @@ internal class CheckoutReads(val files: ImportedCheckout, reads: BuildReads = Bu
     val inputs: OtherBuildInputs = OtherBuildInputs.of(reads, files)
 }
 
+/** How the places that a build looked at are after its import. */
+internal enum class PlacesAfterImport {
+    AS_FOUND,
+
+    /**
+     * The build found different things at one place, mostly because it wrote there. The others are as it found them.
+     */
+    VARIED,
+
+    /** The build used something that is not there now. */
+    OTHER,
+}
+
 /** The places of the checkout that decide the model and that no convention of Gradle names. */
 internal sealed interface OtherBuildInputs {
     /** Whether an event for [file], or for a directory above such a place, can change the model. */
@@ -35,8 +48,8 @@ internal sealed interface OtherBuildInputs {
 
     fun facts(): RecordedFacts
 
-    /** Whether each place is now as the build found it. Without a record, the time of the last change shows it. */
-    fun areAs(observed: ObservedReads): Boolean
+    /** Without a record, only the time of the last change shows what changed during the import. */
+    fun compare(observed: ObservedReads): PlacesAfterImport
 
     /** The places that the build read. */
     private class Read(private val reads: BuildReads.Recorded, private val checkout: ImportedCheckout) :
@@ -66,28 +79,43 @@ internal sealed interface OtherBuildInputs {
             return RecordedFacts(facts)
         }
 
-        override fun areAs(observed: ObservedReads): Boolean =
+        override fun compare(observed: ObservedReads): PlacesAfterImport =
             when (observed) {
-                is ObservedReads.Unobserved -> true
+                is ObservedReads.Unobserved -> PlacesAfterImport.AS_FOUND
                 is ObservedReads.Observed ->
-                    observed.contents.agree(contents) { place, found -> found == kindOf(place) } &&
-                        observed.entries.agree(entries) { place, found -> found == kindOf(place) } &&
-                        observed.listings.agree(listings) { place, found ->
-                            when (found) {
-                                is ObservedListing.Names -> listing(place) == listing(found.names.map(place::resolve))
-                                ObservedListing.Absent -> !Files.isDirectory(place)
-                                ObservedListing.Changed -> false
-                            }
-                        }
+                    (observed.contents.at(contents, ::compareKind) +
+                            observed.entries.at(entries, ::compareKind) +
+                            observed.listings.at(listings, ::compareListing))
+                        .maxOrNull() ?: PlacesAfterImport.AS_FOUND
             }
 
-        private fun <Found> Map<String, Found>.agree(
+        private fun <Found> Map<String, Found>.at(
             places: Collection<Path>,
-            test: (Path, Found) -> Boolean,
-        ): Boolean = all { (name, found) ->
-            val place = checkout.top.fileSystem.getPath(name).normalize()
-            place !in places || test(place, found)
+            compare: (Path, Found) -> PlacesAfterImport,
+        ): List<PlacesAfterImport> = map { (name, found) ->
+            checkout.top.fileSystem.getPath(name).normalize() to found
         }
+            .filter { (place, _) -> place in places }
+            .map { (place, found) -> compare(place, found) }
+
+        private fun compareKind(place: Path, found: PlaceKind): PlacesAfterImport =
+            when (found) {
+                PlaceKind.CHANGED -> PlacesAfterImport.VARIED
+                PlaceKind.FILE,
+                PlaceKind.DIRECTORY,
+                PlaceKind.OTHER,
+                PlaceKind.ABSENT -> found.isStill(kindOf(place))
+            }
+
+        private fun compareListing(place: Path, found: ObservedListing): PlacesAfterImport =
+            when (found) {
+                is ObservedListing.Names -> listing(found.names.map(place::resolve)).isStill(listing(place))
+                ObservedListing.Absent -> ABSENT.isStill(listing(place))
+                ObservedListing.Changed -> PlacesAfterImport.VARIED
+            }
+
+        private fun <Found> Found.isStill(now: Found): PlacesAfterImport =
+            if (this == now) PlacesAfterImport.AS_FOUND else PlacesAfterImport.OTHER
 
         private fun kind(entry: Path): String = kindOf(entry).name.lowercase()
 
@@ -134,7 +162,7 @@ internal sealed interface OtherBuildInputs {
             )
         }
 
-        override fun areAs(observed: ObservedReads) = true
+        override fun compare(observed: ObservedReads) = PlacesAfterImport.AS_FOUND
 
         private fun place(name: String): Path = checkout.top.resolve(name.trim('/'))
 
@@ -146,7 +174,8 @@ internal sealed interface OtherBuildInputs {
     }
 
     companion object {
-        private const val ABSENT = "absent"
+        /** No list of names is this text, because no name has a slash. */
+        private const val ABSENT = "/"
 
         fun of(reads: BuildReads, checkout: ImportedCheckout): OtherBuildInputs =
             when (reads) {

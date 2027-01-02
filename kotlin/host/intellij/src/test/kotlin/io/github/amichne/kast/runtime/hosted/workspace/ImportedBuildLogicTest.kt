@@ -245,6 +245,19 @@ class ImportedBuildLogicTest {
     }
 
     @Test
+    fun `no name in a listed directory looks like an absent directory`() {
+        val reads = BuildReads.Recorded(emptySet(), emptySet(), setOf("modules"))
+        val states =
+            listOf<Checkout.() -> Unit>(
+                {},
+                { Files.createDirectory(root.resolve("modules")) },
+                { write("modules/absent", "") },
+            )
+        val digests = states.mapIndexed { index, state -> Checkout("state$index", reads = reads).apply(state).digest() }
+        assertEquals(states.size, digests.distinct().size)
+    }
+
+    @Test
     fun `a place that changes after the build looked at it is not as observed`() {
         fun observed(checkout: Checkout) = { change: Checkout.() -> Unit ->
             fun at(place: String) = checkout.root.resolve(place).toString()
@@ -252,11 +265,11 @@ class ImportedBuildLogicTest {
                 ObservedReads.Observed(
                     contents =
                         mapOf(at("README.md") to PlaceKind.FILE, at("app/extra-sources.txt") to PlaceKind.ABSENT),
-                    entries = mapOf(at("app/flag.txt") to PlaceKind.ABSENT, at("docs") to PlaceKind.CHANGED),
+                    entries = mapOf(at("app/flag.txt") to PlaceKind.ABSENT, at("docs") to PlaceKind.FILE),
                     listings = mapOf(at("logic") to ObservedListing.Names(names(checkout.root.resolve("logic")))),
                 )
             checkout.change()
-            checkout.logic.isAsObserved(found)
+            checkout.logic.afterImport(found) == PlacesAfterImport.AS_FOUND
         }
         val changes =
             mapOf<String, Checkout.() -> Unit>(
