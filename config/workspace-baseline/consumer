@@ -3,6 +3,7 @@
 #
 #   consumer produce OUTPUT   Prepare BASELINE_SOURCE, and write its OCI layout below the new directory OUTPUT.
 #   consumer verify LAYOUT    Restore BASELINE_DIGEST from LAYOUT without a network, at another checkout path.
+#   consumer image LAYOUT     Restore it in an image, and use a container of that image without a network. Linux only.
 #
 # A runner image has Java releases, a warm Gradle home and a CI variable that a consumer lacks. They could hide a missing
 # part of a baseline or change the build model. container.sh (Linux) and mac.sh keep them from the build.
@@ -100,12 +101,38 @@ sys.exit(0 if result["plan"]["decision"] == "REUSE" else "RESUME_REPEATED: " + r
   refuse_network
 }
 
+# The files pass through the layers of an image, and a container is another machine. Both can change what Kast and
+# IntelliJ compare: a mode, a time, an inode or the process that owned a socket.
+image() {
+  local layout workspace=$restored/${BASELINE_DIRECTORY:-.} policy name answer began
+  local tasks=() homes=()
+  [[ $(uname -s) == Linux ]] || { echo "UNSUPPORTED_SYSTEM: an image needs Linux" >&2; exit 2; }
+  layout=$(cd "$1" && pwd -P)
+  policy=$source/${BASELINE_DIRECTORY:-.}/kast-baseline.json
+  name=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["readiness"]["name"])' "$policy")
+  mapfile -t tasks < <(python3 -I -c 'import json, sys; print(*json.load(open(sys.argv[1]))["prepare"], sep="\n")' "$policy")
+  start_prepared "$layout"
+  began=$SECONDS
+  answer=$(run env --chdir "$workspace" kast find "$name")
+  echo "$answer"
+  # An incomplete answer also exits with 0, and its first line says so.
+  [[ $answer == "$name: complete."* ]] || { echo "ANSWER_INCOMPLETE: $name" >&2; exit 1; }
+  echo "baseline:image first answer seconds=$((SECONDS - began))"
+  answer=$(run kast workspace prepare --workspace "$workspace" --json)
+  mapfile -t homes < <(python3 -I -c '
+import json, sys
+result = json.load(sys.stdin)
+print("GRADLE_USER_HOME=" + result["gradleHome"], "JAVA_HOME=" + result["javaHome"], sep="\n")' <<< "$answer")
+  run env --chdir "$workspace" "${homes[@]}" ./gradlew --offline --no-daemon "${tasks[@]}"
+}
+
+usage="USAGE: consumer produce OUTPUT | verify LAYOUT | image LAYOUT"
 case ${1:-} in
-  produce | verify)
-    (( $# == 2 )) || { echo "USAGE: consumer produce OUTPUT | verify LAYOUT" >&2; exit 2; }
+  produce | verify | image)
+    (( $# == 2 )) || { echo "$usage" >&2; exit 2; }
     began=$SECONDS
     "$1" "$2"
     echo "baseline:$1 home=$home seconds=$((SECONDS - began))"
     ;;
-  *) echo "USAGE: consumer produce OUTPUT | verify LAYOUT" >&2; exit 2 ;;
+  *) echo "$usage" >&2; exit 2 ;;
 esac

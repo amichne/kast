@@ -131,6 +131,11 @@ extends = "fixed"
 description = "[container] [network] Restore BASELINE_LAYOUT on a clean machine without a network, build, query, and resume"
 run = 'config/workspace-baseline/consumer verify "${BASELINE_LAYOUT:?MISSING_ENV: BASELINE_LAYOUT}"'
 
+["baseline:image"]
+extends = "fixed"
+description = "[container] [network] Restore BASELINE_LAYOUT in an image, then query and build in a container of it without a network"
+run = 'config/workspace-baseline/consumer image "${BASELINE_LAYOUT:?MISSING_ENV: BASELINE_LAYOUT}"'
+
 ["baseline:promote"]
 extends = "fixed"
 description = "[github] Tag the verified BASELINE_DIGEST, never back to an older commit"
