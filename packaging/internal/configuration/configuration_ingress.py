@@ -18,6 +18,7 @@ class Failure(Enum):
     GENERATED_SNAPSHOT_MISMATCH = 'GENERATED_SNAPSHOT_MISMATCH'
     GENERATED_SNAPSHOT_UNAVAILABLE = 'GENERATED_SNAPSHOT_UNAVAILABLE'
     OPERATIONAL_PROJECTION_MISMATCH = 'OPERATIONAL_PROJECTION_MISMATCH'
+    UNREAD_DECLARATION = 'UNREAD_DECLARATION'
 
 # Explicit cross-language projection identities; values belong to the generated owner catalogue.
 _INSTALLATION_PROJECTIONS = {
@@ -114,6 +115,61 @@ def source_files(root):
             yield name, path
 
 
+# Files that author or copy the declarations, with the qualifier that a reader puts before a name from the file.
+_DECLARING_FILES = {
+    'ConfigurationMetadata.kt': 'DerivedConfigurationDeclarations',
+    'ControlSetting.kt': 'ControlSetting',
+    'KastConfigurationCatalogue.kt': 'ConfigurationParameter',
+    'UpgradedSavedSetting.kt': 'UpgradedSavedSetting',
+    'contracts.go': 'wire',
+}
+_READER_ROOTS = ('build-logic', 'control-go', 'kotlin', 'packaging')
+_KEY = r'[A-Za-z][A-Za-z0-9_]*(?:[.][A-Za-z0-9_]+)*'
+_SYMBOL = re.compile(r'\b([A-Z][A-Za-z0-9_]*)\s*(?:=|[(])\s*"(' + _KEY + r')"')
+_WORD = re.compile(_KEY)
+
+
+def _reader_files(root):
+    """Product sources and the packaging tests, which are the only readers of a test-only input."""
+    nested = (path for name in _READER_ROOTS for path in _candidate_files(root / name))
+    for path in (root / 'install.sh', *root.glob('*.kts'), *nested):
+        name = path.relative_to(root).as_posix()
+        other_source_set = '/src/' in name and not ('/src/main/' in name or '/src/gradleTooling/' in name)
+        if (path.is_file() and path.suffix in {'.kt', '.kts', '.go', '.py', '.sh'}
+                and not other_source_set and not name.endswith('_test.go')
+                and name != 'packaging/internal/configuration/configuration_ingress.py'):
+            yield name, path
+
+
+def _mentions(source):
+    for word in _WORD.findall(source):
+        parts = word.split('.')
+        yield word
+        yield from parts
+        yield from map('.'.join, zip(parts, parts[1:]))
+
+
+def unread_findings(root, parameters):
+    """Declarations that no source outside the declaring files names, by key or by qualified symbol.
+
+    A mention is the evidence, so a comment also counts. A packaging test counts only as the reader of a test-only input.
+    """
+    names = {parameter['key']: {parameter['key'], parameter['defaultAuthority']} for parameter in parameters}
+    product, tests = set(), set()
+    for name, path in _reader_files(root):
+        source = path.read_text()
+        qualifier = _DECLARING_FILES.get(path.name)
+        if qualifier is not None:
+            for symbol, key in _SYMBOL.findall(source):
+                names.setdefault(key, set()).add(f'{qualifier}.{symbol}')
+        else:
+            (tests if name.startswith('packaging/tests/') else product).update(_mentions(source))
+    return [{'file': 'configuration-schema', 'condition': Failure.UNREAD_DECLARATION.value, 'identity': parameter['key']}
+            for parameter in parameters
+            if names[parameter['key']].isdisjoint(
+                product | tests if parameter['mutability'] == 'TEST_ONLY' else product)]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', required=True, type=Path)
@@ -144,6 +200,7 @@ def main():
     policy = json.loads(args.policy.read_text())
     owners = set(policy['ingressOwners'])
     findings = operational_projection_findings(args.root, schema)
+    findings.extend(unread_findings(args.root, schema['parameters']))
     for name, path in source_files(args.root):
         findings.extend({'file': name, 'condition': failure.value, 'identity': identity}
                         for failure, identity in violations(name, path.read_text(), set(keys), owners))

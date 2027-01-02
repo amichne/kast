@@ -587,14 +587,15 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
 
 val verifyConfigurationIngress = tasks.register<Exec>("verifyConfigurationIngress") {
     group = "verification"
-    description = "Rejects undeclared Kast input references and ambient reads outside named ingress owners."
+    description = "Rejects undeclared Kast input references, declarations that nothing reads, and ambient reads outside named ingress owners."
     dependsOn(":cli:generateConfigurationCatalogue", configurationIngressTest)
     inputs.file(generatedConfigurationCatalogue)
     inputs.files("config/configuration-ingress.json", "packaging/internal/configuration/configuration_ingress.py", "packaging/configuration-schema.json")
     inputs.files(fileTree(layout.projectDirectory) {
         include("**/src/main/**/*.kt", "**/src/main/**/*.kts", "**/src/gradleTooling/**/*.kt",
             "**/src/main/scripts/**", "*.kts", "install.sh", "packaging/internal/*/*.sh", "packaging/internal/*/*.py",
-            "packaging/composed_bundle.py", "packaging/managed_headless.py")
+            "packaging/composed_bundle.py", "packaging/managed_headless.py",
+            "build-logic/**/*.kts", "control-go/**/*.go", "kotlin/**/*.kts", "packaging/**/*.py", "packaging/**/*.sh")
         exclude("**/build/**", "**/.gradle/**", "**/node_modules/**")
     })
     val root = layout.projectDirectory
