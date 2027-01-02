@@ -175,13 +175,64 @@ class PublicAffectedCommandTest {
                         present
                             .flatMap { listOf(it, "$it/nested") }
                             .map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
-                changed =
-                    listOf("broken", "copied", "edited", "extended", "inner/nested", "moved/nested", "removed")
-                        .map(::submodule),
+                changed = listOf("broken", "copied", "removed").map(::submodule),
+                source =
+                    SourceChanges(
+                        replaced("edited/A.kt", "a") +
+                            replaced("inner/nested/N.kt", "n") +
+                            replaced("moved/nested/N.kt", "n"),
+                        listOf("extended/New.kt"),
+                    ),
             ),
             assertRefined(changes).submodules,
         )
+        assertEquals(assertRefined(changes).submodules.source.diff, assertRefined(changes).diff)
+        assertEquals(listOf("extended/New.kt"), assertRefined(changes).untracked)
     }
+
+    @Test
+    fun `installed git reads a submodule from the commit that the base holds for it`(@TempDir root: Path) {
+        val top = topWithSubmodules(root, listOf("moved", "shallow", "added"))
+        runGit(top, "rm", "-q", "--cached", "added")
+        commitStaged(top)
+        runGit(top, "add", "added")
+        for (path in listOf("moved", "shallow")) {
+            Files.writeString(top.resolve("$path/A.kt"), "fun a() = 2\n")
+            commit(top.resolve(path))
+        }
+        // A shallow clone does not have the commit of an earlier base.
+        Files.delete(baseCommitObject(top, "shallow"))
+
+        val submodules = assertRefined(affectedChanges(AffectedProcessGit(System.getenv()).at(top), "HEAD")).submodules
+
+        assertEquals(listOf("added", "shallow").map(::submodule), submodules.changed)
+        assertEquals(SourceChanges(replaced("moved/A.kt", "a"), emptyList()), submodules.source)
+    }
+
+    /** The loose object of the commit that the index of [top] holds for the submodule at [path]. */
+    private fun baseCommitObject(top: Path, path: String): Path {
+        val commit = ProcessBuilder("git", "rev-parse", "HEAD:$path").directory(top.toFile()).start()
+        val name = commit.inputStream.bufferedReader().readText().trim()
+        return top.resolve(".git/modules/$path/objects/${name.take(2)}/${name.drop(2)}")
+    }
+
+    /** The diff of [file], whose one line now declares [name]. */
+    private fun replaced(file: String, name: String) =
+        AffectedDiff(
+            listOf(AffectedRange(file = file, first = 1, last = 1, hunk = AffectedHunk.CHANGED)),
+            emptyList(),
+            listOf(
+                AffectedEdit(
+                    file = file,
+                    newStart = 1,
+                    removed = listOf("// ${file.substringAfterLast('/')}"),
+                    added = listOf("fun $name() = 2"),
+                )
+            ),
+        )
+
+    private operator fun AffectedDiff.plus(other: AffectedDiff) =
+        AffectedDiff(ranges + other.ranges, deleted + other.deleted, edits + other.edits)
 
     @Test
     fun `the variables of a git hook do not lead git out of a submodule`(@TempDir root: Path) {
@@ -194,7 +245,8 @@ class PublicAffectedCommandTest {
         assertEquals(
             AffectedSubmodules(
                 listOf("lib", "lib/nested").map { HeldSubmodule(submodule(it), SubmoduleIndex.READ) },
-                listOf(submodule("lib/nested")),
+                emptyList(),
+                SourceChanges(replaced("lib/nested/N.kt", "n"), emptyList()),
             ),
             assertRefined(changes).submodules,
         )
@@ -227,6 +279,10 @@ class PublicAffectedCommandTest {
 
     private fun commit(repository: Path) {
         runGit(repository, "add", ".")
+        commitStaged(repository)
+    }
+
+    private fun commitStaged(repository: Path) {
         runGit(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "change")
     }
 

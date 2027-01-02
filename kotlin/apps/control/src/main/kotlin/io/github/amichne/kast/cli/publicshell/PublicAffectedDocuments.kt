@@ -98,7 +98,7 @@ internal data class AffectedReport(
     @SerialName("unmapped_ranges") val unmappedRanges: List<String>,
     @SerialName("deleted_files") val deletedFiles: List<String>,
     @SerialName("untracked_sources") val untrackedSources: List<String>,
-    /** Each submodule whose source differs from the base. Its changes are not read. */
+    /** Each submodule whose source can differ from the base and whose changes git cannot read. */
     @SerialName("changed_submodules") val changedSubmodules: List<String>,
     @SerialName("scripts_outside_source_roots") val scriptsOutsideSourceRoots: List<String>,
 ) {
