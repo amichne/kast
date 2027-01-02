@@ -210,7 +210,7 @@ class ManagedInputRecheckTest {
                     },
                 )
                 .await()
-        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, (result as IdeLifecycleResult.Blocked).reason)
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
     }
 
     /** Virtual time drives the allowance and the readiness settle window together. */

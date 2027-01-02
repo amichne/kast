@@ -90,7 +90,7 @@ sealed interface WorkspaceDemandCause {
         val gradleJvm: GradleJvmRejection? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val gradleImport: GradleImportRejection? = null,
-        /** What the preparation still waited for when its time ended. */
+        /** What the preparation last waited for. */
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val waitingFor: WorkspaceInspectionReadinessReason? = null,
     ) : WorkspaceDemandCause

@@ -42,9 +42,13 @@ import kotlinx.coroutines.withContext
 @Suppress("LargeClass") // One owner retains the native project and lifecycle effect order.
 internal class IdeLifecycleNative(
     private val state: IdeLifecycleState,
-    private val observePreparation: (NativePreparationObservation) -> Unit = {},
+    reportPreparation: (NativePreparationObservation) -> Unit = {},
 ) {
     private val projects = java.util.concurrent.ConcurrentHashMap<UUID, Project>()
+    private val observePreparation: (NativePreparationObservation) -> Unit = { observation ->
+        state.waiting(LifecycleRequest(observation.requestId), observation.preparation.waitingFor)
+        reportPreparation(observation)
+    }
 
     fun hasActivePreparation(): Boolean {
         val processing = ExternalSystemProcessingManager.getInstance()
@@ -304,7 +308,6 @@ internal class IdeLifecycleNative(
                     else ModelReload.Spent,
                 operation = operation,
                 recheckInputs = recheckInputs,
-                reportWait = { reason -> state.waiting(LifecycleRequest(operation.requestId), reason) },
             )
         return admitSourceModel(project, root, target, readiness)
     }

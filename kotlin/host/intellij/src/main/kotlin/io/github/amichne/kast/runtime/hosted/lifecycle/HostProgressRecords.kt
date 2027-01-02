@@ -79,6 +79,7 @@ internal class HostProgressRecords(
                         stage,
                         (preparation as? HostPreparationProgress.Running)?.startedAtEpochMillis ?: now(),
                     )
+                NativePreparationOutcome.WAIT_CHANGED -> preparation
                 NativePreparationOutcome.COMPLETE -> HostPreparationProgress.Ready
                 NativePreparationOutcome.BLOCKED ->
                     observation.failure?.let { HostPreparationProgress.Blocked(stage, it) } ?: preparation

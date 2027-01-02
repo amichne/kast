@@ -144,7 +144,7 @@ class IdeLifecycleReadinessTest {
                     operation = operation,
                 )
                 .await()
-        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, (result as IdeLifecycleResult.Blocked).reason)
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
         assertEquals(1, observations)
     }
 
@@ -271,13 +271,17 @@ class IdeLifecycleReadinessTest {
 
     @Test
     fun `indexing consumes parent allowance without a competing reload`() = runTest {
+        val observations = mutableListOf<NativePreparationObservation>()
         val operation =
-            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
-                    as Refinement.Refined)
+            (NativeWorkspacePreparation.admit(
+                    requestId = "parent",
+                    allowanceMillis = 1000,
+                    nanoTime = { testScheduler.currentTime * NANOS_PER_MILLI },
+                    observe = observations::add,
+                ) as Refinement.Refined)
                 .value
         delay(700)
         var reloads = 0
-        val waits = mutableListOf<WorkspaceInspectionReadinessReason?>()
         val result =
             IdeLifecycleReadiness(
                     isDisposed = { false },
@@ -295,14 +299,18 @@ class IdeLifecycleReadinessTest {
                             error("Indexing must not trigger an import")
                         },
                     operation = operation,
-                    reportWait = { waits += it },
                 )
                 .await() as IdeLifecycleResult.Blocked
         assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
-        assertEquals(WorkspaceInspectionReadinessReason.INDEXING, result.preparation?.waitingFor)
-        assertEquals(listOf(WorkspaceInspectionReadinessReason.INDEXING), waits)
         assertEquals(1000, testScheduler.currentTime)
         assertEquals(0, reloads)
+        val waits = observations.filter { it.outcome == NativePreparationOutcome.WAIT_CHANGED }
+        assertEquals(
+            listOf(WorkspaceInspectionReadinessReason.INDEXING),
+            waits.map { it.preparation.waitingFor },
+        )
+        val finished = operation.finish(result) as IdeLifecycleResult.Blocked
+        assertEquals(WorkspaceInspectionReadinessReason.INDEXING, finished.preparation?.waitingFor)
     }
 
     @Test

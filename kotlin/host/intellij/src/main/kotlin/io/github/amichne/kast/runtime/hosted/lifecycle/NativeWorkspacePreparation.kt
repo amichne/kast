@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
+import io.github.amichne.kast.protocol.contract.WorkspaceInspectionReadinessReason
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationDeadline
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationDeadlineOwner
 import io.github.amichne.kast.protocol.contract.WorkspacePreparationTiming
@@ -14,6 +15,7 @@ import kotlinx.serialization.Serializable
 internal enum class NativePreparationOutcome {
     STARTED,
     STAGE_CHANGED,
+    WAIT_CHANGED,
     COMPLETE,
     BLOCKED,
 }
@@ -35,6 +37,7 @@ private constructor(
     private val observe: (NativePreparationObservation) -> Unit,
 ) {
     private var stage = IdeLifecycleStage.OPENING
+    private var waitingFor: WorkspaceInspectionReadinessReason? = null
 
     fun enter(next: IdeLifecycleStage): IdeLifecycleStage {
         if (next.ordinal > stage.ordinal) {
@@ -42,6 +45,13 @@ private constructor(
             record(NativePreparationOutcome.STAGE_CHANGED)
         }
         return stage
+    }
+
+    /** Records each change only, because a large project is polled for many minutes. */
+    fun waitFor(reason: WorkspaceInspectionReadinessReason?) {
+        if (reason == waitingFor) return
+        waitingFor = reason
+        record(NativePreparationOutcome.WAIT_CHANGED)
     }
 
     fun finish(result: IdeLifecycleResult): IdeLifecycleResult {
@@ -56,7 +66,9 @@ private constructor(
     }
 
     fun timing(): WorkspacePreparationTiming =
-        deadline.timing(stage, WorkspacePreparationDeadlineOwner.NATIVE_PREPARATION, nanoTime())
+        deadline
+            .timing(stage, WorkspacePreparationDeadlineOwner.NATIVE_PREPARATION, nanoTime())
+            .copy(waitingFor = waitingFor)
 
     fun remaining():
         Refinement<ElapsedTimeAllowance, io.github.amichne.kast.protocol.contract.WorkspacePreparationExpiry> =

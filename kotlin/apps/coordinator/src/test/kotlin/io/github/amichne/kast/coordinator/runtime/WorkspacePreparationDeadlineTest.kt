@@ -90,8 +90,8 @@ class WorkspacePreparationDeadlineTest {
         val fixture = WorkspaceRecoveryNativeFixture()
         val preparations =
             WorkspacePreparations(
-                this,
-                { fixture.pending(1).copy(waitingFor = WorkspaceInspectionReadinessReason.INDEXING) },
+                scope = this,
+                exchange = { fixture.pending(1).copy(waitingFor = WorkspaceInspectionReadinessReason.INDEXING) },
                 budget = 1.seconds,
                 newId = { fixture.id(1) },
                 nanoTime = { currentTime * 1_000_000 },

@@ -231,8 +231,7 @@ internal class IdeLifecycleState(
             }
     }
 
-    @Synchronized
-    fun progress(id: LifecycleRequest, stage: IdeLifecycleStage) = updateJoined(id) { it.advance(stage) }
+    @Synchronized fun progress(id: LifecycleRequest, stage: IdeLifecycleStage) = updateJoined(id) { it.advance(stage) }
 
     @Synchronized
     fun waiting(id: LifecycleRequest, reason: WorkspaceInspectionReadinessReason?) =
