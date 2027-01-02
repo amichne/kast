@@ -469,6 +469,7 @@ func execute(catalog *Catalog, installation string, parsed invocation, process P
 		return catalog.status("BOOTSTRAP")
 	}
 	command := catalog.jvmCommand(installation, javaHome, process.Executable, parsed)
+	readProgramAhead(programFiles(installation, javaHome, parsed))
 	err = process.Exec(command[0], command, process.jvmEnvironment())
 	diagnose(process.Stderr, "the Kast runtime could not start: "+err.Error())
 	return catalog.status("BOOTSTRAP")
