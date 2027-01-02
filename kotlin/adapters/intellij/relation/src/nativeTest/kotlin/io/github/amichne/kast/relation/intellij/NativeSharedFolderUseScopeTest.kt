@@ -153,6 +153,22 @@ class NativeSharedFolderUseScopeTest : NativeConventionFixture() {
         assertEquals(1, fixture.missed("div"))
     }
 
+    /** `marked` is in the Kotlin file only. That file must not end the search for the name that the Java file has. */
+    fun testEachFileIsReadWhenADeclarationHasTwoNames() {
+        val fixture = sharedFolderFixture()
+        val open = runReadAction {
+            listOf(0, 1).map { place ->
+                SharedFolderFacts(
+                        declaration(fixture.callerFile, "calledFromJava", place),
+                        setOf("marked", "calledFromJava"),
+                        hasOwnSyntax = false,
+                    )
+                    .openNames(fixture.callerFile.parent.toNioPath())
+            }
+        }
+        assertEquals(1, open.count { it.isNotEmpty() })
+    }
+
     /**
      * How many of the two declarations with [name] have a use that the read leaves open. The one call is a use of one
      * of them in the module that IntelliJ reads the folder for, and can be a use of the other one in the other module.

@@ -11,6 +11,7 @@ import com.intellij.psi.search.FileTypeIndex
 import com.intellij.psi.search.GlobalSearchScopesCore
 import com.intellij.psi.search.PsiSearchHelper
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.CommonProcessors
 import java.nio.file.Path
 import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.idea.references.KtReference
@@ -67,7 +68,9 @@ internal class SharedFolderFacts(
     private fun filesWithUse(folder: VirtualFile): Set<PsiFile> {
         val scope = GlobalSearchScopesCore.directoryScope(project, folder, true)
         val files = linkedSetOf<PsiFile>()
-        for (name in names) PsiSearchHelper.getInstance(project).processAllFilesWithWord(name, scope, files::add, true)
+        // The search ends when the processor gives false, and a file can have more than one of the names.
+        val addEach = CommonProcessors.CollectProcessor(files)
+        for (name in names) PsiSearchHelper.getInstance(project).processAllFilesWithWord(name, scope, addEach, true)
         if (hasOwnSyntax)
             FileTypeIndex.getFiles(KotlinFileType.INSTANCE, scope).mapNotNullTo(files) {
                 PsiManager.getInstance(project).findFile(it)
