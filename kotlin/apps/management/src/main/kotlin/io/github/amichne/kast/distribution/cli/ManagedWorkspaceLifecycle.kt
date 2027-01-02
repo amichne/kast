@@ -71,7 +71,8 @@ internal sealed interface WorkspaceHostStop {
 /**
  * Scoped stop holds an exclusive request lease on each Host while it retires that Host, but writes no shutdown fence or
  * persistent disablement. A rejection here means no Host was attempted. Otherwise every admitted Host is attempted and
- * has its own outcome; one Host's failure does not stop the others, and only a cancellation ends the remaining tries.
+ * has its own outcome. One Host's failure or one unreadable record does not stop the others, and only a cancellation
+ * ends the remaining tries.
  */
 internal fun stopManagedWorkspaces(
     store: ContainerStore,
@@ -79,34 +80,56 @@ internal fun stopManagedWorkspaces(
     directory: Path,
     retire: (AdmittedContainer) -> Refinement<Unit, ContainerFailure>,
 ): Refinement<List<WorkspaceHostStop>, ContainerFailure> =
-    when (val admitted = admitStopScope(store, scope, directory)) {
-        is Refinement.Rejected -> admitted
+    when (val selected = containerFiles { admitStopScope(store, scope, directory) }) {
+        is Refinement.Rejected -> selected
         is Refinement.Refined -> {
             val outcomes = mutableListOf<WorkspaceHostStop>()
-            for (container in admitted.value) {
+            for (container in selected.value.hosts) {
                 val outcome = stopWorkspaceHost(store, container, retire)
                 outcomes += outcome
                 if (outcome is WorkspaceHostStop.Rejected && outcome.failure in STOP_CANCELLATIONS) break
             }
-            Refinement.Refined(outcomes)
+            Refinement.Refined(outcomes + selected.value.unreadable)
         }
     }
+
+/** The Hosts that a stop can attempt, and the records that name no Host. */
+private data class StopSelection(
+    val hosts: List<AdmittedContainer>,
+    val unreadable: List<WorkspaceHostStop.Rejected>,
+)
 
 private fun admitStopScope(
     store: ContainerStore,
     scope: WorkspaceScope,
     directory: Path,
-): Refinement<List<AdmittedContainer>, ContainerFailure> = containerFiles {
+): Refinement<StopSelection, ContainerFailure> {
     val entries =
         when (val selected = scopedWorkspaces(store, scope, directory)) {
-            is Refinement.Rejected -> return@containerFiles selected
+            is Refinement.Rejected -> return selected
             is Refinement.Refined -> selected.value
         }
-    when (val admitted = requireAdmittedWorkspaceEntries(entries)) {
-        is Refinement.Rejected -> admitted
-        is Refinement.Refined -> admitWorkspaceGenerations(store, admitted.value)
+    val hosts = mutableListOf<AdmittedContainer>()
+    val unreadable = mutableListOf<WorkspaceHostStop.Rejected>()
+    for (entry in entries) {
+        when (val admitted = admitWorkspaceGeneration(store, entry)) {
+            is Refinement.Refined -> hosts += admitted.value
+            is Refinement.Rejected ->
+                unreadable += WorkspaceHostStop.Rejected(entry.recorded.toString(), admitted.failure)
+        }
     }
+    val first = unreadable.firstOrNull()
+    return if (hosts.isEmpty() && first != null) Refinement.Rejected(first.failure)
+    else Refinement.Refined(StopSelection(hosts.sortedBy { it.id.text }, unreadable))
 }
+
+/** The workspace that an entry records, or its directory in the store when the record is not readable. */
+private val ContainerStoreEntry.recorded: Path
+    get() =
+        when (this) {
+            is ContainerStoreEntry.Admitted -> workspace.workspace
+            is ContainerStoreEntry.Rejected -> directory
+        }
 
 private fun stopWorkspaceHost(
     store: ContainerStore,

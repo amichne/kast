@@ -27,7 +27,7 @@ class ContainerRecordAdmissionTest {
         assertEquals("INVALID_RECORD", document.getValue("failure").jsonPrimitive.content)
         assertEquals("SHUTDOWN", document.getValue("stage").jsonPrimitive.content)
         assertEquals("REJECTED", document.getValue("outcome").jsonPrimitive.content)
-        assertEquals("kast uninstall", document.getValue("recovery").jsonPrimitive.content)
+        assertEquals("kast reset", document.getValue("recovery").jsonPrimitive.content)
     }
 
     @Test
