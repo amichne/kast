@@ -259,7 +259,7 @@ class UnreadSources(
 }
 
 /** A root of unknown kind can hold either kind, so each policy selects it. */
-private fun SymbolSourceKindPolicy.selects(kind: WorkspaceSourceRootKind): Boolean =
+internal fun SymbolSourceKindPolicy.selects(kind: WorkspaceSourceRootKind): Boolean =
     when (this) {
         SymbolSourceKindPolicy.PRODUCTION_ONLY -> kind != WorkspaceSourceRootKind.TEST
         SymbolSourceKindPolicy.TEST_ONLY -> kind != WorkspaceSourceRootKind.PRODUCTION
