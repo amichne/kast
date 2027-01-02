@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.runtime.hosted.HostedEndpointService
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceImportEvidence
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IdeRootMappingFailure
@@ -37,7 +38,11 @@ internal suspend fun admitSourceModel(
     admitSourceModel(
         target = target,
         log = PathManager.getLogDir().resolve(WorkspaceImportEvidence.HOST_LOG),
-        settle = readiness::await,
+        settle = {
+            readiness.awaitScanned { operation ->
+                lifecycleVfsFailure(project.getService(HostedEndpointService::class.java), operation)
+            }
+        },
         capture = { captureSourceModel(project, root) },
         refreshSourceRoots = { refreshImportedSourceRoots(project) },
     )
