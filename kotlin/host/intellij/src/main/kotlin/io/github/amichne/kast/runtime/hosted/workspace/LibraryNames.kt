@@ -32,8 +32,7 @@ internal class LibraryNames {
         VfsUtilCore.visitChildrenRecursively(
             root,
             object : VirtualFileVisitor<Unit>(NO_FOLLOW_SYMLINKS) {
-                override fun visitFile(file: VirtualFile): Boolean =
-                    file.isDirectory && records.areChildrenLoaded(file)
+                override fun visitFile(file: VirtualFile): Boolean = file.isDirectory && records.areChildrenLoaded(file)
             },
         )
     }
