@@ -565,6 +565,28 @@ func TestProduceExportsTheGradleModelOnlyWhenThePolicyAsks(t *testing.T) {
 	}
 }
 
+func TestProduceRefusesAKotlinNativeBuildBeforeTheExport(t *testing.T) {
+	f := newFixture(t)
+	f.product.obstacles = []wire.BaselineObstacle{wire.BaselineObstacleKotlinNative}
+	var ran []string
+	ready(f, &ran)
+	run := f.effects.Run
+	f.effects.Run = func(ctx context.Context, directory string, variables []string, out io.Writer, command ...string) (int, error) {
+		if slices.Contains(command, "rev-parse") || slices.Contains(command, "get-url") {
+			fmt.Fprintln(out, "https://example.com/project")
+		}
+		return run(ctx, directory, variables, out, command...)
+	}
+	err := f.produce(t.Context(), options{output: filepath.Join(t.TempDir(), "layout")})
+	var refused *Rejection
+	if !errors.As(err, &refused) || refused.Failure != SourceUnfit || !strings.Contains(refused.Detail, "Kotlin/Native") {
+		t.Errorf("a build with a native target gives %v", err)
+	}
+	if slices.ContainsFunc(ran, func(command string) bool { return strings.HasPrefix(command, "index export ") }) {
+		t.Errorf("produce exported the index of a build that it refuses: %q", ran)
+	}
+}
+
 func TestVerifyAcceptsOnlyCompleteEvidence(t *testing.T) {
 	good := wire.BaselineIndexing{SchemaVersion: 1, Scans: 2, Library: wire.BaselineScan{Providers: 1, Scanned: 9},
 		Jdk: wire.BaselineScan{Providers: 1, Scanned: 9}}
