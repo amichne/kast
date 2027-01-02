@@ -190,7 +190,6 @@
     <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$sync( project, target, operation, WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, UUID.randomUUID().toString(), )</ID>
     <ID>NamedArguments:IdeLifecycleState.kt:IdeLifecycleState$ProjectEntry( host, project, root, ownership, mutableSetOf(), )</ID>
     <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$observeExistingWorkspaceImport(project, root, complete, boundary::mayHaveStarted)</ID>
-    <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$quietWorkspaceImport( project, preparedCallback.nativeCompletion, managedHeadless = ManagedHeadlessHost.current() != null, trustStore = if (ManagedHeadlessHost.current() != null) managedGradleTrustStore(Path.of(root.value)) else ManagedGradleTrustStore.Absent, )</ID>
     <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$refresh(false, session.recursive, null, *session.roots.toTypedArray())</ID>
     <ID>NamedArguments:LifecycleConnectionAttempt.kt:LifecycleConnectionAttempt$LifecycleConnectionFailure( command, stage, cause, (nanoTime() - started).coerceAtLeast(0) / NANOS_PER_MILLI, LIMIT_MILLIS, )</ID>
     <ID>NamedArguments:ManagedGradleModelRelocation.kt:relocate(storage, files, GradleRootRelocation(record.from, root.value), root)</ID>
