@@ -223,7 +223,8 @@ class EvidenceTest(unittest.TestCase):
     def test_planned_times_need_a_plan_and_a_limit(self) -> None:
         path = self.copy.root / "first-answer/experiment.json"
         kept = path.read_text()
-        for old, new, fault in (('"1/160"', '"1/2"', "N of 20 or more"), ('"plan": "3ff571db9db55c5fe12ec0e9ecff5bfdf754ba62"', '"plan": "none"', "need a plan")):
+        plan = f'"plan": "{json.loads(kept)["plan"]}"'
+        for old, new, fault in (('"1/160"', '"1/2"', "N of 20 or more"), (plan, '"plan": "none"', "need a plan")):
             with self.subTest(new):
                 self.assertIn(old, kept)
                 path.write_text(kept.replace(old, new))
