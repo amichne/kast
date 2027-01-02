@@ -162,14 +162,23 @@ internal fun admitWorkspaceGenerations(
 ): Refinement<List<AdmittedContainer>, ContainerFailure> {
     val containers = mutableListOf<AdmittedContainer>()
     for (entry in entries) {
-        when (entry) {
-            is ContainerStoreEntry.Rejected -> return rejectWorkspaceEntry(entry.directory, entry.failure)
-            is ContainerStoreEntry.Admitted ->
-                when (val generation = store.admitGeneration(entry.workspace)) {
-                    is Refinement.Rejected -> return rejectWorkspaceEntry(entry.workspace.directory, generation.failure)
-                    is Refinement.Refined -> containers += generation.value
-                }
+        when (val admitted = admitWorkspaceGeneration(store, entry)) {
+            is Refinement.Rejected -> return admitted
+            is Refinement.Refined -> containers += admitted.value
         }
     }
     return Refinement.Refined(containers.sortedBy { it.id.text })
 }
+
+internal fun admitWorkspaceGeneration(
+    store: ContainerStore,
+    entry: ContainerStoreEntry,
+): Refinement<AdmittedContainer, ContainerFailure> =
+    when (entry) {
+        is ContainerStoreEntry.Rejected -> rejectWorkspaceEntry(entry.directory, entry.failure)
+        is ContainerStoreEntry.Admitted ->
+            when (val generation = store.admitGeneration(entry.workspace)) {
+                is Refinement.Rejected -> rejectWorkspaceEntry(entry.workspace.directory, generation.failure)
+                is Refinement.Refined -> generation
+            }
+    }

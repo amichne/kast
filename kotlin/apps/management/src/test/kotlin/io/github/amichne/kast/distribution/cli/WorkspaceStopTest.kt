@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -46,6 +47,25 @@ class WorkspaceStopTest {
         assertFalse(Files.exists(unsettled.directory.resolve("generation-retirement.json")))
         assertTrue(Files.exists(settled.directory.resolve("generation-retirement.json")))
         assertFalse(Files.exists(store.root.resolve(SHUTDOWN_FENCE)))
+    }
+
+    @Test
+    fun `stop all stops the readable Hosts when one record is damaged`() {
+        val store = store()
+        val containers = retirementContainers(store, temporary)
+        val damaged = store.containers.resolve("a".repeat(64))
+        Files.createDirectory(damaged, PosixFilePermissions.asFileAttribute(containerDirectoryMode))
+        val result = stopManagedWorkspaces(store, WorkspaceScope.All, temporary) { Refinement.Refined(Unit) }
+        val hosts = (result as Refinement.Refined).value
+        assertEquals(
+            containers.map { WorkspaceHostStop.Stopped(it.workspace.toString()) }.toSet() +
+                WorkspaceHostStop.Rejected(damaged.toString(), ContainerFailure.INVALID_RECORD),
+            hosts.toSet(),
+        )
+        assertEquals(
+            WorkspaceStopOutcome.Incomplete(ContainerFailure.INVALID_RECORD, hosts),
+            workspaceStopOutcome(result),
+        )
     }
 
     @Test

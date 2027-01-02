@@ -40,7 +40,7 @@ internal data class WorkspaceEntryRejection(
     val failure: ContainerFailure,
     val stage: ContainerStage = ContainerStage.SHUTDOWN,
     val outcome: ContainerStageOutcome = ContainerStageOutcome.REJECTED,
-    val recovery: String = "kast uninstall",
+    val recovery: String = "kast reset",
 )
 
 internal fun rejectWorkspaceEntry(directory: Path, failure: ContainerFailure): Refinement.Rejected<ContainerFailure> {
