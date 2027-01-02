@@ -15,7 +15,6 @@ import java.util.UUID
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /**
  * Saved indexes per IDE distribution and Gradle home. A local capture saves the indexes of a stopped Host in the slot

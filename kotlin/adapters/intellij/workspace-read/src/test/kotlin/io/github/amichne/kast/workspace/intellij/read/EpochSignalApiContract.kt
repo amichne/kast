@@ -15,7 +15,6 @@ import com.intellij.platform.backend.workspace.WorkspaceModelTopics
 import com.intellij.psi.util.PsiModificationTracker
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**

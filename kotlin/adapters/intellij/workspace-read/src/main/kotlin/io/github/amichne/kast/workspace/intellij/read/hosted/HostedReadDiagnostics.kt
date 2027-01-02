@@ -12,9 +12,9 @@ internal class HostedReadDiagnostics(
     private val clock: () -> Long,
     private val limits: ReadLimits = ReadLimits.Default,
     private val publishPhase: (HostedNativePhaseEntry) -> Unit = {},
-    private val publishAdmission: (HostedReadActionStarted) -> Unit = {},
-    private val publishCall: (HostedReadCallStarted) -> Unit = {},
-    private val publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable,
+    publishAdmission: (HostedReadActionStarted) -> Unit = {},
+    publishCall: (HostedReadCallStarted) -> Unit = {},
+    publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable,
     private val publishHold: (HostedReaderHold) -> Unit = {},
     private val publish: (HostedReadDiagnosticReceipt) -> Unit,
 ) : IntellijReadObservation {

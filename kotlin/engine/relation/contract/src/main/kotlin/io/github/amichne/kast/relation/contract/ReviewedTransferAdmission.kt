@@ -59,7 +59,15 @@ internal fun ReviewedCallbackValueBinding.admitsReceiver(source: ValueSite): Boo
             selected.operation in setOf(ReviewedLibraryOperation.ALSO, ReviewedLibraryOperation.APPLY) &&
                 source.matchesReviewedReceiver(this) &&
                 role.matchesReviewedCall(this)
-        else -> false
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Argument,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment -> false
     }
 
 internal fun reviewedReceiverConditions(
@@ -219,7 +227,14 @@ internal fun reviewedTupleInput(
                 Refinement.Refined(ReviewedTupleInput.EXTENSION_RECEIVER)
             else Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
         is ValueRole.Argument -> role.reviewedTupleArgument(binding)
-        else -> Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
+        ValueRole.ExpressionResult,
+        is ValueRole.LoopResult,
+        is ValueRole.StringConversionResult,
+        ValueRole.LocalBinding,
+        ValueRole.LocalRead,
+        is ValueRole.Formal,
+        ValueRole.Return,
+        ValueRole.PropertyAssignment -> Refinement.Rejected(ValueFlowUnsupportedCause.UNMODELED_CALL)
     }
 }
 

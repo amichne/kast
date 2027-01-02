@@ -5,7 +5,6 @@ import io.github.amichne.kast.distribution.contract.InstallationResetStorage
 import io.github.amichne.kast.distribution.contract.installationResetFence
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,10 +28,10 @@ class ResetJournalRecoveryTest {
         val runtime = ResetRuntimeScript(root, closedRetirementSteps() + closedRetirementSteps())
         val outcome =
             forceResetInstallation(
-                root,
-                home(),
-                ForceResetOperation.UNINSTALL,
-                ForceResetExecution(runtime, {}),
+                root = root,
+                home = home(),
+                operation = ForceResetOperation.UNINSTALL,
+                execution = ForceResetExecution(runtime) {},
             )
         runtime.assertConsumed()
         assertEquals(ForceResetOutcome.Removed(root.toString()), outcome)

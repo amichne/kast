@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AddDeclarationPlanningEvidence.kt:DurableAddDeclarationPlanningEvidence.Companion$internal fun restore: Refinement&lt;DurableAddDeclarationPlanningEvidence, DurablePlanningEvidenceFailure></ID>
-    <ID>ImplicitDefaultLocale:AddDeclarationIntent.kt:"%02x".format(byte)</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanInput.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlannedEdit.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanningEvidence.kt:package io.github.amichne.kast.change.contract</ID>

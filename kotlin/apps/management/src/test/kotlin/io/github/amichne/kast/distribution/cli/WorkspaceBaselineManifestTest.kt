@@ -5,7 +5,6 @@ import io.github.amichne.kast.distribution.cli.BaselineFixture.WITH_BUILD_CACHE
 import io.github.amichne.kast.distribution.contract.baseline.BaselineBlob
 import io.github.amichne.kast.distribution.contract.baseline.BaselineComponentKind
 import io.github.amichne.kast.kernel.Refinement
-import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

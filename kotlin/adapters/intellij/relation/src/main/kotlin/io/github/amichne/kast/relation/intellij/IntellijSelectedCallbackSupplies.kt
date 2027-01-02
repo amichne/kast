@@ -259,7 +259,10 @@ internal class IntellijSelectedCallbackSupplies(
                 is CallbackBindingPreparation.DeferredDependency,
                 is CallbackBindingPreparation.DependencyContract -> Unit
                 is CallbackBindingPreparation.Unavailable -> return Refinement.Rejected(read.cause)
-                else -> return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
+                is CallbackBindingPreparation.ContractRejected,
+                is CallbackBindingPreparation.Direct,
+                is CallbackBindingPreparation.Prepared ->
+                    return Refinement.Rejected(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
             }
         }
         return Refinement.Refined(SelectedCallbackCall.DeclaredContracts)

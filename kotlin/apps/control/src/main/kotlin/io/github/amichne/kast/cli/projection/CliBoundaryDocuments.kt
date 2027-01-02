@@ -76,7 +76,10 @@ internal fun DaemonOperationClientRejection.Startup.recovery(): String? =
                 PersistentCoordinatorServiceFailure.SERVICE_RETIREMENT_REJECTED -> REVIEW_COORDINATOR
                 else -> null
             }
-        else -> null
+        SemanticCoordinatorStartupFailure.GenerationReplaced,
+        SemanticCoordinatorStartupFailure.InstallationFenced,
+        SemanticCoordinatorStartupFailure.StartupRejected,
+        SemanticCoordinatorStartupFailure.StartupTimedOut -> null
     }
 
 private const val REVIEW_COORDINATOR =

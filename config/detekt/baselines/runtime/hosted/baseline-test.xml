@@ -28,7 +28,6 @@
     <ID>MultilineLambdaItParameter:WorkspaceIndexRecordsTest.kt:WorkspaceIndexRecordsTest${ assertEquals(12, it.getContentRecordId(library)) assertEquals(STAMP, it.getTimestamp(source)) }</ID>
     <ID>NamedArguments:DeadHostedEndpointOwnerTest.kt:DeadHostedEndpointOwnerTest$create( root, socket, 42, UUID.randomUUID().toString(), HostedEndpointAdvertisement.SEMANTIC, )</ID>
     <ID>NamedArguments:HostIdleShutdownMonitorTest.kt:HostIdleShutdownMonitorTest$IdeHostRuntimeIdentity( "/idea", "/profile", 42, 100, "host", IdeHostBuildIdentity("1.2.3", "a".repeat(40), "b".repeat(40)), )</ID>
-    <ID>NamedArguments:HostIdleShutdownMonitorTest.kt:HostIdleShutdownMonitorTest.Case$HostIdleShutdownMonitor( limit, admission, HostedApplicationSettlement(admission, identity, ::inspect, { false }), "host", { nativeWork }, HostExitRecords(state, "host", { false }) { records += it.outcome }, { exits++ }, { observations += it }, )</ID>
     <ID>NamedArguments:HostProgressRecordsTest.kt:HostProgressRecordsTest$HostProgressRecord( "host-7", 42, HostPreparationProgress.None, HostModelActivity.IDLE, HostIndexProgress.NoProject, 100, )</ID>
     <ID>NamedArguments:HostProgressRecordsTest.kt:HostProgressRecordsTest$HostProgressRecords(state, "host-7", 42, { clock++ }, outcomes::add)</ID>
     <ID>NamedArguments:HostProgressRecordsTest.kt:HostProgressRecordsTest$NativePreparationObservation( "request", outcome, WorkspacePreparationDeadline.start(WorkspacePreparationBudget.limit, 0) .timing(stage, WorkspacePreparationDeadlineOwner.NATIVE_PREPARATION, 0), failure, )</ID>
@@ -328,7 +327,6 @@
     <ID>UnsafeCallOnNullableType:HostedRetainedEntryDetailTest.kt:HostedRetainedEntryDetailTest.CommittedDetailReads$((response.semantic as OperationOutcome.Complete).evidence.payload as QueryRunResult).detail!!</ID>
     <ID>UnsafeCallOnNullableType:HostedVfsRefreshTest.kt:HostedVfsRefreshTest$complete!!</ID>
     <ID>UnsafeCallOnNullableType:QuietWorkspaceImportTest.kt:QuietWorkspaceImportTest$spec.callback!!</ID>
-    <ID>UnusedPrivateProperty:HostedCompletionRejectionCase.kt:HostedCompletionRejectionCase$private val connections: List&lt;io.github.amichne.kast.relation.contract.RelationFact> = emptyList()</ID>
     <ID>UseCheckOrError:WorkspaceRefreshStartBoundaryTest.kt:WorkspaceRefreshStartBoundaryTest.&lt;no name provided>$throw IllegalStateException("Injected document or lookup failure")</ID>
     <ID>UseCheckOrError:WorkspaceRefreshStartBoundaryTest.kt:WorkspaceRefreshStartBoundaryTest.&lt;no name provided>$throw IllegalStateException("Scheduling may already have launched work")</ID>
     <ID>WildcardImport:HostedPeerCancellationTest.kt:import kotlinx.coroutines.*</ID>

@@ -14,7 +14,6 @@ import io.github.amichne.kast.relation.contract.SourceLessCallableModuleName
 import io.github.amichne.kast.relation.contract.SourceLessCallableOrigin
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.fakeOverrideOriginal
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaBuiltinsModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
@@ -146,7 +145,12 @@ private fun KaSession.functionValueInvocation(
     when (val projected = sourceLessCallable(symbol.fakeOverrideOriginal)) {
         is IntellijK2ResolvedDeclaration.SourceLess ->
             IntellijK2ResolvedDeclaration.FunctionInvocation(call, projected.callable)
-        else -> projected
+        is IntellijK2ResolvedDeclaration.Found,
+        IntellijK2ResolvedDeclaration.InvokeReceiver,
+        is IntellijK2ResolvedDeclaration.FunctionInvocation,
+        is IntellijK2ResolvedDeclaration.ParameterInvocation,
+        IntellijK2ResolvedDeclaration.Unresolved,
+        is IntellijK2ResolvedDeclaration.Unsupported -> projected
     }
 
 /** Module and origin prove a known source boundary; missing PSI alone proves nothing about membership. */

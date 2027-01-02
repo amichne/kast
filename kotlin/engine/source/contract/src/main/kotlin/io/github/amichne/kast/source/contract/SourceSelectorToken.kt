@@ -313,10 +313,7 @@ private fun admitSnapshot(
             is Refinement.Rejected -> return null
         }
     val length =
-        when (val parsed = frame.snapshot.length.toCanonicalIntOrNull()?.let(Utf16CodeUnitCount::parse)) {
-            is Refinement.Refined -> parsed.value
-            else -> return null
-        }
+        frame.snapshot.length.toCanonicalIntOrNull()?.let(Utf16CodeUnitCount::parse)?.admittedOrNull() ?: return null
     return SourceSnapshot.create(
         context,
         file,

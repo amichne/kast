@@ -1,7 +1,6 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.diagnostic.Logger
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal object LoggingHostedEndpointObserver : HostedEndpointObserver {

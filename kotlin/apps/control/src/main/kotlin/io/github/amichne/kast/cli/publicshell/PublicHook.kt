@@ -17,7 +17,6 @@ import java.io.InputStream
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal sealed interface HookWait {
@@ -334,7 +333,11 @@ private fun HookPreparationFailure.isPreparationTimeout(): Boolean =
                 is DaemonOperationFailure.Workspace ->
                     (native.cause as? io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause.Lifecycle)
                         ?.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED
-                else -> false
+                is DaemonOperationFailure.Host,
+                is DaemonOperationFailure.Input,
+                is DaemonOperationFailure.ManagedWorkspace,
+                is DaemonOperationFailure.Protocol,
+                is DaemonOperationFailure.Root -> false
             }
         is HookPreparationFailure.Lifecycle ->
             result.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED

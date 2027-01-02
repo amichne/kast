@@ -80,14 +80,14 @@ class HostIdleShutdownMonitorTest {
         val admission = HostedApplicationAdmission { now }
         val monitor =
             HostIdleShutdownMonitor(
-                limit,
-                admission,
-                HostedApplicationSettlement(admission, identity, ::inspect, { false }),
-                "host",
-                { nativeWork },
-                HostExitRecords(state, "host", { false }) { records += it.outcome },
-                { exits++ },
-                { observations += it },
+                policy = limit,
+                admission = admission,
+                settlement = HostedApplicationSettlement(admission, identity, ::inspect) { false },
+                host = "host",
+                nativeWorkObserved = { nativeWork },
+                evidence = HostExitRecords(state, "host", { false }) { records += it.outcome },
+                requestExit = { exits++ },
+                observe = { observations += it },
             )
 
         fun outcomes() = observations.map { it.outcome }

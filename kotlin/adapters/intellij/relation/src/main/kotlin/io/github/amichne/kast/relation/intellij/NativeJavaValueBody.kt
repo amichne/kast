@@ -168,7 +168,9 @@ private fun readJavaDivision(
             JavaValueInput.Read(
                 input.read.copy(operation = JavaReadOperation.IntDivision(expression, literal, divisor))
             )
-        else -> input
+        JavaValueInput.Literal,
+        JavaValueInput.Unresolved,
+        JavaValueInput.Unsupported -> input
     }
 }
 

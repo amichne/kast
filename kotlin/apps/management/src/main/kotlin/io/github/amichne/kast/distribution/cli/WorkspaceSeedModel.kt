@@ -9,7 +9,6 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 /** How a saved Gradle model reached a new workspace. */
 @Serializable

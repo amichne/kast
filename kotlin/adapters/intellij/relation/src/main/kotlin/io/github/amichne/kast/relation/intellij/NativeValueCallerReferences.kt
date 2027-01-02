@@ -100,7 +100,7 @@ internal class NativeValueCallerReferences(
                     conventionSites =
                         when (val syntax = declaration.conventionSyntax()) {
                             null -> ConventionSiteSearch.None
-                            else ->
+                            is ConventionSiteSyntax ->
                                 projection.observation.conventionSiteInventory(
                                     project = declaration.project,
                                     subject = declaration,

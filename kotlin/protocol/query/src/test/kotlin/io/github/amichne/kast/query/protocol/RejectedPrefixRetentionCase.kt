@@ -56,7 +56,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 
 /** Scripted effect observations and independent assertions; the existing Case owns service execution. */
 internal class RejectedPrefixRetentionCase(
-    private val invocation: ValueInvocation,
+    invocation: ValueInvocation,
     private val selector: SymbolSelector,
     private val branching: Boolean = false,
 ) {

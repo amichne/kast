@@ -24,7 +24,7 @@ internal class QuerySubqueryDocumentTest {
     fun `a sub-query answers with declarations`() {
         val accepted =
             listOf(
-                listOf(),
+                emptyList(),
                 listOf(callees, QueryStepDocument.Distinct),
                 listOf(inner, QueryStepDocument.ProjectBinding(name("right")), callees),
                 listOf(QueryStepDocument.Join(QueryJoinModeDocument.Anti, handle)),

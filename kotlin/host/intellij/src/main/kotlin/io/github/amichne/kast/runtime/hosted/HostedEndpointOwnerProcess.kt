@@ -3,7 +3,6 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.diagnostic.Logger
 import java.time.Instant
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** A Linux zombie cannot execute; retain its kernel start ticks until retirement revalidation. */

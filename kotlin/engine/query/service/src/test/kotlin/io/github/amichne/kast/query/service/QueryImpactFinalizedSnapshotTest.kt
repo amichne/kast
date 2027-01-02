@@ -64,7 +64,7 @@ class QueryImpactFinalizedSnapshotTest {
         noReads.assertConsumed()
     }
 
-    private class CountedMap<Key, Value>(private val original: Map<Key, Value>) : AbstractMap<Key, Value>() {
+    private class CountedMap<Key, Value>(original: Map<Key, Value>) : AbstractMap<Key, Value>() {
         var visits = 0
             private set
 

@@ -13,7 +13,6 @@ import com.intellij.openapi.externalSystem.service.project.manage.ProjectDataImp
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Observe both application and settlement of the existing import; never start a competing resolver. */

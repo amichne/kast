@@ -1,7 +1,6 @@
 package io.github.amichne.kast.query.contract
 
 import io.github.amichne.kast.relation.contract.BoundaryArrival
-import io.github.amichne.kast.relation.contract.BoundaryModel
 import io.github.amichne.kast.relation.contract.ConsumerRepresentationEvidence
 import io.github.amichne.kast.relation.contract.RepresentationEvidence
 import io.github.amichne.kast.relation.contract.RepresentationHistory

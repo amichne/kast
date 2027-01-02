@@ -12,7 +12,6 @@ import io.github.amichne.kast.protocol.contract.QuerySetOperandDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySubqueryDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import org.junit.jupiter.api.Assertions.assertEquals

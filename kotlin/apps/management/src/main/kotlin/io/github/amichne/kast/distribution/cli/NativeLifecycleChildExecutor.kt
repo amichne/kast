@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.encodeToString
 
 private const val SERVICE_DEADLINE_SECONDS = 45L
 private const val FRESH_INSTALLER_DEADLINE_SECONDS = 300L

@@ -15,8 +15,6 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.CREATE
 import java.nio.file.StandardOpenOption.WRITE
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 
 internal sealed interface ResetFenceAcquisition {
     data class Acquired(val fence: ForceResetFence) : ResetFenceAcquisition

@@ -4,7 +4,6 @@ import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -135,7 +134,7 @@ private fun resolveSchemaPointer(
                         .takeIf { it == "0" || it.matches(Regex("[1-9][0-9]*")) }
                         ?.toIntOrNull()
                         ?.let(current::getOrNull)
-                else -> null
+                is JsonPrimitive -> null
             } ?: return Refinement.Rejected(PublicSchemaPageFailure.POINTER_NOT_FOUND)
     }
     return Refinement.Refined(selected)

@@ -10,7 +10,6 @@
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryOutputPublicationFixture.kt:when (this) { is OperationOutcome.Qualified -> qualification.knownMinimum else -> (QueryKnownMinimum.parse(evidence.payload.items.values.size) as Refinement.Refined).value }</ID>
     <ID>ElseCaseInsteadOfExhaustiveWhen:QueryRetainedRowAdmissionTest.kt:QueryRetainedRowAdmissionTest$when (it) { is QueryResultItemDocument.ExactSymbol -> it.rowId is QueryResultItemDocument.BindingRow -> it.rowId else -> error("Unexpected retained row: $it") }</ID>
     <ID>HasPlatformType:CanonicalSourceIssuanceTest.kt:SourceIssuanceFixture$val path = Path.of("/workspace/Subject.kt")</ID>
-    <ID>ImplicitDefaultLocale:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$"%02x".format(it.toInt() and 255)</ID>
     <ID>LargeClass:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest</ID>
     <ID>LongParameterList:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase$protected fun policy</ID>
     <ID>LongParameterList:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script</ID>
@@ -699,12 +698,6 @@
     <ID>UnusedPrivateFunction:CanonicalQueryProtocolTest.kt:CanonicalQueryProtocolTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
     <ID>UnusedPrivateFunction:QueryImpactSourceRetentionTest.kt:QueryImpactSourceRetentionTest$private fun declaration</ID>
     <ID>UnusedPrivateFunction:QueryOutputOwnershipTest.kt:QueryOutputOwnershipTest$private fun &lt;Value, Failure> Refinement&lt;Value, Failure>.rejected: Failure</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val afterPage: () -> Unit = {}</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val observedWork: Boolean = true</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val repeatCheckpoint: Boolean = false</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val resultForPage: (List&lt;QuerySymbol>, Int) -> QueryResult = { rows, _ -> QueryResult(QueryRows.Symbols.of(rows), emptyList()) }</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val staleAfterFirst: Boolean = false</ID>
-    <ID>UnusedPrivateProperty:AutomaticSymbolQueryCase.kt:AutomaticSymbolQueryCase.Script$private val terminal: Boolean = false</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:CanonicalQueryProtocolTest.kt:import io.github.amichne.kast.query.contract.*</ID>

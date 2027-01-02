@@ -3,7 +3,6 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.baseline.BaselineProduction
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 
 @Suppress("ThrowsCount")
 internal fun BaselineInstallation.compose(document: String): WorkspaceBaselineManifest {

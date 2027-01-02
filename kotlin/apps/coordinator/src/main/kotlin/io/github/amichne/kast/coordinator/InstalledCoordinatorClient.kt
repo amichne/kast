@@ -10,7 +10,6 @@ import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import java.nio.file.Path
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal suspend fun readCoordinatorStatus(socket: Path): Refinement<CoordinatorStatusSnapshot, WorkerControlFailure> =

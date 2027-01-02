@@ -111,7 +111,16 @@ internal class HostIdleShutdownMonitor(
             is IdeLifecycleResult.Blocked ->
                 if (settled.reason == IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED) keepOpen()
                 else reopen(HostIdleOutcome.REJECTED, settled.reason)
-            else -> reopen(HostIdleOutcome.REJECTED)
+            is IdeLifecycleResult.Inspected,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed -> reopen(HostIdleOutcome.REJECTED)
         }
     }
 
@@ -129,7 +138,18 @@ internal class HostIdleShutdownMonitor(
                 evidence.record(HostExitReason.IDLE)
                 requestExit()
             }
-            else -> reopen(HostIdleOutcome.REJECTED, (stopped as? IdeLifecycleResult.Blocked)?.reason)
+            is IdeLifecycleResult.Inspected,
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed -> reopen(HostIdleOutcome.REJECTED)
+            is IdeLifecycleResult.Blocked -> reopen(HostIdleOutcome.REJECTED, stopped.reason)
         }
     }
 

@@ -23,7 +23,7 @@ internal class IntellijCallableObservationEmitter(
     scope: CompiledRelationScope,
     private val collector: IntellijRelationCollector,
     val incomplete: (CalleeProviderItem, RelationLimitation) -> Boolean,
-    private val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation,
+    observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation,
     cache: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val resultProjection: IntellijCallbackResultProjection,

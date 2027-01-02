@@ -98,11 +98,11 @@ class LibraryDiscoveryNativeTest : HeavyPlatformTestCase() {
         var lookup: IntellijLiveExactDeclarationLookupResult? = null
         ApplicationManager.getApplication().runReadAction {
             val source =
-                KotlinTopLevelFunctionFqnNameIndex.get(
+                KotlinTopLevelFunctionFqnNameIndex[
                         "kotlin.collections.onlyInSource",
                         project,
                         GlobalSearchScope.allScope(project),
-                    )
+                    ]
                     .single()
             lookup =
                 IntellijPsiExactDeclarationLookup(project)

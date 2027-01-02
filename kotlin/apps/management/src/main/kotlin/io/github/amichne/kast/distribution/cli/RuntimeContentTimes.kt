@@ -8,7 +8,6 @@ import java.nio.file.attribute.FileTime
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 internal val CONTENT_TIME: FileTime = FileTime.from(RUNTIME_CONTENT_TIME_SECONDS.toLong(), TimeUnit.SECONDS)
 

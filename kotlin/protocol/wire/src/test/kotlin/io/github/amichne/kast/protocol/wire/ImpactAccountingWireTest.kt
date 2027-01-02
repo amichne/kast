@@ -51,7 +51,6 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 import io.github.amichne.kast.protocol.wire.presentation.QueryRejectionCliDocument
 import io.github.amichne.kast.protocol.wire.presentation.toCliDocument
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

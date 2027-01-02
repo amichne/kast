@@ -262,7 +262,17 @@ internal class PreparedWorkspaceDemand(
                     preparations.invalidate(entry.id, workspace)
                 Refinement.Rejected(failure(entry, WorkspacePreparationOutcome.Blocked(observed).demandCause()))
             }
-            else ->
+            is IdeLifecycleResult.HostSettling,
+            is IdeLifecycleResult.HostSettled,
+            is IdeLifecycleResult.HostResumed,
+            is IdeLifecycleResult.HostStopRequested,
+            is IdeLifecycleResult.Pending,
+            is IdeLifecycleResult.Opened,
+            is IdeLifecycleResult.Presented,
+            is IdeLifecycleResult.Synced,
+            is IdeLifecycleResult.Configured,
+            is IdeLifecycleResult.Released,
+            is IdeLifecycleResult.Closed ->
                 Refinement.Rejected(
                     failure(entry, WorkspaceDemandCause.Preparation(WorkspacePreparationFailure.RESPONSE_REJECTED))
                 )

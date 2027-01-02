@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

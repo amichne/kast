@@ -23,10 +23,10 @@ internal fun ImpactValueSiteReferenceDocument.conservesPreservedKeyCondition(
     entry: ImpactReviewedPreservedKeyOriginDocument,
 ): Boolean =
     preservesEntryPrefix(target) &&
-        when (val added = target.conditions.values.last()) {
-            is ImpactValueConditionDocument.ReviewedPreservedKeySurvives ->
-                added.entry == entry && added.matchesEntryOrigin(this, target.range)
-            else -> false
+        target.conditions.values.last().let { added ->
+            added is ImpactValueConditionDocument.ReviewedPreservedKeySurvives &&
+                added.entry == entry &&
+                added.matchesEntryOrigin(this, target.range)
         }
 
 internal fun ImpactValueSiteReferenceDocument.conservesEntryReadConditions(

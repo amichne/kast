@@ -277,7 +277,8 @@ internal class NativeValueSourceReturns(
         val lexical =
             when (val value = lexicalAnchor.nearestDeclaration()) {
                 is ContainingDeclaration.Deferred -> value.enclosingDeclaration()
-                else -> value
+                is ContainingDeclaration.Found,
+                ContainingDeclaration.Unsupported -> value
             }
                 as? ContainingDeclaration.Found ?: return returnRejected()
         val enclosing =

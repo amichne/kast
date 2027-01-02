@@ -15,7 +15,15 @@ internal fun ImpactReviewedValueBindingDocument.matchesReceiver(source: ImpactVa
                 receiver.invocation.callable == selected.declaration &&
                 supplierRange.containsExecutionRange(source.range) &&
                 source.range.end.value <= body.range.start.value
-        else -> false
+        ImpactValueRoleDocument.ExpressionResult,
+        is ImpactValueRoleDocument.LoopResult,
+        is ImpactValueRoleDocument.StringConversionResult,
+        ImpactValueRoleDocument.LocalBinding,
+        ImpactValueRoleDocument.LocalRead,
+        is ImpactValueRoleDocument.Argument,
+        is ImpactValueRoleDocument.Formal,
+        ImpactValueRoleDocument.Return,
+        ImpactValueRoleDocument.PropertyAssignment -> false
     }
 
 internal fun ImpactReviewedValueBindingDocument.admits(host: ImpactDeclarationReferenceDocument): Boolean =

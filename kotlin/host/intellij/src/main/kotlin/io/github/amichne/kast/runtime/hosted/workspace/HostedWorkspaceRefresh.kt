@@ -24,7 +24,6 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** The refresh port owns native effects; read admission may request only its file comparison. */

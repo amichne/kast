@@ -15,7 +15,6 @@ import io.github.amichne.kast.kernel.Refinement
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

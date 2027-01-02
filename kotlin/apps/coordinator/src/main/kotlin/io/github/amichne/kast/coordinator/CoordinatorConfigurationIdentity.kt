@@ -1,7 +1,6 @@
 package io.github.amichne.kast.coordinator
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal fun coordinatorConfigurationIdentity(

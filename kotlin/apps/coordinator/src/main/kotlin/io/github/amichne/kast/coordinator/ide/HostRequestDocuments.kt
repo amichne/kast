@@ -7,7 +7,6 @@ import io.github.amichne.kast.protocol.contract.ModelInputRevision
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.EncodeDefault.Mode.NEVER
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val controlJson = Json { encodeDefaults = true }

@@ -10,7 +10,6 @@ import io.github.amichne.kast.workspace.intellij.read.IdeRootMappingFailure
 import io.github.amichne.kast.workspace.intellij.read.IdeSourceRootEvidence
 import io.github.amichne.kast.workspace.intellij.read.NamedGradleSourceScopeFailure
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals

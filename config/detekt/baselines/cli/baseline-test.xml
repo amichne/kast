@@ -28,12 +28,6 @@
     <ID>HasPlatformType:PublicHookManagedPreparationTest.kt:HookInstallation$val installation = Files.createDirectories(home.resolve(".local/share/kast/installation"))</ID>
     <ID>HasPlatformType:PublicHookManagedPreparationTest.kt:HookInstallation$val store = installation.parent.resolveSibling("kast-workspaces")</ID>
     <ID>HasPlatformType:PublicHookManagedPreparationTest.kt:HookInstallation$val workspace = Files.createDirectory(home.resolve("workspace"))</ID>
-    <ID>ImplicitDefaultLocale:ConfigurationReachTest.kt:ConfigurationReachTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:HostSocketTest.kt:HostSocketTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:InstalledClientContextTest.kt:InstalledClientContextTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:NativePublicFixture.kt:"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:NativePublicPeer.kt:NativePublicPeer$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:NativePublishedReceiptTest.kt:"%02x".format(it)</ID>
     <ID>InjectDispatcher:ManagedCoordinatorGradleHomeTest.kt:ManagedCoordinatorGradleHomeTest$Default</ID>
     <ID>InjectDispatcher:ManagedCoordinatorIdleShutdownTest.kt:ManagedCoordinatorIdleShutdownTest$Default</ID>
     <ID>InjectDispatcher:ManagedCoordinatorOperationsTest.kt:ManagedCoordinatorOperationsTest$Default</ID>

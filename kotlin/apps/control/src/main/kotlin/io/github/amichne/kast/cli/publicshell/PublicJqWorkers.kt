@@ -38,7 +38,7 @@ internal fun interface PublicJqExecutor {
  */
 internal class PublicJqWorkers(
     private val start: (ProcessBuilder) -> Process = ProcessBuilder::start,
-    private val capacity: Int = DEFAULT_CAPACITY,
+    capacity: Int = DEFAULT_CAPACITY,
 ) : PublicJqExecutor, AutoCloseable {
     private val permits = Semaphore(capacity)
     private val idle = ArrayDeque<JqWorker>()

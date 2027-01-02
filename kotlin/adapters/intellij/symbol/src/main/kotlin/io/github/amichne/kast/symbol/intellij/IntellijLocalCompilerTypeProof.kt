@@ -99,7 +99,6 @@ private class IntellijLocalCompilerTypeProof(requested: WorkAllowance) {
         when (val projection = type.projection) {
             is KaStarTypeProjection -> Refinement.Refined(emptyList())
             is KaTypeArgumentWithVariance -> Refinement.Refined(listOf(projection.type))
-            else -> Refinement.Rejected(LocalCompilerTypeProof.UNSUPPORTED_TYPE)
         }
 
     private fun classChildren(type: KaClassType): Refinement<List<KaType>, LocalCompilerTypeProof> {

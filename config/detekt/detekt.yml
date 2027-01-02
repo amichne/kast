@@ -27,15 +27,25 @@ complexity:
   NestedBlockDepth:
     active: true
     allowedDepth: 3
+  TooManyFunctions:
+    active: false
+
+standard-library:
   NestedScopeFunctions:
     active: true
     allowedDepth: 1
-  TooManyFunctions:
-    active: false
+  UnnecessaryApply:
+    active: true
+  UnnecessaryLet:
+    active: true
 
 style:
   DataClassContainsFunctions:
     active: false
+  # The default of Detekt allows 5 entries.
+  DestructuringDeclarationWithTooManyEntries:
+    active: true
+    maxDestructuringEntries: 3
   ForbiddenSuppress:
     active: true
     rules:
@@ -50,10 +60,9 @@ style:
     active: true
   ReturnCount:
     active: false
-  UnnecessaryApply:
-    active: true
-  UnnecessaryLet:
-    active: true
+  # A raw string cannot wrap a long line, so help text would get source lines of more than 600 characters.
+  StringShouldBeRawString:
+    active: false
   UseDataClass:
     active: false
 
