@@ -19,11 +19,13 @@ import org.jetbrains.plugins.gradle.settings.GradleSettings
 /**
  * The files that the imported Gradle model depends on, as system-independent VFS paths. [files] need not exist: Gradle
  * reads each one as soon as somebody creates it. Build scripts have free names, so [isBuildCode] knows them by the
- * ending, and the source of build logic is every file in its place. [directories] can get new files that are inputs.
+ * ending, and the source of build logic is every file in its place. [directories] can get new files that are inputs. Of
+ * a file that [isListed] accepts, only the name is an input.
  */
 internal class GradleModelInputs(
     val paths: List<Path>,
     val directories: Set<Path> = emptySet(),
+    val isListed: (String) -> Boolean = { false },
     val isBuildCode: (String) -> Boolean = { false },
 ) {
     private val byFile = paths.associateBy { FileUtil.toSystemIndependentName(it.normalize().toString()) }
@@ -72,6 +74,7 @@ internal class GradleModelInputs(
             return GradleModelInputs(
                 paths = platform + conventionalGradleInputs(build, home) + project.watchedBuildSettings.files,
                 directories = project.watchedBuildSettings.directories,
+                isListed = { logic?.lists(it) == true },
             ) { path ->
                 (path.isWithin(root) &&
                     scripts.getAffectedExternalProjectPath(path, project)?.isWithin(root) == true) ||

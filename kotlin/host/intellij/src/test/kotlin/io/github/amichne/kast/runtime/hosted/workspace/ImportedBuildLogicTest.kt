@@ -198,6 +198,7 @@ class ImportedBuildLogicTest {
                 "a file that only a test asked for" to { write("app/flag.txt", "") },
                 "a directory that only a test asked for" to { Files.createDirectory(root.resolve("app/flag.txt")) },
                 "a new name in a listing" to { write("logic/new/settings.txt", "") },
+                "a new name of source in a listing" to { write("logic/Feature.kt", "") },
                 "a removed file" to { Files.delete(root.resolve("README.md")) },
             )
         for ((change, apply) in changes) {
@@ -227,8 +228,11 @@ class ImportedBuildLogicTest {
     fun `an event counts at each place that the build read`() {
         val checkout = Checkout("first", reads = READS)
         val held = { file: String -> checkout.logic.holds(checkout.root.resolve(file).toString()) }
-        val places = listOf("README.md", "app/extra-sources.txt", "app/flag.txt", "app", "logic/new")
-        assertEquals(places, (places + "docs" + "logic/New.kt" + "logic/build" + "docs/README.md").filter(held))
+        val places = listOf("README.md", "app/extra-sources.txt", "app/flag.txt", "app")
+        assertEquals(places, (places + "docs" + "logic/new" + "logic/build" + "docs/README.md").filter(held))
+        val named = listOf("logic/new", "logic/New.kt", "logic/build", "docs/README.md", "README.md")
+        val lists = { file: String -> checkout.logic.lists(checkout.root.resolve(file).toString()) }
+        assertEquals(listOf("logic/new", "logic/New.kt"), named.filter(lists))
         val watched = (checkout.logic.settings() as Refinement.Refined).value
         val files = READS.contents + READS.entries
         Files.createDirectory(checkout.root.resolve("app/flag.txt"))

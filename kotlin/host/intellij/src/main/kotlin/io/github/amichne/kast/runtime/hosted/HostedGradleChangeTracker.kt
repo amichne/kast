@@ -5,6 +5,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.events.VFileContentChangeEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileCreateEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.openapi.vfs.newvfs.events.VFileMoveEvent
@@ -46,12 +47,14 @@ internal class HostedGradleChangeTracker(
         try {
             val inputs = inputs()
             events.any { event ->
-                when (event) {
-                    // The first import of a checkout makes `.gradle`, which can also hold a file with a setting.
-                    is VFileCreateEvent ->
-                        inputs.isBuildCode(event.path) || inputs.at(event.path).any(contents::appeared)
-                    else -> event.paths().any { inputs.affectedBy(it) && (it !in inputs.files || contents.changed(it)) }
-                }
+                event.changedNames().any(inputs.isListed) ||
+                    when (event) {
+                        // The first import of a checkout makes `.gradle`, which can also hold a file with a setting.
+                        is VFileCreateEvent ->
+                            inputs.isBuildCode(event.path) || inputs.at(event.path).any(contents::appeared)
+                        else ->
+                            event.paths().any { inputs.affectedBy(it) && (it !in inputs.files || contents.changed(it)) }
+                    }
             }
         } catch (cancellation: ProcessCanceledException) {
             throw cancellation
@@ -65,6 +68,14 @@ internal class HostedGradleChangeTracker(
         const val MAXIMUM_VFS_EVENTS = 4_096
     }
 }
+
+/** The names that a directory gets or loses by this event. */
+private fun VFileEvent.changedNames(): List<String> =
+    when (this) {
+        is VFileContentChangeEvent -> emptyList()
+        is VFilePropertyChangeEvent -> if (isRename) paths() else emptyList()
+        else -> paths()
+    }
 
 private fun VFileEvent.paths(): List<String> =
     when (this) {

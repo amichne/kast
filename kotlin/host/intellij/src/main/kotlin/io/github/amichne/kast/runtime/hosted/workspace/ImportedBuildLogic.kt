@@ -89,6 +89,9 @@ internal class ImportedBuildLogic(
         }
     }
 
+    /** Whether a new, a removed or a renamed [path] can change the model, and a change of its text can not. */
+    fun lists(path: String): Boolean = other.lists(workspace.fileSystem.getPath(path))
+
     /**
      * The files outside the source roots. A refresh of the sources does not reach them, so a running Host has to look
      * at each one.

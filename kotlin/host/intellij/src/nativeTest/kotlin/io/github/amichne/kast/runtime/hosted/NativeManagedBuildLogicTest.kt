@@ -184,6 +184,10 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
                         val _ = write("flag.txt", "text")
                     },
                 "directory" to { Files.createDirectory(root.resolve("flag.txt")) },
+                "source in a listing" to
+                    {
+                        val _ = write("modules/Feature.kt", "")
+                    },
                 "listing" to { Files.createDirectory(root.resolve("modules/added")) },
                 "removal" to { Files.delete(root.resolve("extra-sources.txt")) },
                 "directory removal" to { Files.delete(root.resolve("config/flags/enabled")) },
@@ -195,6 +199,14 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
             Files.createDirectories(checkout.root.resolve("config/flags/enabled"))
             assertPendingAfter(checkout) { checkout.change() }
             assertEquals(ManagedImportReuse.BUILD_LOGIC_CHANGED, buildLogicReuse(project, checkout.logic))
+        }
+    }
+
+    fun testTheTextOfAListedFileIsNoInput() {
+        val checkout = Checkout("first", BuildReads.Recorded(emptySet(), emptySet(), setOf("modules")))
+        val _ = checkout.write("modules/Main.kt", "")
+        assertAfter(checkout, pending = false) {
+            val _ = checkout.write("modules/Main.kt", "class Main")
         }
     }
 
@@ -218,10 +230,19 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
             Files.writeString(file, "text")
         }
 
-    private fun assertPendingAfter(checkout: Checkout, change: () -> Unit) {
+    private fun assertPendingAfter(checkout: Checkout, change: () -> Unit) =
+        assertAfter(checkout, pending = true, change)
+
+    private fun assertAfter(checkout: Checkout, pending: Boolean, change: () -> Unit) {
         assertEquals(ImportedBuildLogicEvidence.RECORDED, checkout.import())
         val settings = project.watchedBuildSettings
-        val inputs = GradleModelInputs(settings.files.toList(), settings.directories, checkout.logic::holds)
+        val inputs =
+            GradleModelInputs(
+                paths = settings.files.toList(),
+                directories = settings.directories,
+                isListed = checkout.logic::lists,
+                isBuildCode = checkout.logic::holds,
+            )
         val tracker = HostedGradleChangeTracker(project, checkout.logic.root) { inputs }
         Disposer.register(testRootDisposable, tracker)
         val looked = inputs.paths + inputs.directories
@@ -229,7 +250,7 @@ class NativeManagedBuildLogicTest : NativeSmartModeFixtureTest() {
         assertFalse(tracker.revision.pending())
         change()
         refreshModelInputs(looked)
-        assertTrue(tracker.revision.pending())
+        assertEquals(pending, tracker.revision.pending())
     }
 
     private companion object {

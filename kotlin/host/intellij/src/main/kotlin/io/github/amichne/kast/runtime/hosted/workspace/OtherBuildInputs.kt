@@ -24,6 +24,9 @@ internal sealed interface OtherBuildInputs {
     /** Whether an event for [file], or for a directory above such a place, can change the model. */
     fun holds(file: Path): Boolean
 
+    /** Whether the build listed the directory of [file], so that its name can change the model and its text can not. */
+    fun lists(file: Path): Boolean
+
     /** What a running Host must look at. The files need not exist. */
     fun watched(): BuildLogicSettings
 
@@ -43,8 +46,9 @@ internal sealed interface OtherBuildInputs {
         private val listings = reads.listings.mapTo(hashSetOf(), checkout.top::resolve)
 
         override fun holds(file: Path): Boolean =
-            listOf(contents, entries, listings).any { places -> places.any { it.startsWith(file) } } ||
-                (file.parent in listings && checkout.counts(file))
+            listOf(contents, entries, listings).any { places -> places.any { it.startsWith(file) } }
+
+        override fun lists(file: Path): Boolean = file.parent in listings && checkout.countsByName(file)
 
         override fun watched() =
             BuildLogicSettings(
@@ -95,23 +99,21 @@ internal sealed interface OtherBuildInputs {
                 else -> PlaceKind.ABSENT
             }
 
-        /** Source counts as in [ImportedCheckout]: the IDE reads it, and a script sees that the directory has some. */
+        /** A build can choose by any name, also by that of a source file. */
         private fun listing(directory: Path): String =
             if (!Files.isDirectory(directory)) ABSENT
             else listing(CheckoutWalk(checkout.top) { false }.entriesOf(directory))
 
         private fun listing(entries: List<Path>): String =
-            entries
-                .filter { CheckoutWalk.isSource(it) || checkout.counts(it) }
-                .mapTo(sortedSetOf()) {
-                    if (CheckoutWalk.isSource(it)) CheckoutWalk.SOURCE else it.fileName.toString()
-                }
-                .joinToString("/")
+            entries.filter(checkout::countsByName).mapTo(sortedSetOf()) { it.fileName.toString() }.joinToString("/")
     }
 
     /** Nothing names the places, so each file of the checkout is one. */
     private class Whole(private val checkout: ImportedCheckout) : OtherBuildInputs {
         override fun holds(file: Path): Boolean = checkout.counts(file)
+
+        /** [holds] has each name already. */
+        override fun lists(file: Path): Boolean = false
 
         override fun watched(): BuildLogicSettings {
             val (directories, files) = reading().entries.keys.partition { it.endsWith("/") }
