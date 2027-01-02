@@ -19,6 +19,7 @@ import yaml
 import macos_reset_checks
 import workflow_contract
 import verification_plan
+from required_checks import Gate, Verdict, inspect
 from validation_scope import (
     ALL_CHECKS,
     Check,
@@ -113,6 +114,56 @@ class ValidationScopeTest(unittest.TestCase):
                     main()
                 self.assertEqual(expected, output.read_text())
 
+    def test_a_draft_selects_nothing_and_cannot_pass_the_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "outputs"
+            with (
+                patch("validation_scope.select") as select_checks,
+                patch.object(sys, "argv", ["validation_scope.py", "--event", "pull_request", "--draft", "true",
+                                          "--github-output", str(output)]),
+                redirect_stdout(io.StringIO()),
+            ):
+                main()
+            select_checks.assert_not_called()
+            outputs = dict(line.split("=") for line in output.read_text().splitlines())
+        self.assertEqual({check.value: "skip" for check in Check} | {"scope": "DRAFT"}, outputs)
+        skipped = {job: {"result": "skipped"} for job in ("source", "kotlin", "portable", "documentation")}
+        needs = {"scope": {"result": "success", "outputs": outputs}, **skipped}
+        for gate in Gate:
+            with self.subTest(gate=gate):
+                self.assertIs(Verdict.INVALID_SELECTION, inspect(needs, gate))
+
+    def test_only_a_pull_request_can_be_a_draft(self):
+        for event in ("push", "workflow_dispatch", "merge_group"):
+            with self.subTest(event=event):
+                self.assertIs(Stage.LANDING, Stage.of(event, draft=True))
+        self.assertIs(Stage.DRAFT, Stage.of("pull_request", draft=True))
+
+    def test_every_pull_request_workflow_waits_for_a_draft_to_be_ready(self):
+        root = Path(__file__).resolve().parents[3]
+        for path in sorted((root / ".github/workflows").glob("*.yml")):
+            workflow = yaml.safe_load(path.read_text())
+            events = workflow[True]
+            if "pull_request" not in events:
+                continue
+            with self.subTest(workflow=path.name):
+                self.assertIn("ready_for_review", (events["pull_request"] or {}).get("types", ()))
+                # The scope job of CI runs for a draft and selects nothing; any other first job must not start.
+                first = {key: job for key, job in workflow["jobs"].items() if "needs" not in job and key != "scope"}
+                for key, job in first.items():
+                    self.assertRegex(job.get("if", ""), r"!github\.event\.pull_request\.draft|'workflow_dispatch'", key)
+
+    def test_a_draft_never_reports_a_check_name_that_admits_a_merge(self):
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
+        # YAML 1.1 reads the key `on` as true.
+        self.assertIn("ready_for_review", workflow[True]["pull_request"]["types"])
+        draft = "${{ github.event.pull_request.draft && '"
+        for job in ("source-feedback", "required"):
+            with self.subTest(job=job):
+                self.assertTrue(workflow["jobs"][job]["name"].startswith(draft))
+                self.assertIn("&& !github.event.pull_request.draft &&", workflow["jobs"][job]["if"])
+
     def test_source_checks_run_composition_tests_before_landing(self):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
@@ -131,12 +182,13 @@ class ValidationScopeTest(unittest.TestCase):
         # A skipped job counts as a success, so the name itself must differ on a pull request.
         self.assertEqual(
             [
-                "${{ github.event_name == 'pull_request' && "
+                "${{ github.event.pull_request.draft && 'Draft, without checks' || "
+                "github.event_name == 'pull_request' && "
                 "'Pull request checks' || 'CI required checks' }}"
             ],
             required,
         )
-        self.assertIn("Source feedback", names)
+        self.assertEqual(1, sum("|| 'Source feedback' }}" in name for name in names))
 
     def test_superseded_runs_release_their_mac_jobs(self):
         root = Path(__file__).resolve().parents[3]

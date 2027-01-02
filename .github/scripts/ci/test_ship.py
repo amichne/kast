@@ -566,6 +566,21 @@ class ShipTest(unittest.TestCase):
         self.assertTrue(calls[3].endswith("pulls/3/merge"), calls)
         self.assertEqual(self.remote_ref("feature"), self.main_head())
 
+    def test_a_draft_is_refused_at_once_because_ci_never_reports_its_required_check(self) -> None:
+        before = self.main_head()
+        _ = (self.owned / "open.json").write_text(json.dumps([
+            {"number": 3, "html_url": "https://example.invalid/pull/3", "draft": True, "head": {"ref": "feature"}},
+        ]))
+        _ = self.commit(self.checkout, "CHANGE", "mine\n")
+
+        refused = self.ship()
+
+        self.assertEqual(1, refused.returncode)
+        self.assertIn(Failure.PULL_REQUEST_IS_DRAFT.value, refused.stdout)
+        self.assertIn("mark it ready for review", refused.stdout)
+        self.assertEqual(1, len(self.github_calls()))
+        self.assertEqual(before, self.main_head())
+
     def test_the_merge_waits_until_github_has_computed_mergeability(self) -> None:
         states = self.owned / "states"
         _ = states.write_text("null\n")

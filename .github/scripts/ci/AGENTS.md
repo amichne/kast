@@ -58,7 +58,8 @@ The ruleset on `main` refuses a commit without a green `Pull request checks`. No
 
 ## Land a pull request
 
-1. Open the pull request against `main`.
+1. Open the pull request against `main`. Open it as a draft while you still expect review changes.
+   A draft runs only `Select validation scope`. Mark it ready when its content is final: this starts the full run.
 2. Check `Source feedback` and `Pull request checks` on the exact revision that you intend to merge.
 3. Put changes that must land together on one branch, and review the combined diff.
 4. After the merge, check `CI required checks` and the product qualification of the push run on `main`.

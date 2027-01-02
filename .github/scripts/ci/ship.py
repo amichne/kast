@@ -79,6 +79,7 @@ class Failure(str, Enum):
     NO_BRANCH = "NO_BRANCH"
     BRANCH_PUSH_REJECTED = "BRANCH_PUSH_REJECTED"
     PULL_REQUEST_FAILED = "PULL_REQUEST_FAILED"
+    PULL_REQUEST_IS_DRAFT = "PULL_REQUEST_IS_DRAFT"
     MERGE_REFUSED = "MERGE_REFUSED"
     BRANCH_DIVERGED = "BRANCH_DIVERGED"
     NOT_MERGEABLE = "NOT_MERGEABLE"
@@ -525,6 +526,10 @@ def open_pull_request(root: Path, environment: Mapping[str, str], target: Branch
             found = pull_request(fields)
             if found is None:
                 return Rejected(Failure.PULL_REQUEST_FAILED, f"the open pull request from {target.name} has no number or URL")
+            if fields.get("draft") is True:
+                # CI never reports the required check for a draft, so a wait for it would only reach its deadline.
+                return Rejected(Failure.PULL_REQUEST_IS_DRAFT,
+                                f"{found.url} is a draft; mark it ready for review and ship again")
             return found
     created = github(root, environment, "-X", "POST", "-f", f"head={target.name}", "-f", f"base={TRUNK}",
                      "-f", f"title={title}", "-f", f"body={body}", "repos/{owner}/{repo}/pulls")
